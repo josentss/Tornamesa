@@ -88,6 +88,24 @@ export function titlesMatchLoose(noteTitle, albumTitle) {
   return ca.length > 2 && ca === cb;
 }
 
+// Names that identify one credit: the full string plus each collaborator in it.
+function artistNames(value) {
+  const full = String(value || '').toLowerCase().replace(/\$/g, 's');
+  const parts = full.split(/\s*(?:,|&|\/|;|\+)\s*|\s+(?:and|y|x|con|with|feat\.?|ft\.?|featuring)\s+/);
+  return [full, ...parts]
+    // normalize() drops scripts such as Cyrillic or Hangul; keep the raw name then.
+    .map((name) => (normalize(name) || name.trim()).replace(/^the /, ''))
+    .filter(Boolean);
+}
+
+// Gate for automatic matches only. A shared title is not enough: the written
+// artist and one of the release artists must name the same act.
+export function artistsCompatible(written, found) {
+  const wanted = new Set(artistNames(written));
+  const credits = Array.isArray(found) ? found : [found];
+  return credits.some((credit) => artistNames(credit).some((name) => wanted.has(name)));
+}
+
 export function parseNotesFile(content, sourceFile = '') {
   const monthMatch = String(sourceFile).match(/(20\d{2})-(\d{2})/);
   const year = monthMatch ? Number(monthMatch[1]) : null;

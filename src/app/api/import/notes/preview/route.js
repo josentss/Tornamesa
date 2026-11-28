@@ -14,6 +14,7 @@ import {
   isTitleExtension,
   titlesMatchLoose,
   SUSPICIOUS_ALBUM_RE,
+  artistsCompatible,
 } from '@/lib/notesImport';
 import {
   extractSpotifyAlbumId,
@@ -141,7 +142,12 @@ function classify(row, ranked, matchSourceBase) {
     };
   }
 
-  if (exactEnough && best.score >= 70 && gap >= 6) {
+  const sameArtist = artistsCompatible(
+    row.artist,
+    (best.album.artists || []).map((a) => a.name)
+  );
+
+  if (exactEnough && sameArtist && best.score >= 70 && gap >= 6) {
     return {
       status: 'matched',
       albumId: mapped.id,
@@ -161,7 +167,7 @@ function classify(row, ranked, matchSourceBase) {
       albumTitle: mapped.title,
       albumArtist: mapped.artist,
       coverUrl: mapped.coverUrl,
-      matchSource: `${matchSourceBase}_review`,
+      matchSource: sameArtist ? `${matchSourceBase}_review` : 'artist_mismatch_review',
       score: best.score,
       candidates,
     };
@@ -252,7 +258,9 @@ async function resolveRow(row, ctx) {
     if (
       result.status === 'ambiguous' &&
       !candidatesAllBad(result) &&
-      (ctx.skipSpotifySearch || result.score >= 55)
+      (ctx.skipSpotifySearch ||
+        // A local title with another artist should not block the (budgeted) search.
+        (result.score >= 55 && result.matchSource !== 'artist_mismatch_review'))
     ) {
       return { ...row, ...result };
     }
