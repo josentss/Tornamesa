@@ -277,11 +277,12 @@ export function AuthProvider({ children }) {
     setError(null);
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
-      { redirectTo: `${window.location.origin}/reset-password` }
+      { redirectTo: `${window.location.origin}/auth/reset-password` }
     );
-    if (resetError) {
-      const message =
-        'If the email is registered, you will receive a reset link.';
+    // A throttled request is reported as sent, so it never reveals whether
+    // the email has an account.
+    if (resetError && resetError.status !== 429) {
+      const message = 'Could not send the email. Try again in a few minutes.';
       setError(message);
       throw new Error(message);
     }

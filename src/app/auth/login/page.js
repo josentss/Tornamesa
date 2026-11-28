@@ -107,6 +107,15 @@ export default function LoginPage() {
               />
             </div>
 
+            <div className="flex justify-end -mt-2">
+              <Link
+                href="/auth/forgot-password"
+                className="text-xs text-[#7cc7e8] hover:underline"
+              >
+                Forgot your password?
+              </Link>
+            </div>
+
             <label className="flex items-center gap-2 cursor-pointer text-xs text-stone-400">
               <input
                 type="checkbox"
