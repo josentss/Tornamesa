@@ -119,7 +119,7 @@ export async function GET(request) {
 
     const quota = await rateLimit(
       clientKey(request, 'yearly-image', viewer?.id),
-      { limit: 8, windowMs: 60_000, name: 'yearly-image' }
+      { limit: 10, windowMs: 60_000, name: 'yearly-image' }
     );
     if (!quota.ok) {
       const limited = rateLimitResponse(quota.retryAfterSec);
@@ -127,9 +127,10 @@ export async function GET(request) {
       return limited;
     }
 
-    // Same ranking and statistics RPCs as Yearly Top; only the display limit is five.
+    // Same ranking and statistics RPCs as Yearly Top; only the display limit differs.
+    const albumLimit = card === 'collage' ? 9 : 5;
     const ranges = toTopRpcRanges(buildYearTopRanges(year, tz));
-    const needsAlbums = card === 'summary' || card === 'album' || card === 'albums';
+    const needsAlbums = ['summary', 'album', 'albums', 'collage'].includes(card);
     const [top, stats] = await Promise.all([
       needsAlbums ? supabase.rpc('top_albums', {
         p_user_id: profile.id,
@@ -137,7 +138,7 @@ export async function GET(request) {
         p_sort: 'listens',
         p_min_listens: 1,
         p_min_rating: null,
-        p_limit: 5,
+        p_limit: albumLimit,
         p_artist: null,
       }) : Promise.resolve({ data: [], error: null }),
       supabase.rpc('yearly_top_stats', {
@@ -148,7 +149,7 @@ export async function GET(request) {
       throw top.error || stats.error || new Error('Invalid yearly stats');
     }
 
-    const selectedAlbums = (top.data || []).slice(0, card === 'albums' ? 5 : 1);
+    const selectedAlbums = (top.data || []).slice(0, card === 'collage' ? 9 : card === 'albums' ? 5 : 1);
     const ids = selectedAlbums.map((item) => item.album_id);
     const metadata = {};
     if (ids.length > 0) {
@@ -172,7 +173,7 @@ export async function GET(request) {
 
     const summary = stats.data;
     const monthly = Array.isArray(summary.monthly) ? summary.monthly : [];
-    // Materialize all five cards through the same protected renderer.
+    // Materialize every card through the same protected renderer.
     const image = new ImageResponse(
       <YearlyWrappedCard card={card} theme={themeName} username={profile.username} year={year}
         summary={summary} items={items}

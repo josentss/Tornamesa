@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const route = readFileSync(new URL('../src/app/api/og/yearly/route.js', import.meta.url), 'utf8');
 const cards = readFileSync(new URL('../src/components/yearly/YearlyWrappedCards.jsx', import.meta.url), 'utf8');
 
-test('all five yearly cards use explicit Satori layout and a common safe-area frame', () => {
+test('all yearly cards use explicit Satori layout and a common safe-area frame', () => {
   const openingTags = [...cards.matchAll(/<div\b(?:(?!>).)*>/gs)];
   assert.ok(openingTags.length >= 25);
   assert.deepEqual(openingTags.filter(([tag]) => !/\bdisplay:\s*'(?:flex|none)'/.test(tag)).map(([tag]) => tag), []);

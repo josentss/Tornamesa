@@ -67,15 +67,16 @@ test('the image endpoint validates card and color before owner data and preserve
   assert.match(route, /Object\.hasOwn\(YEARLY_THEMES, themeName\)/);
   assert.ok(route.indexOf('Invalid yearly card or theme') < route.indexOf('await getRequestUser(request)'));
   assert.ok(route.indexOf("canViewWithFollows(supabase, viewer, profile, 'top')") < route.indexOf("supabase.rpc('top_albums'"));
-  assert.match(route, /p_limit: 5/);
+  assert.match(route, /const albumLimit = card === 'collage' \? 9 : 5;/);
+  assert.match(route, /p_limit: albumLimit/);
   assert.match(route, /supabase\.rpc\('yearly_top_stats'/);
   assert.match(route, /await image\.arrayBuffer\(\)/);
   assert.match(route, /'Cache-Control': 'private, no-store'/);
 });
 
-test('four named themes and exactly five story types are available', () => {
+test('four named themes and exactly six story types are available', () => {
   assert.deepEqual(Object.keys(YEARLY_THEMES), ['night','ocean','violet','moss']);
-  assert.deepEqual(Object.keys(YEARLY_CARDS), ['summary','album','albums','artists','insights']);
+  assert.deepEqual(Object.keys(YEARLY_CARDS), ['summary','album','albums','collage','artists','insights']);
   assert.ok(Object.values(YEARLY_THEMES).every((theme) =>
     /^#[a-f0-9]{6}$/i.test(theme.bg) && /^#[a-f0-9]{6}$/i.test(theme.accent)));
 });
@@ -120,8 +121,8 @@ test('preview requests are scoped to the active card and color and never repeate
   assert.match(api, /Retry-After/);
 });
 
-test('the actual story templates render valid 1080×1920 PNGs with five albums', async () => {
-  for (const card of ['summary', 'album', 'albums', 'artists', 'insights']) {
+test('the actual story templates render valid 1080×1920 PNGs with a full list of albums', async () => {
+  for (const card of ['summary', 'album', 'albums', 'collage', 'artists', 'insights']) {
     const element = React.createElement(YearlyWrappedCard, {
       card, theme: 'night', year: 2025, username: 'josents',
       summary, items: albums, topArtists: artists, monthly,
@@ -181,7 +182,7 @@ test('fixed frame reserves explicit safe areas and story sections', () => {
 test('long multilingual labels, large totals and a single album render real PNGs', async () => {
   const long = [{ title: '非常に長いアルバムの名前 — In The Court Of The Crimson King (Expanded & Remastered Original Album Mix)',
     artist: 'A very long collaboration name with several artists', count: 123456, cover: COVER }];
-  for (const card of ['summary', 'album', 'albums', 'artists', 'insights']) {
+  for (const card of ['summary', 'album', 'albums', 'collage', 'artists', 'insights']) {
     const element = React.createElement(YearlyWrappedCard, {
       card, theme: 'moss', year: 2026, username: 'very-long-username-for-testing',
       summary: { totalListens: 123456, uniqueAlbums: 12345, uniqueArtists: 9876, discoveries: 12345, repeatListens: 111111 },
@@ -191,5 +192,20 @@ test('long multilingual labels, large totals and a single album render real PNGs
     assert.ok(png.subarray(0, 8).equals(PNG_SIGNATURE));
     assert.equal(png.readUInt32BE(16), 1080);
     assert.equal(png.readUInt32BE(20), 1920);
+  }
+});
+
+test('the collage fills only complete grids', async () => {
+  const { collageLayout } = loadActualComponent();
+  const totals = [1, 3, 4, 5, 6, 8, 9, 20].map((n) => collageLayout(n).total);
+  assert.deepEqual(totals, [1, 1, 4, 4, 6, 6, 9, 9]);
+  assert.equal(collageLayout(0).total, 0);
+  for (const count of [1, 4, 6, 9]) {
+    const items = Array.from({ length: count }, (_, i) => ({ ...albums[i % 5], cover: i % 2 ? null : COVER }));
+    const element = React.createElement(YearlyWrappedCard, {
+      card: 'collage', theme: 'ocean', year: 2026, username: 'josents', summary, items,
+    });
+    const png = Buffer.from(await new ImageResponse(element, { width: 1080, height: 1920 }).arrayBuffer());
+    assert.ok(png.subarray(0, 8).equals(PNG_SIGNATURE), count + ' albums');
   }
 });
