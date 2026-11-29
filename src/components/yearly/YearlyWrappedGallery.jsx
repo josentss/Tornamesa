@@ -5,8 +5,8 @@ import { api } from "@/lib/api";
 
 const CARDS = [
   ["summary", "Year in review"], ["album", "Album of the year"],
-  ["albums", "Top five albums"], ["artists", "Top five artists"],
-  ["insights", "Year in numbers"],
+  ["albums", "Top five albums"], ["collage", "Cover collage"],
+  ["artists", "Top five artists"], ["insights", "Year in numbers"],
 ];
 const COLORS = [
   { id: "night", label: "Night", color: "#7cc7e8", background: "#0a0f16" },

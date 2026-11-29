@@ -39,7 +39,8 @@ test('annual image ranks using exactly the same stable SQL engine as Yearly Top'
     assert.match(code, /buildYearTopRanges\(year, tz\)/);
     assert.match(code, /p_user_id: profile\.id/);
   }
-  assert.match(route, /p_limit: 5/);
+  assert.match(route, /const albumLimit = card === 'collage' \? 9 : 5;/);
+  assert.match(route, /p_limit: albumLimit/);
   assert.match(yearlyApi, /p_limit: 50/);
   assert.match(cards, /months\[Number\(peak\.month\)-1\]/);
 });
@@ -109,9 +110,9 @@ test('summary metrics use a separate labeled column and never squeeze a full ran
 });
 
 test('avoid catalog and artwork work for non-album stories', () => {
-  assert.match(route, /const needsAlbums = card === 'summary' \|\| card === 'album' \|\| card === 'albums'/);
+  assert.match(route, /const needsAlbums = \['summary', 'album', 'albums', 'collage'\]\.includes\(card\)/);
   assert.match(route, /needsAlbums \? supabase\.rpc\('top_albums'/);
-  assert.match(route, /slice\(0, card === 'albums' \? 5 : 1\)/);
+  assert.match(route, /slice\(0, card === 'collage' \? 9 : card === 'albums' \? 5 : 1\)/);
   assert.match(route, /Promise\.all\(selectedAlbums\.map/);
 });
 

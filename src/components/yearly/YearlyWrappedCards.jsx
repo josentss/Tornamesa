@@ -13,6 +13,7 @@ export const YEARLY_CARDS = Object.freeze({
   summary: 'Year in review',
   album: 'Album of the year',
   albums: 'Top five albums',
+  collage: 'Cover collage',
   artists: 'Top five artists',
   insights: 'The year in numbers',
 });
@@ -223,6 +224,32 @@ function AlbumsRanking({ items, theme }) {
     ))}
   </div>;
 }
+// Largest full grid that the year can fill: never an empty or repeated tile.
+export function collageLayout(count) {
+  if (count >= 9) return { columns: 3, total: 9, size: 296 };
+  if (count >= 6) return { columns: 3, total: 6, size: 296 };
+  if (count >= 4) return { columns: 2, total: 4, size: 450 };
+  return { columns: 1, total: Math.min(count, 1), size: 920 };
+}
+function Collage({ summary, items, theme }) {
+  if (!items.length) return <Empty theme={theme} title="Your cover collage" />;
+  const { columns, total, size } = collageLayout(items.length);
+  const shown = items.slice(0, total);
+  const rows = Array.from({ length: Math.ceil(total / columns) },
+    (_, i) => shown.slice(i * columns, i * columns + columns));
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 44 }}>
+    <Heading title="Your year in covers"
+      note={total === 1 ? 'Your most played album' : 'Your top ' + total + ' albums, by listens'} theme={theme} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: size === 296 ? 16 : 20, width: WIDTH }}>
+      {rows.map((row, i) => <div key={i} style={{ display: 'flex', gap: size === 296 ? 16 : 20 }}>
+        {row.map((item, j) => <Cover key={j} item={item} size={size} radius={24} theme={theme} />)}
+      </div>)}
+    </div>
+    <Text size={34} color={theme.muted}>
+      {plural(summary.uniqueAlbums, 'different album') + ' this year'}
+    </Text>
+  </div>;
+}
 function ArtistsRanking({ artists, theme }) {
   const leaders = artists.slice(0, 5);
   if (!leaders.length) return <Empty theme={theme} title="Your top artists" />;
@@ -304,6 +331,7 @@ export function YearlyWrappedCard({ card, theme, username, year, summary,
     {card === 'summary' ? <Summary summary={summary} items={items} artists={topArtists} theme={colors} />
       : card === 'album' ? <AlbumSpotlight items={items} theme={colors} />
       : card === 'albums' ? <AlbumsRanking items={items} theme={colors} />
+      : card === 'collage' ? <Collage summary={summary} items={items} theme={colors} />
       : card === 'artists' ? <ArtistsRanking artists={topArtists} theme={colors} />
       : <Insights summary={summary} monthly={monthly} theme={colors} />}
   </Frame>;

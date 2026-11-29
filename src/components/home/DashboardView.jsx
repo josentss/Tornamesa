@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/shared";
 import HScroll from "@/components/home/HScroll";
 import OnThisDay from "@/components/home/OnThisDay";
+import YearReadyCard from "@/components/home/YearReadyCard";
 import {
   groupOwnHistory,
   groupFriendsFeed,
@@ -260,6 +261,8 @@ export default function DashboardView({
           </p>
         )}
       </div>
+
+      <YearReadyCard username={username} />
 
       {dataReady && topFive.length > 0 && (
         <section>
