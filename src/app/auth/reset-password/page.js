@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage, LoadingSpinner } from "@/components/shared";
 import { createClient } from "@/lib/supabase/client";
 import { clearRecovery, hasRecovery } from "@/lib/passwordRecovery";
+import FieldError from "@/components/auth/FieldError";
 
 const input =
   "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white focus:outline-none focus:border-[#7cc7e8] transition-colors";
@@ -20,6 +21,7 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [fields, setFields] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -43,27 +45,26 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError("");
     // Same minimum as sign up and account settings.
-    if (password.length < 6) {
-      setError("Password must have at least 6 characters");
-      return;
-    }
-    if (password !== confirm) {
-      setError("Passwords do not match");
-      return;
-    }
+    const problems = {};
+    if (password.length < 6) problems.password = "Use at least 6 characters.";
+    if (confirm !== password) problems.confirm = "Passwords do not match.";
+    setFields(problems);
+    if (Object.keys(problems).length) return;
 
     setSubmitting(true);
     try {
       await updatePassword(password);
       clearRecovery();
-      setStatus("done");
-      // Close every session so the old password's devices must log in again.
-      await signOut().catch(() => {});
     } catch (err) {
-      setError(err.message || "Could not update password");
-    } finally {
+      setError(err.message || "Could not update your password.");
       setSubmitting(false);
+      return;
     }
+
+    // Wait for the sign out before offering "Log in". The client drops the local
+    // session even if the server call fails.
+    await signOut().catch(() => {});
+    setStatus("done");
   };
 
   return (
@@ -95,16 +96,20 @@ export default function ResetPasswordPage() {
           )}
 
           {status === "ready" && (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label htmlFor="password" className={label}>New password</label>
                 <input id="password" type="password" autoComplete="new-password" value={password}
-                  onChange={(e) => setPassword(e.target.value)} disabled={submitting} className={input} />
+                  onChange={(e) => setPassword(e.target.value)} disabled={submitting} className={input}
+                  aria-invalid={!!fields.password} />
+                <FieldError id="password-error" message={fields.password} />
               </div>
               <div>
                 <label htmlFor="confirm" className={label}>Confirm password</label>
                 <input id="confirm" type="password" autoComplete="new-password" value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)} disabled={submitting} className={input} />
+                  onChange={(e) => setConfirm(e.target.value)} disabled={submitting} className={input}
+                  aria-invalid={!!fields.confirm} />
+                <FieldError id="confirm-error" message={fields.confirm} />
               </div>
               <button type="submit" disabled={submitting} className={primary}>
                 {submitting ? "Saving..." : "Save password"}

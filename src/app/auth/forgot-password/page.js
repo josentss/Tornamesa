@@ -1,44 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { isEmail } from "@/lib/authErrors";
+import FieldError from "@/components/auth/FieldError";
+import { useCaptcha } from "@/components/auth/useCaptcha";
 
 export default function ForgotPasswordPage() {
   const { resetPassword } = useAuth();
   const [email, setEmail] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState(null);
-  const [captchaKey, setCaptchaKey] = useState(0);
+  const captcha = useCaptcha();
+  const [fields, setFields] = useState({});
+  const busy = useRef(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy.current) return;
     setError("");
-    if (!email.trim()) {
-      setError("Email is required");
-      return;
-    }
-    if (!turnstileToken) {
-      setError("Please complete the captcha");
-      return;
-    }
 
+    const problems = {};
+    if (!isEmail(email)) problems.email = "Enter a valid email address.";
+    if (!captcha.token) problems.captcha = "Complete the security check.";
+    setFields(problems);
+    if (Object.keys(problems).length) return;
+
+    busy.current = true;
     setSubmitting(true);
     try {
-      await verifyTurnstileToken(turnstileToken);
+      await verifyTurnstileToken(captcha.token);
       await resetPassword(email);
       setSent(true);
     } catch (err) {
-      setError(err.message || "Could not send the email");
-      // Captcha tokens are single use: mount a fresh widget.
-      setTurnstileToken(null);
-      setCaptchaKey((k) => k + 1);
+      setError(err.message || "Could not send the email.");
+      captcha.reset();
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   };
@@ -66,7 +69,7 @@ export default function ForgotPasswordPage() {
               in this same browser.
             </p>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label
                   htmlFor="email"
@@ -79,19 +82,25 @@ export default function ForgotPasswordPage() {
                   type="email"
                   autoComplete="email"
                   value={email}
+                  aria-invalid={!!fields.email}
+                  aria-describedby={fields.email ? "email-error" : undefined}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={submitting}
                   placeholder="you@example.com"
                   className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
                 />
+                <FieldError id="email-error" message={fields.email} />
               </div>
 
               <div className="pt-1 flex justify-center min-h-[65px]">
                 <TurnstileWidget
-                  key={captchaKey}
-                  onToken={setTurnstileToken}
-                  onExpire={() => setTurnstileToken(null)}
+                  key={captcha.widgetKey}
+                  onToken={captcha.setToken}
+                  onExpire={() => captcha.setToken(null)}
                 />
+              </div>
+              <div className="flex justify-center">
+                <FieldError id="captcha-error" message={fields.captcha} />
               </div>
 
               <button

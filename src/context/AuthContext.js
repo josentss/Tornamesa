@@ -10,29 +10,9 @@ import {
 } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { api } from '@/lib/api';
+import { authErrorMessage } from '@/lib/authErrors';
 
 const AuthContext = createContext(null);
-
-function mapAuthError(err, fallback) {
-  const msg = (err?.message || '').toLowerCase();
-  if (
-    msg.includes('already registered') ||
-    msg.includes('already been registered') ||
-    msg.includes('user already exists')
-  ) {
-    return 'This email is already registered. Try logging in.';
-  }
-  if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
-    return 'Invalid email or password.';
-  }
-  if (msg.includes('email not confirmed')) {
-    return 'Please confirm your email before logging in.';
-  }
-  if (msg.includes('password')) {
-    return 'Password does not meet requirements.';
-  }
-  return fallback;
-}
 
 function mergeAuthAndProfile(authUser, profile, prev) {
   if (!authUser) return null;
@@ -232,9 +212,9 @@ export function AuthProvider({ children }) {
       options: { data: { username } },
     });
     if (signUpError) {
-      const message = mapAuthError(
+      const message = authErrorMessage(
         signUpError,
-        'Could not complete registration. Check your details.'
+        'Could not create your account. Check your details.'
       );
       setError(message);
       throw new Error(message);
@@ -250,7 +230,7 @@ export function AuthProvider({ children }) {
         password,
       });
     if (signInError) {
-      const message = mapAuthError(signInError, 'Invalid email or password.');
+      const message = authErrorMessage(signInError, 'Could not log in. Try again.');
       setError(message);
       throw new Error(message);
     }
@@ -282,7 +262,10 @@ export function AuthProvider({ children }) {
     // A throttled request is reported as sent, so it never reveals whether
     // the email has an account.
     if (resetError && resetError.status !== 429) {
-      const message = 'Could not send the email. Try again in a few minutes.';
+      const message = authErrorMessage(
+        resetError,
+        'Could not send the email. Try again in a few minutes.'
+      );
       setError(message);
       throw new Error(message);
     }
@@ -295,8 +278,10 @@ export function AuthProvider({ children }) {
       password: newPassword,
     });
     if (updateError) {
-      const message =
-        'Could not update password. Check the security requirements.';
+      const message = authErrorMessage(
+        updateError,
+        'Could not update your password. Try again.'
+      );
       setError(message);
       throw new Error(message);
     }

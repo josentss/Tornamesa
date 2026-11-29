@@ -1,5 +1,6 @@
 "use client";
 
+import Logo from "@/components/Logo";
 import Link from "next/link";
 
 export default function OnboardingLayout({ children }) {
@@ -9,9 +10,9 @@ export default function OnboardingLayout({ children }) {
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <Link
             href="/"
-            className="text-lg font-bold tracking-tighter text-[#f0f9ff]"
+            className="shrink-0 hover:opacity-80 transition-opacity"
           >
-            Tornamesa
+            <Logo className="h-[18px]" />
           </Link>
           <span className="text-xs text-stone-500 uppercase tracking-wider">
             Setup

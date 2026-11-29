@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { isEmail } from "@/lib/authErrors";
+import FieldError from "@/components/auth/FieldError";
+import { useCaptcha } from "@/components/auth/useCaptcha";
 
 export default function RegisterPage() {
   const { signUp, user } = useAuth();
@@ -17,7 +20,9 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState(null);
+  const captcha = useCaptcha();
+  const [fields, setFields] = useState({});
+  const busy = useRef(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -28,38 +33,26 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy.current) return;
     setError("");
     setSuccess("");
 
     const cleanUser = username.trim().toLowerCase();
-    if (!email.trim() || !cleanUser || !password || !confirmPassword) {
-      setError("All fields are required");
-      return;
-    }
+    const problems = {};
+    if (!isEmail(email)) problems.email = "Enter a valid email address.";
     if (!/^[a-z0-9_]{3,20}$/.test(cleanUser)) {
-      setError(
-        "Username must be 3–20 characters (letters, numbers, underscore)"
-      );
-      return;
+      problems.username = "Use 3–20 letters, numbers or underscores.";
     }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-    if (password.length < 6) {
-      setError("Password must have at least 6 characters");
-      return;
-    }
-    if (!acceptTerms) {
-      setError("You must accept the terms of service");
-      return;
-    }
-    if (!turnstileToken) {
-      setError("Please complete the captcha");
-      return;
-    }
+    if (password.length < 6) problems.password = "Use at least 6 characters.";
+    if (confirmPassword !== password) problems.confirm = "Passwords do not match.";
+    if (!acceptTerms) problems.terms = "Accept the terms to continue.";
+    if (!captcha.token) problems.captcha = "Complete the security check.";
+    setFields(problems);
+    if (Object.keys(problems).length) return;
 
+    busy.current = true;
     setSubmitting(true);
+    let tokenUsed = false;
     try {
       // Username taken?
       try {
@@ -67,7 +60,8 @@ export default function RegisterPage() {
           `/api/profiles/username/${encodeURIComponent(cleanUser)}`
         );
         if (res.ok) {
-          setError("This username is already taken");
+          setFields({ username: "This username is already taken." });
+          busy.current = false;
           setSubmitting(false);
           return;
         }
@@ -75,14 +69,16 @@ export default function RegisterPage() {
         /* network — continue */
       }
 
-      await verifyTurnstileToken(turnstileToken);
+      tokenUsed = true;
+      await verifyTurnstileToken(captcha.token);
       await signUp(email.trim(), password, cleanUser);
       setSuccess("Account created. You can log in now.");
+      // Stays locked until the redirect.
       setTimeout(() => router.push("/auth/login"), 1200);
     } catch (err) {
-      setError(err.message || "Could not create account");
-      setTurnstileToken(null);
-    } finally {
+      setError(err.message || "Could not create your account.");
+      if (tokenUsed) captcha.reset();
+      busy.current = false;
       setSubmitting(false);
     }
   };
@@ -107,7 +103,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
                 Email
@@ -116,11 +112,14 @@ export default function RegisterPage() {
                 type="email"
                 autoComplete="email"
                 value={email}
+                aria-invalid={!!fields.email}
+                aria-describedby={fields.email ? "email-error" : undefined}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={submitting}
                 placeholder="you@example.com"
                 className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
+              <FieldError id="email-error" message={fields.email} />
             </div>
 
             <div>
@@ -131,11 +130,14 @@ export default function RegisterPage() {
                 type="text"
                 autoComplete="username"
                 value={username}
+                aria-invalid={!!fields.username}
+                aria-describedby={fields.username ? "username-error" : undefined}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={submitting}
                 placeholder="yourname"
                 className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
+              <FieldError id="username-error" message={fields.username} />
               <p className="text-[10px] text-stone-600 mt-1">
                 3–20 characters: a–z, 0–9, underscore
               </p>
@@ -150,11 +152,14 @@ export default function RegisterPage() {
                   type="password"
                   autoComplete="new-password"
                   value={password}
+                  aria-invalid={!!fields.password}
+                  aria-describedby={fields.password ? "password-error" : undefined}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={submitting}
                   placeholder="••••••••"
                   className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
                 />
+                <FieldError id="password-error" message={fields.password} />
               </div>
               <div>
                 <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
@@ -164,11 +169,14 @@ export default function RegisterPage() {
                   type="password"
                   autoComplete="new-password"
                   value={confirmPassword}
+                  aria-invalid={!!fields.confirm}
+                  aria-describedby={fields.confirm ? "confirm-error" : undefined}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={submitting}
                   placeholder="••••••••"
                   className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
                 />
+                <FieldError id="confirm-error" message={fields.confirm} />
               </div>
             </div>
 
@@ -182,12 +190,17 @@ export default function RegisterPage() {
               />
               <span>I accept the terms of service and privacy policy.</span>
             </label>
+            <FieldError id="terms-error" message={fields.terms} />
 
             <div className="pt-1 flex justify-center min-h-[65px]">
               <TurnstileWidget
-                onToken={setTurnstileToken}
-                onExpire={() => setTurnstileToken(null)}
+                key={captcha.widgetKey}
+                onToken={captcha.setToken}
+                onExpire={() => captcha.setToken(null)}
               />
+            </div>
+            <div className="flex justify-center">
+              <FieldError id="captcha-error" message={fields.captcha} />
             </div>
 
             <button

@@ -1,5 +1,6 @@
 "use client";
 
+import Logo from "@/components/Logo";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -50,9 +51,9 @@ export function PublicHeader() {
     <div className="max-w-md mx-auto flex items-center justify-center gap-4 sm:gap-6">
       <Link
         href="/"
-        className="text-lg sm:text-xl font-bold tracking-tighter text-[#f0f9ff] hover:text-white transition-colors"
+        className="shrink-0 hover:opacity-80 transition-opacity"
       >
-        Tornamesa
+        <Logo className="h-[18px] sm:h-5" />
       </Link>
       <span className="w-px h-4 bg-[#2a3645]" aria-hidden />
       <Link
