@@ -10,7 +10,7 @@ export default function AuthLayout({ children }) {
             href="/"
             className="hover:opacity-80 transition-opacity"
           >
-            <Logo className="h-6 sm:h-7" />
+            <Logo variant="auth" />
           </Link>
         </div>
       </header>
