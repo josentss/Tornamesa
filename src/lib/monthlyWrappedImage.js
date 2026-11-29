@@ -1,3 +1,5 @@
+import { shareLogo } from './shareLogo';
+
 // Monthly Top share image (1080×1920), drawn in the browser with canvas.
 // Shares colors and type with the Yearly Wrapped cards.
 const W = 1080;
@@ -137,8 +139,10 @@ export async function generateMonthlyWrappedPng({
   username, title, subtitle, totalListens, uniqueAlbums, uniqueArtists, albums, theme,
 }) {
   const list = (albums || []).slice(0, 5);
-  const [covers] = await Promise.all([
+  const logo = shareLogo(theme.text);
+  const [covers, logoImage] = await Promise.all([
     Promise.all(list.map((item) => loadImage(item.cover))),
+    loadImage(logo.src),
     loadFonts(),
   ]);
 
@@ -150,7 +154,9 @@ export async function generateMonthlyWrappedPng({
   ctx.fillRect(0, 0, W, H);
 
   // Header
-  write(ctx, 'Tornamesa', PAD, 142, { size: 40, weight: 800, color: theme.text, tracking: -1 });
+  // Centered on the same line as the pill. Falls back to the name if it cannot load.
+  if (logoImage) ctx.drawImage(logoImage, PAD, 128 - logo.height / 2, logo.width, logo.height);
+  else write(ctx, 'Tornamesa', PAD, 142, { size: 40, weight: 800, color: theme.text, tracking: -1 });
   font(ctx, 22, 800, 3);
   const pillWidth = ctx.measureText('MONTHLY TOP').width + 56;
   box(ctx, W - PAD - pillWidth, 98, pillWidth, 60, 30);

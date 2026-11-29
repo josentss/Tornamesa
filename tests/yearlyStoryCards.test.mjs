@@ -18,7 +18,11 @@ const page = readFileSync(new URL('../src/app/[username]/yearly-top/page.js', im
 const gallery = readFileSync(new URL('../src/components/yearly/YearlyWrappedGallery.jsx', import.meta.url), 'utf8');
 
 function loadActualComponent() {
-  const compiled = transformSync("const React = require('react');\n" + source, {
+  // The card imports one local module; inline it so this isolated compile can run.
+  const logo = readFileSync(new URL('../src/lib/shareLogo.js', import.meta.url), 'utf8')
+    .replace('export function', 'function');
+  const inlined = source.replace(/^import \{ shareLogo \}.*$/m, () => logo);
+  const compiled = transformSync("const React = require('react');\n" + inlined, {
     filename: 'YearlyWrappedCards.jsx',
     jsc: {
       parser: { syntax: 'ecmascript', jsx: true },
