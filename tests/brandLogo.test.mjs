@@ -41,3 +41,17 @@ test('every email template has the header and its action link', () => {
     assert.match(html, /href="\{\{ \.ConfirmationURL \}\}"/, file);
   }
 });
+
+test('share images draw the current wordmark instead of typed text', async () => {
+  const master = read('../public/brand/tornamesa-wordmark.svg');
+  const { shareLogo } = await import('data:text/javascript,' +
+    encodeURIComponent(read('../src/lib/shareLogo.js')));
+  const logo = shareLogo('#f0f9ff');
+  const drawn = decodeURIComponent(logo.src);
+  const shapes = (svg) => svg.slice(svg.indexOf('>') + 1);
+  assert.equal(shapes(drawn), shapes(master), 'src/lib/shareLogo.js is out of date');
+  assert.ok(logo.width > logo.height * 6);
+  for (const path of ['../src/components/yearly/YearlyWrappedCards.jsx', '../src/lib/monthlyWrappedImage.js']) {
+    assert.match(read(path), /shareLogo\(theme\.text\)/, path);
+  }
+});

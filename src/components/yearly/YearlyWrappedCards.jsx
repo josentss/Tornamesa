@@ -1,5 +1,7 @@
 // Yearly Wrapped story cards. Only existing yearly_top_stats and top_albums data.
 // Keep Satori-compatible styles: explicit display on every container.
+import { shareLogo } from '../../lib/shareLogo';
+
 export const YEARLY_THEMES = Object.freeze({
   night: { label: 'Night', bg: '#0a0f16', surface: '#131e2c', border: '#2a3645', accent: '#7cc7e8', muted: '#9bacbd', text: '#f0f9ff', shade: '#183143' },
   ocean: { label: 'Ocean', bg: '#0b1520', surface: '#152a3a', border: '#2e5260', accent: '#81cfc6', muted: '#a3c8c8', text: '#f0faf9', shade: '#1b4350' },
@@ -99,13 +101,14 @@ function Heading({ title, note, theme }) {
 }
 function Frame({ year, username, theme, children }) {
   const l = STORY_LAYOUT;
+  const logo = shareLogo(theme.text);
   return (
     <div style={{ display: 'flex', width: l.width, height: l.height, flexDirection: 'column',
       background: theme.bg, color: theme.text, padding: l.paddingY + 'px ' + l.paddingX + 'px',
       fontFamily: 'Inter, InterExt, sans-serif', overflow: 'hidden' }}>
       <div style={{ display: 'flex', height: l.header, flexShrink: 0, marginBottom: l.headerGap,
         justifyContent: 'space-between', alignItems: 'center' }}>
-        <Display size={40}>Tornamesa</Display>
+        <img src={logo.src} width={logo.width} height={logo.height} alt="Tornamesa" />
         <div style={{ display: 'flex', alignItems: 'center', height: 60, padding: '0 28px',
           borderRadius: 30, border: '2px solid ' + theme.border }}>
           <Text size={22} weight={800} tracking={3} color={theme.accent}>{'YEARLY TOP ' + year}</Text>
