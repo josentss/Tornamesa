@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { isEmail } from "@/lib/authErrors";
+import FieldError from "@/components/auth/FieldError";
+import { useCaptcha } from "@/components/auth/useCaptcha";
 
 export default function LoginPage() {
   const { signIn, user } = useAuth();
@@ -14,8 +17,9 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState(null);
+  const captcha = useCaptcha();
+  const [fields, setFields] = useState({});
+  const busy = useRef(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -30,21 +34,22 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy.current) return;
     setError("");
 
-    if (!email.trim() || !password) {
-      setError("Email and password are required");
-      return;
-    }
-    if (!turnstileToken) {
-      setError("Please complete the captcha");
-      return;
-    }
+    const problems = {};
+    if (!isEmail(email)) problems.email = "Enter a valid email address.";
+    if (!password) problems.password = "Enter your password.";
+    if (!captcha.token) problems.captcha = "Complete the security check.";
+    setFields(problems);
+    if (Object.keys(problems).length) return;
 
+    busy.current = true;
     setSubmitting(true);
     try {
-      await verifyTurnstileToken(turnstileToken);
+      await verifyTurnstileToken(captcha.token);
       const result = await signIn(email.trim(), password);
+      // Stay locked while the app navigates: a second tap would reuse the token.
       if (result?.user?.onboarding_completed === false) {
         router.replace("/onboarding");
       } else {
@@ -52,9 +57,9 @@ export default function LoginPage() {
       }
       router.refresh();
     } catch (err) {
-      setError(err.message || "Could not log in");
-      setTurnstileToken(null);
-    } finally {
+      setError(err.message || "Could not log in. Try again.");
+      captcha.reset();
+      busy.current = false;
       setSubmitting(false);
     }
   };
@@ -76,7 +81,7 @@ export default function LoginPage() {
             <ErrorMessage message={error} onDismiss={() => setError("")} />
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
                 Email
@@ -85,11 +90,14 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 value={email}
+                aria-invalid={!!fields.email}
+                aria-describedby={fields.email ? "email-error" : undefined}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={submitting}
                 placeholder="you@example.com"
                 className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
+              <FieldError id="email-error" message={fields.email} />
             </div>
 
             <div>
@@ -100,11 +108,14 @@ export default function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 value={password}
+                aria-invalid={!!fields.password}
+                aria-describedby={fields.password ? "password-error" : undefined}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
                 placeholder="••••••••"
                 className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
+              <FieldError id="password-error" message={fields.password} />
             </div>
 
             <div className="flex justify-end -mt-2">
@@ -116,22 +127,15 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-stone-400">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                disabled={submitting}
-                className="w-3.5 h-3.5 rounded border-[#2a3645] bg-[#0a121c]"
-              />
-              Remember me on this device
-            </label>
-
             <div className="pt-1 flex justify-center min-h-[65px]">
               <TurnstileWidget
-                onToken={setTurnstileToken}
-                onExpire={() => setTurnstileToken(null)}
+                key={captcha.widgetKey}
+                onToken={captcha.setToken}
+                onExpire={() => captcha.setToken(null)}
               />
+            </div>
+            <div className="flex justify-center">
+              <FieldError id="captcha-error" message={fields.captcha} />
             </div>
 
             <button

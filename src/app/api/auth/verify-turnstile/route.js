@@ -35,6 +35,7 @@ export async function POST(request) {
     const data = await verifyRes.json();
 
     if (!data.success) {
+      console.warn('Turnstile rejected:', data['error-codes']);
       return NextResponse.json(
         {
           success: false,

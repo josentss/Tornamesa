@@ -1,3 +1,4 @@
+import Logo from '@/components/Logo';
 import Link from 'next/link';
 
 export default function AuthLayout({ children }) {
@@ -7,9 +8,9 @@ export default function AuthLayout({ children }) {
         <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-center">
           <Link
             href="/"
-            className="text-xl font-bold tracking-tighter text-[#f0f9ff] hover:text-[#7cc7e8] transition-colors"
+            className="hover:opacity-80 transition-opacity"
           >
-            Tornamesa
+            <Logo className="h-6 sm:h-7" />
           </Link>
         </div>
       </header>

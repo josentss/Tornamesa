@@ -1,5 +1,6 @@
 'use client';
 
+import Logo from "@/components/Logo";
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
@@ -69,9 +70,9 @@ export function Header({ user: initialUser }) {
       <div className="max-w-5xl mx-auto flex items-center justify-between px-4 md:px-6 py-4">
         <Link
           href="/"
-          className="text-xl font-bold tracking-tighter text-[#f0f9ff]"
+          className="shrink-0 hover:opacity-80 transition-opacity"
         >
-          Tornamesa
+          <Logo className="h-[18px] sm:h-5" />
         </Link>
 
         <div className="flex items-center gap-4 md:gap-6">
