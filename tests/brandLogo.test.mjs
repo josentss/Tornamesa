@@ -16,7 +16,7 @@ test('every navigation bar uses the logo', () => {
 });
 
 test('logo files are vector only, with no font dependency', () => {
-  for (const name of ['wordmark', 'wordmark-light', 'icon', 'nav', 'auth']) {
+  for (const name of ['wordmark', 'wordmark-light', 'icon', 'sm', 'md', 'lg']) {
     const svg = read(`../public/brand/tornamesa-${name}.svg`);
     assert.match(svg, /viewBox=/, name);
     assert.doesNotMatch(svg, /<text|<image|<rect/, name);
@@ -25,10 +25,10 @@ test('logo files are vector only, with no font dependency', () => {
 
 test('each variant is shown at the exact size it was drawn for', () => {
   const component = read('../src/components/Logo.jsx');
-  for (const name of ['nav', 'auth']) {
+  for (const name of ['sm', 'md', 'lg']) {
     const [, width, height] = read(`../public/brand/tornamesa-${name}.svg`)
       .match(/width="(\d+)" height="(\d+)"/);
-    assert.ok(component.includes(`tornamesa-${name}.svg", width: ${width}, height: ${height}`), name);
+    assert.ok(component.includes(`tornamesa-${name}.svg", width: ${width}, height: ${height} }`), name);
   }
 });
 
