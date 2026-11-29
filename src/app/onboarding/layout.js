@@ -12,7 +12,7 @@ export default function OnboardingLayout({ children }) {
             href="/"
             className="shrink-0 hover:opacity-80 transition-opacity"
           >
-            <Logo className="h-[18px]" />
+            <Logo />
           </Link>
           <span className="text-xs text-stone-500 uppercase tracking-wider">
             Setup

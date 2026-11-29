@@ -72,7 +72,7 @@ export function Header({ user: initialUser }) {
           href="/"
           className="shrink-0 hover:opacity-80 transition-opacity"
         >
-          <Logo className="h-[18px] sm:h-5" />
+          <Logo />
         </Link>
 
         <div className="flex items-center gap-4 md:gap-6">

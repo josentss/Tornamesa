@@ -11,15 +11,24 @@ test('every navigation bar uses the logo', () => {
     '../src/app/onboarding/layout.js',
     '../src/app/auth/layout.js',
   ]) {
-    assert.match(read(path), /<Logo className=/, path);
+    assert.match(read(path), /<Logo[ />]/, path);
   }
 });
 
 test('logo files are vector only, with no font dependency', () => {
-  for (const name of ['wordmark', 'wordmark-light', 'icon']) {
+  for (const name of ['wordmark', 'wordmark-light', 'icon', 'nav', 'auth']) {
     const svg = read(`../public/brand/tornamesa-${name}.svg`);
     assert.match(svg, /viewBox=/, name);
     assert.doesNotMatch(svg, /<text|<image|<rect/, name);
+  }
+});
+
+test('each variant is shown at the exact size it was drawn for', () => {
+  const component = read('../src/components/Logo.jsx');
+  for (const name of ['nav', 'auth']) {
+    const [, width, height] = read(`../public/brand/tornamesa-${name}.svg`)
+      .match(/width="(\d+)" height="(\d+)"/);
+    assert.ok(component.includes(`tornamesa-${name}.svg", width: ${width}, height: ${height}`), name);
   }
 });
 

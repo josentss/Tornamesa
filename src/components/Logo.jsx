@@ -1,14 +1,14 @@
-// The Tornamesa wordmark (dark background version). Set the height with
-// className; the width follows. Source files live in public/brand.
-export default function Logo({ className = "h-5" }) {
+// The Tornamesa wordmark. Each variant is drawn on the pixel grid of the size it
+// is shown at, so edges stay sharp: do not resize it with CSS. For any other
+// size use public/brand/tornamesa-wordmark.svg.
+const VARIANTS = {
+  nav: { src: "/brand/tornamesa-nav.svg", width: 133, height: 21 },
+  auth: { src: "/brand/tornamesa-auth.svg", width: 164, height: 25 },
+};
+
+export default function Logo({ variant = "nav" }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/brand/tornamesa-wordmark.svg"
-      alt="Tornamesa"
-      width={1134}
-      height={159}
-      className={`w-auto ${className}`}
-    />
+    <img {...VARIANTS[variant]} alt="Tornamesa" className="block max-w-none" />
   );
 }

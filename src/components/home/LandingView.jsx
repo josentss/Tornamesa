@@ -53,7 +53,7 @@ export function PublicHeader() {
         href="/"
         className="shrink-0 hover:opacity-80 transition-opacity"
       >
-        <Logo className="h-[18px] sm:h-5" />
+        <Logo />
       </Link>
       <span className="w-px h-4 bg-[#2a3645]" aria-hidden />
       <Link
