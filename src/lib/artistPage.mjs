@@ -8,9 +8,11 @@ const IMAGE_HOSTS = new Set(['i.scdn.co', 'mosaic.scdn.co', 'wrapped-images.spot
 export function parseArtistRequest(id, params) {
   const rawOffset = params.get('offset') ?? '0';
   const source = params.get('source') ?? 'spotify';
+  const group = params.get('group');
+  if (group !== null && !['album', 'single', 'all'].includes(group)) return null;
   if (!ARTIST_ID.test(id || '') || !/^\d{1,3}$/.test(rawOffset) || !['spotify', 'local'].includes(source)) return null;
   const offset = Number(rawOffset);
-  return offset <= MAX_OFFSET && offset % PAGE_SIZE === 0 ? { id, offset, source } : null;
+  return offset <= MAX_OFFSET && offset % PAGE_SIZE === 0 ? { id, offset, source, ...(group === null ? {} : { group }) } : null;
 }
 
 export function safeImage(value) {
@@ -37,24 +39,32 @@ const artistDto = row => ({ id: row.spotify_id, name: row.name, imageUrl: safeIm
 const albumDto = row => ({ id: row.spotify_id, title: row.title, artist: row.artist || 'Unknown artist',
   coverUrl: safeImage(row.cover_url), spotifyUrl: `https://open.spotify.com/album/${row.spotify_id}` });
 
-export function normalizeArtistAlbums(payload, offset, artistId) {
+export function normalizeArtistAlbums(payload, offset, artistId, group = 'all') {
   if (!Array.isArray(payload?.items) || payload.items.length > PAGE_SIZE) return null;
   const seen = new Set();
   const rawAlbums = payload.items.filter(album => {
     if (typeof album?.id !== 'string' || !ARTIST_ID.test(album.id) || !validName(album.name) || seen.has(album.id) ||
         !Array.isArray(album.artists) || !album.artists.some(artist => artist?.id === artistId)) return false;
+    // Spotify groups EPs with singles; never guess their track count or type.
+    if (group === 'album' && album.album_type !== 'album') return false;
+    if (group === 'single' && (album.album_type !== 'single' || !Number.isInteger(album.total_tracks) || album.total_tracks < 2)) return false;
+    if (group === 'all' && album.album_type === 'single' && album.total_tracks === 1) return false;
     seen.add(album.id);
     return true;
   });
   const albums = rawAlbums.map(album => ({ id: album.id, title: album.name, artist: validName(album.artists[0]?.name) ? album.artists[0].name : 'Unknown artist',
-    coverUrl: safeImage(album.images?.[0]?.url), spotifyUrl: `https://open.spotify.com/album/${album.id}` }));
+    coverUrl: safeImage(album.images?.[0]?.url), spotifyUrl: `https://open.spotify.com/album/${album.id}`,
+    releaseDate: typeof album.release_date === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(album.release_date) ? album.release_date : null,
+    albumType: ['album', 'single', 'compilation'].includes(album.album_type) ? album.album_type : null,
+    totalTracks: Number.isInteger(album.total_tracks) && album.total_tracks > 0 ? album.total_tracks : null,
+  })).sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
   // Never follow a URL from Spotify. The next request is reconstructed from a bounded offset.
   const nextOffset = typeof payload.next === 'string' && payload.next && offset < MAX_OFFSET ? offset + PAGE_SIZE : null;
   return { albums, rawAlbums, nextOffset };
 }
 
 export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, now = Date.now, market = 'US' }, request) {
-  const { id, offset, source } = request;
+  const { id, offset, source, group = 'all' } = request;
   const stored = await db.getArtist(id);
   // Unknown IDs cannot be used as a public proxy to enumerate Spotify.
   if (!stored) return null;
@@ -74,11 +84,19 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
       try { await db.updateArtist(fresh); } catch (error) { console.warn('artist metadata persistence:', error?.code || 'failed'); }
     }
   }
+  let retryAfter = 60;
   if (source === 'spotify') {
-    const page = await remote(`albums:${market}:${id}:${offset}`, async () => {
-      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=album,single&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`);
-      if (!res.ok) return null;
-      const result = normalizeArtistAlbums(await res.json(), offset, id);
+    const page = await remote(`releases:v2:${group}:${market}:${id}:${offset}`, async () => {
+      const includeGroups = group === 'all' ? 'album,single' : group;
+      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`);
+      if (!res.ok) {
+        if (res.status === 429) {
+          const seconds = Number(res.headers?.get('Retry-After'));
+          if (Number.isFinite(seconds) && seconds > 0) retryAfter = Math.max(60, Math.min(86400, Math.ceil(seconds)));
+        }
+        return null;
+      }
+      const result = normalizeArtistAlbums(await res.json(), offset, id, group);
       if (!result) return null;
       // Reuse this already-requested page for A2. Never fetch album details here.
       if (result.rawAlbums.length) {
@@ -87,15 +105,19 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
       return { albums: result.albums, nextOffset: result.nextOffset };
     });
     if (page && Array.isArray(page.albums)) return { artist, metadataStale, albums: page.albums,
-      source: 'spotify', market, offset, nextOffset: page.nextOffset, limited: false };
+      source: 'spotify', market, group, offset, nextOffset: page.nextOffset, limited: false };
+    // A failed continuation is NOT a local first page. Preserve the remote
+    // cursor and let the user retry after the shared attempt gate expires.
+    if (offset > 0) return { artist, metadataStale, albums: [], source: 'spotify',
+      market, group, offset, nextOffset: offset, limited: true, retryAfter };
   }
-  // Remote and local offsets are different sequences: restart local pagination
-  // at zero when a remote page fails, rather than skipping unrelated entries.
+  // Only the first remote page can fall back to unclassified local releases.
+  // A local page never triggers a remote request.
   const localOffset = source === 'local' ? offset : 0;
   const rows = await db.getLocalAlbums(id, localOffset, PAGE_SIZE + 1);
-  return { artist, metadataStale, albums: rows.slice(0, PAGE_SIZE).map(albumDto), source: 'local', offset: localOffset,
+  return { artist, metadataStale, albums: rows.slice(0, PAGE_SIZE).map(albumDto), source: 'local', group, offset: localOffset,
     nextOffset: rows.length > PAGE_SIZE && localOffset < MAX_OFFSET ? localOffset + PAGE_SIZE : null,
-    limited: true };
+    limited: true, ...(source === 'spotify' ? { retryAfter } : {}) };
 }
 
 // Shared cache + attempt throttle. No Redis = no new artist remote calls.
