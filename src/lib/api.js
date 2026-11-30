@@ -3,7 +3,9 @@ import { createClient } from '@/lib/supabase/client';
 const handleResponse = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || `Error ${response.status}`);
+    const failure = new Error(error.error || `Error ${response.status}`);
+    failure.status = response.status;
+    throw failure;
   }
   return response.json();
 };

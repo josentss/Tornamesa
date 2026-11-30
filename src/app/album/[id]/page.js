@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Header, Footer, LoadingSpinner, ErrorMessage } from "@/components/shared";
+import { Header, Footer } from "@/components/shared";
+import { AlbumSkeleton } from "@/components/Skeletons";
+import StatusScreen, { primaryAction, secondaryAction } from "@/components/StatusScreen";
 import { api } from "@/lib/api";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,6 +67,7 @@ export default function AlbumPage({ params }) {
   const [album, setAlbum] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
   const [reviews, setReviews] = useState([]);
   const [userReview, setUserReview] = useState(null);
@@ -98,7 +101,7 @@ export default function AlbumPage({ params }) {
         if (!cancelled) setAlbum(data);
       } catch (err) {
         console.error("Error loading album:", err);
-        if (!cancelled) setError("Could not load album.");
+        if (!cancelled) setError({ status: err.status });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -108,7 +111,7 @@ export default function AlbumPage({ params }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     if (!id) return;
@@ -249,20 +252,34 @@ export default function AlbumPage({ params }) {
     return (
       <div className="flex flex-col min-h-screen bg-[#0a0f16]">
         <Header user={user} />
-        <div className="flex-1 flex items-center justify-center">
-          <LoadingSpinner message="Loading album..." />
-        </div>
+        <AlbumSkeleton />
       </div>
     );
   }
 
   if (error || !album) {
+    // The API answers 400 for an id that can't be an album.
+    const badLink = error?.status === 400 || error?.status === 404;
     return (
       <div className="flex flex-col min-h-screen bg-[#0a0f16]">
         <Header user={user} />
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-12">
-          <ErrorMessage message={error || "Album not found"} />
-        </main>
+        <StatusScreen
+          title={badLink ? "Album not found" : "This album didn't load"}
+          description={
+            badLink
+              ? "This link doesn't point to an album. Search for it by title or artist."
+              : "The album details are unavailable right now. Try again in a moment."
+          }
+        >
+          {!badLink && (
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className={primaryAction}>
+              Try again
+            </button>
+          )}
+          <Link href="/search" className={badLink ? primaryAction : secondaryAction}>
+            Search albums
+          </Link>
+        </StatusScreen>
         <Footer />
       </div>
     );
