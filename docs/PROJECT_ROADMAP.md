@@ -140,7 +140,7 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 |---|---|---|
 | A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | Hecho (PR #36); migración, permisos e indexación por búsqueda verificados por el propietario |
 | A2 | Indexación orgánica con respuestas Spotify ya solicitadas; sin backfill masivo ni peticiones adicionales | Implementado; cobertura progresiva, QA de listas pendiente |
-| A3 | Página de artista y discografía paginada; fallback de nombre sin enlace si falta ID | Siguiente |
+| A3 | Página de artista y discografía paginada; fallback de nombre sin enlace si falta ID | Implementado; QA Preview pendiente ([QA](artists-a3.md)) |
 | A4 | Estadísticas públicas agregadas, privacidad y umbrales | Pendiente |
 | A5 | Búsqueda local de artistas y fallback Spotify | Pendiente |
 | A6 | Fotos en Wrapped, sujeto a condiciones Spotify y QA | Pendiente |

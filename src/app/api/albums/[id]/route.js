@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
 import { upsertAlbumFromSpotify, upsertAlbumBasicFromSpotify } from '@/lib/albumResolve';
 import { readCachedAlbumDetails, storeCachedAlbumDetails } from '@/lib/albumDetailCache';
+import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
 
 export const dynamic = 'force-dynamic';
 const ID = /^[a-zA-Z0-9]{22}$/;
@@ -40,10 +41,14 @@ export async function GET(request, { params }) {
 
   // Complete/partial Spotify details are stored temporarily (1 hour).
   // Basic album catalog data is persistent, and never represents a tracklist.
-  const detail = await readCachedAlbumDetails(id);
-  if (detail) return NextResponse.json(detail);
-
   const supabase = createSupabaseServer();
+  const respond = async (album) => {
+    const [enriched] = await attachAlbumArtistCredits(supabase, [album]);
+    return NextResponse.json(enriched);
+  };
+  const detail = await readCachedAlbumDetails(id);
+  if (detail) return respond(detail);
+
   const { data: local, error: localError } = await supabase.from('albums')
     .select('spotify_id, title, artist, cover_url, duration_ms')
     .eq('spotify_id', id).maybeSingle();
@@ -53,7 +58,7 @@ export async function GET(request, { params }) {
   }
 
   const fallback = () => local
-    ? NextResponse.json(fallbackAlbum(local))
+    ? respond(fallbackAlbum(local))
     : NextResponse.json({ error: 'Album details are temporarily unavailable' }, { status: 503 });
 
   // Explicitly offline (for testing and degraded operation): 0 Spotify calls.
@@ -122,7 +127,7 @@ export async function GET(request, { params }) {
         .catch((e) => console.warn('album basic upsert:', e.message));
     }
     await storeCachedAlbumDetails(id, details);
-    return NextResponse.json(details);
+    return respond(details);
   } catch (e) {
     console.warn('album detail fallback:', e.message);
     return fallback();
