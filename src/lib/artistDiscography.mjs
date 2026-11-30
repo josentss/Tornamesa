@@ -1,26 +1,48 @@
-// Shared pure presentation helpers. Do not replace already loaded pages
-// with a fallback from another source, tab, or remote cursor.
-export function appendArtistPage(previous, incoming) {
-  if (!previous || !incoming || (incoming.limited && incoming.source === 'spotify') ||
-      previous.source !== incoming.source || previous.group !== incoming.group ||
-      previous.nextOffset !== incoming.offset || incoming.offset === 0) return previous;
-  const seen = new Set(previous.albums.map(album => album.id));
-  const albums = [...previous.albums];
-  for (const album of incoming.albums) {
-    if (seen.has(album.id)) continue;
-    seen.add(album.id);
-    albums.push(album);
+// Shared pure presentation helpers for the artist discography. Each filter owns
+// its loaded releases and two independent cursors: Supabase and Spotify.
+export const RENDER_BUFFER = 10;
+
+export const emptyShelf = () => ({ albums: [], unverified: [], localNext: null, remoteNext: 0, loaded: false });
+
+// A failed remote request never removes releases or moves a cursor.
+export function mergeReleasePage(shelf, result) {
+  if (!shelf || !result) return shelf;
+  if (result.source === 'spotify' && result.limited) {
+    const unverified = !shelf.albums.length && result.unverified?.length ? result.unverified : shelf.unverified;
+    return { ...shelf, unverified, loaded: true };
   }
-  // Keep the original header if a later page only has stale metadata.
-  return { ...incoming, artist: incoming.metadataStale && !previous.metadataStale ? previous.artist : incoming.artist,
-    metadataStale: incoming.metadataStale && previous.metadataStale,
-    albums: incoming.source === 'spotify' ? albums.sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || '')) : albums };
+  const byId = new Map(shelf.albums.map(album => [album.id, album]));
+  for (const album of result.albums || []) {
+    const known = byId.get(album.id);
+    // Fill gaps without replacing valid values with null.
+    byId.set(album.id, known
+      ? { ...known, ...Object.fromEntries(Object.entries(album).filter(([, value]) => value != null)) }
+      : album);
+  }
+  const albums = [...byId.values()].sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+  const local = result.source === 'local';
+  return {
+    albums,
+    unverified: albums.length ? [] : shelf.unverified,
+    localNext: local ? result.nextOffset : shelf.localNext,
+    // A later local page must not rewind a cursor that Spotify already advanced.
+    remoteNext: local ? (result.offset === 0 ? result.remoteNextOffset ?? null : shelf.remoteNext) : result.nextOffset,
+    loaded: true,
+  };
 }
 
-export function releaseRows(albums, size = 5) {
-  const rows = [];
-  for (let i = 0; i < albums.length; i += size) rows.push(albums.slice(i, i + size));
-  return rows;
+// Saved pages come first; Spotify only once they are exhausted.
+export function nextReleaseRequest(shelf) {
+  if (!shelf?.loaded) return { source: 'local', offset: 0 };
+  if (shelf.localNext != null) return { source: 'local', offset: shelf.localNext };
+  if (shelf.remoteNext != null) return { source: 'spotify', offset: shelf.remoteNext };
+  return null;
+}
+
+// Slots outside this window stay as empty placeholders of the same width.
+export function renderWindow(firstVisible, total, buffer = RENDER_BUFFER, visible = 5) {
+  const first = Math.max(0, Math.min(firstVisible, Math.max(0, total - 1)));
+  return { start: Math.max(0, first - buffer), end: Math.min(total, first + visible + buffer) };
 }
 
 export function releaseSubtitle(album) {
@@ -29,27 +51,4 @@ export function releaseSubtitle(album) {
   const tracks = Number.isInteger(album.totalTracks) && album.totalTracks > 0
     ? `${album.totalTracks} ${album.totalTracks === 1 ? 'track' : 'tracks'}` : null;
   return [year, kind, tracks].filter(Boolean).join(' · ');
-}
-
-// Show another row from the already fetched page before requesting Spotify.
-export const RELEASE_ROW_SIZE = 5;
-export function nextReleaseAction(page, visibleCount) {
-  if (!page) return 'initial';
-  if (visibleCount < page.albums.length) return 'reveal';
-  if (page.nextOffset !== null && page.nextOffset !== undefined) return 'fetch';
-  return 'done';
-}
-
-// Preserve every visible ID when a newly fetched page contains newer releases.
-export function revealReleaseIds(page, previous = [], size = RELEASE_ROW_SIZE) {
-  const available = new Set(page.albums.map(album => album.id));
-  const visible = new Set(previous.filter(id => available.has(id)));
-  let added = 0;
-  for (const album of page.albums) {
-    if (visible.has(album.id)) continue;
-    if (added >= size) break;
-    visible.add(album.id);
-    added++;
-  }
-  return [...visible];
 }

@@ -7,6 +7,7 @@ import { readSpotifyCooldown } from '@/lib/spotifyQuota';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { upsertAlbumsMapped } from '@/lib/albumResolve';
 import { createArtistRemote, loadArtistPage, parseArtistRequest } from '@/lib/artistPage.mjs';
+import { createArtistDb } from '@/lib/artistCatalog.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -27,25 +28,7 @@ export async function GET(request, { params }) {
   if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
   try {
     const supabase = createSupabaseServer();
-    const db = {
-      async getArtist(id) {
-        const { data, error } = await supabase.from('artists').select('spotify_id,name,image_url,fetched_at').eq('spotify_id', id).maybeSingle();
-        if (error) throw error;
-        return data;
-      },
-      async updateArtist(row) {
-        const { spotify_id, ...fields } = row;
-        const { error } = await supabase.from('artists').update(fields).eq('spotify_id', spotify_id);
-        if (error) throw error;
-      },
-      async getLocalAlbums(id, offset, limit) {
-        const { data, error } = await supabase.from('album_artists')
-          .select('album_id,album:albums(spotify_id,title,artist,cover_url)').eq('artist_id', id)
-          .order('album_id').range(offset, offset + limit - 1);
-        if (error) throw error;
-        return (data || []).map(row => row.album).filter(Boolean);
-      },
-    };
+    const db = createArtistDb(supabase);
     const client = getRedis();
     const remote = createArtistRemote({ redis: client, reserve: async () => {
       // The new feature has its own SMALL shared allowance in addition to

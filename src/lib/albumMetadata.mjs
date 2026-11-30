@@ -1,0 +1,45 @@
+// Release metadata captured from Spotify responses that were already received.
+// Never requests anything and never replaces a stored value with null.
+const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
+const ALBUM_TYPES = ['album', 'single', 'compilation'];
+export const RELEASE_DATE = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
+
+export function collectAlbumMetadata(rawAlbums, now = Date.now()) {
+  const result = new Map();
+  for (const album of Array.isArray(rawAlbums) ? rawAlbums : []) {
+    if (typeof album?.id !== 'string' || !SPOTIFY_ID.test(album.id)) continue;
+    const fields = {};
+    if (ALBUM_TYPES.includes(album.album_type)) fields.album_type = album.album_type;
+    if (Number.isInteger(album.total_tracks) && album.total_tracks > 0 && album.total_tracks <= 10000) {
+      fields.total_tracks = album.total_tracks;
+    }
+    if (typeof album.release_date === 'string' && RELEASE_DATE.test(album.release_date)) {
+      fields.release_date = album.release_date;
+    }
+    if (!Object.keys(fields).length) continue;
+    fields.metadata_fetched_at = new Date(now).toISOString();
+    result.set(album.id, { id: album.id, fields });
+  }
+  return [...result.values()];
+}
+
+// Optional catalog enrichment: a failure (including the migration not being
+// applied yet) must never break search, listens, lists or import.
+export async function persistAlbumMetadata(supabase, rawAlbums) {
+  const albums = collectAlbumMetadata(rawAlbums);
+  const update = async ({ id, fields }) => {
+    try {
+      const { error } = await supabase.from('albums').update(fields).eq('spotify_id', id);
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.warn('album metadata persistence:', error?.code || 'failed');
+      return false;
+    }
+  };
+  // Probe with one row so a missing column costs one failed write, not ten.
+  if (!albums.length || !(await update(albums[0]))) return;
+  for (let start = 1; start < albums.length; start += 10) {
+    await Promise.all(albums.slice(start, start + 10).map(update));
+  }
+}

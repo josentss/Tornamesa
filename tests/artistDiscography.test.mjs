@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseArtistRequest, normalizeArtistAlbums, loadArtistPage, createArtistRemote } from '../src/lib/artistPage.mjs';
-import { appendArtistPage, releaseRows, releaseSubtitle, nextReleaseAction, revealReleaseIds } from '../src/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, nextReleaseRequest, renderWindow, releaseSubtitle } from '../src/lib/artistDiscography.mjs';
+import { ambientColor, relativeLuminance } from '../src/lib/artistAmbient.mjs';
+import { collectAlbumMetadata, persistAlbumMetadata } from '../src/lib/albumMetadata.mjs';
 import { readFileSync } from 'node:fs';
 
 const id = n => String(n).padStart(22, '0');
@@ -32,33 +34,6 @@ test('validates group and preserves existing API compatibility', () => {
   assert.equal(parseArtistRequest(artistId,new URLSearchParams('group=popular')),null);
   assert.deepEqual(parseArtistRequest(artistId,new URLSearchParams()),{id:artistId,offset:0,source:'spotify'});
 });
-const page = (offset=0, ids=[2,3], extra={}) => ({group:'album', source:'spotify', offset,
-  nextOffset:offset+10, limited:false, artist:{name:'Artist'}, metadataStale:false,
-  albums:ids.map(n=>({id:id(n),releaseDate:'2024'})), ...extra});
-test('append success preserves every earlier release, deduplicates by ID and adds rows', () => {
-  const before = page(0,[2,3,4,5,6,7,8,9,10,11]);
-  const after = appendArtistPage(before,page(10,[11,12,13,14,15,16]));
-  assert.equal(after.albums.length,15); assert.deepEqual(after.albums.slice(0,10),before.albums);
-  assert.deepEqual(releaseRows(after.albums).map(x=>x.length),[5,5,5]);
-  assert.equal(after.nextOffset,20);
-});
-test('denied budget, 429, local source switch, wrong group and wrong cursor cannot erase visible albums', () => {
-  const before=page();
-  for (const incoming of [page(10,[],{limited:true,nextOffset:10}),page(0,[6],{source:'local',limited:true}),
-    page(10,[6],{group:'single'}),page(20,[6])]) assert.equal(appendArtistPage(before,incoming),before);
-  const local=page(0,[2],{source:'local',limited:true});
-  assert.equal(appendArtistPage(local,page(10,[3],{source:'local',limited:true})).albums.length,2);
-});
-test('empty valid filtered page advances cursor and keeps releases', () => {
-  const before=page(); const after=appendArtistPage(before,page(10,[]));
-  assert.deepEqual(after.albums,before.albums); assert.equal(after.nextOffset,20);
-});
-test('loaded releases maintain newest-first order even when upstream pages overlap', () => {
-  const before=page(0,[2]);
-  const incoming=page(10,[3],{albums:[{id:id(3),releaseDate:'2026'}],nextOffset:null});
-  const after=appendArtistPage(before,incoming);
-  assert.deepEqual(after.albums.map(a=>a.id),[id(3),id(2)]); assert.equal(after.nextOffset,null);
-});
 test('groups use separate shared caches, no extra album detail lookups', async () => {
   let stored={spotify_id:artistId,name:'Artist',image_url:null,fetched_at:new Date().toISOString()};
   const db={getArtist:async()=>stored,updateArtist:async()=>{},getLocalAlbums:async()=>[]};
@@ -80,47 +55,12 @@ test('quota after first page does not substitute local data; later explicit retr
   allow=true; await run();assert.equal(calls,0);clock+=61000;
   const success=await run(); assert.equal(success.limited,false); assert.equal(success.albums[0].id,id(2)); assert.equal(calls,1);
 });
-test('mobile has horizontally scrollable rows and no automatic pagination or artist quota increase', () => {
-  const read = p=>readFileSync(new URL(p,import.meta.url),'utf8');
-  const ui=read('../src/components/artist/ArtistPageClient.jsx');
-  assert.match(ui,/releaseRows\(albums\)/); assert.match(ui,/overflow-x-auto/); assert.match(ui,/md:grid-cols-5/);
-  assert.match(ui,/if \(previous\) return;/); assert.match(ui,/hideUnclassified/);
-  assert.match(ui,/useArtistSection\(id, 'album'\)/); assert.match(ui,/useArtistSection\(id, 'single', !!albums.page\)/);
-  assert.doesNotMatch(ui,/aria-pressed|More releases are temporarily unavailable/);
-  assert.doesNotMatch(ui,/setTimeout\(/); assert.match(read('../src/app/api/artists/[id]/route.js'),/Ratelimit\.slidingWindow\(2, '30 s'\)/);
-});
 test('longer Spotify Retry-After survives the pagination response', async () => {
   const result=await loadArtistPage({db:{getArtist:async()=>({spotify_id:artistId,name:'Artist',fetched_at:null})},remote:async(key,load)=>load(),spotifyFetch:async()=>({ok:false,status:429,headers:new Headers({'Retry-After':'180'})})},{id:artistId,offset:10,source:'spotify',group:'album'});
   assert.equal(result.retryAfter,180); assert.equal(result.nextOffset,10); assert.equal(result.limited,true);
 });
 
 
-test('Show more reveals five cached releases before the next outbound page', () => {
-  const first = page(0, [2,3,4,5,6,7,8,9,10,11]);
-  let ids = revealReleaseIds(first);
-  assert.equal(ids.length,5); assert.equal(nextReleaseAction(first, ids.length),'reveal');
-  ids = revealReleaseIds(first, ids);
-  assert.equal(ids.length,10); assert.equal(nextReleaseAction(first, ids.length),'fetch');
-  const merged = appendArtistPage(first, page(10,[12,13,14,15,16,17,18,19,20,21]));
-  const expanded = revealReleaseIds(merged,ids);
-  assert.equal(expanded.length,15); assert.ok(ids.every(id=>expanded.includes(id)));
-  assert.equal(nextReleaseAction(merged,expanded.length),'reveal');
-  const all = revealReleaseIds(merged,expanded);
-  assert.equal(all.length,20); assert.equal(nextReleaseAction({...merged,nextOffset:null},all.length),'done');
-});
-test('newer incoming releases cannot hide previously visible older IDs', () => {
-  const first=page(0,[2,3,4,5,6]); const shown=revealReleaseIds(first);
-  const incoming=page(10,[7,8,9,10,11,12],{albums:[7,8,9,10,11,12].map(n=>({id:id(n),releaseDate:'2026'}))});
-  const merged=appendArtistPage(first,incoming); const after=revealReleaseIds(merged,shown);
-  assert.equal(after.length,10); assert.ok(shown.every(id=>after.includes(id)));
-  assert.equal(new Set(after).size,10);
-});
-test('empty filtered single pages advance their own cursor, not the album shelf', () => {
-  const albumPage=page(0,[2,3]); const singlePage=page(0,[4,5],{group:'single'});
-  const next=appendArtistPage(singlePage,page(10,[],{group:'single'}));
-  assert.equal(next.nextOffset,20); assert.deepEqual(next.albums,singlePage.albums);
-  assert.equal(albumPage.nextOffset,10); assert.equal(appendArtistPage(albumPage,next),albumPage);
-});
 test('denied shared quota releases its own lease and exposes the real retry interval', async () => {
   const values=new Map(); let allow=false, requests=0; const waits=[];
   const redis={ get:async k=>values.get(k), set:async(k,v,o)=>{if(o.nx&&values.has(k))return null;values.set(k,v);return 'OK';},
@@ -143,12 +83,6 @@ test('the singles initial shelf does not repeat an incomplete profile lookup', a
   const result=await loadArtistPage({db,remote:async(key,load)=>load(),spotifyFetch:async url=>{calls.push(url);return {ok:true,json:async()=>({items:[items[2]],next:null})};},persistAlbums:async()=>{}},{id:artistId,offset:0,source:'spotify',group:'single'});
   assert.equal(calls.length,1);assert.match(calls[0],/include_groups=single&/);assert.equal(result.albums.length,1);
 });
-test('artist header is a full circular avatar, muted artist link, no repeated card links or external extractor', () => {
-  const ui=readFileSync(new URL('../src/components/artist/ArtistPageClient.jsx',import.meta.url),'utf8');
-  assert.match(ui,/w-full h-full object-cover rounded-full/);assert.match(ui,/text-stone-400 hover:text-stone-200 hover:underline/);
-  assert.doesNotMatch(ui,/album\.spotifyUrl|spotify\.pocapay|aria-pressed/);
-  assert.match(ui,/href=\{artist\.spotifyUrl\}/);assert.match(ui,/Data and images from Spotify/);
-});
 test('global wrapper local gate does not keep an artificial lease or cache a denial', async () => {
   const values=new Map(); let gated=true, calls=0;
   const redis={get:async k=>values.get(k),set:async(k,v,o)=>{if(o.nx&&values.has(k))return null;values.set(k,v);return 'OK';},
@@ -158,4 +92,83 @@ test('global wrapper local gate does not keep an artificial lease or cache a den
   const run=()=>loadArtistPage({db,remote,spotifyFetch:async()=>{calls++;return gated?{ok:false,status:429,headers:new Headers({'Retry-After':'8','X-Tornamesa-Gate':'1'})}:{ok:true,json:async()=>({items:[items[2]],next:null})};},persistAlbums:async()=>{}},{id:artistId,offset:10,source:'spotify',group:'single'});
   const denied=await run(); assert.equal(denied.retryAfter,8); assert.equal(denied.nextOffset,10);assert.equal(values.size,0);
   gated=false;const successful=await run();assert.equal(successful.limited,false);assert.equal(successful.albums.length,1);assert.equal(calls,2);
+});
+
+const release = (n, date, extra = {}) => ({ id: id(n), releaseDate: date, ...extra });
+const localResult = (offset, albums, nextOffset, extra = {}) => ({ source: 'local', offset, albums, nextOffset, remoteNextOffset: 0, limited: false, ...extra });
+const spotifyResult = (offset, albums, nextOffset, extra = {}) => ({ source: 'spotify', offset, albums, nextOffset, limited: false, ...extra });
+
+test('saved pages are exhausted before Spotify, with independent cursors', () => {
+  let shelf = emptyShelf();
+  assert.deepEqual(nextReleaseRequest(shelf), { source: 'local', offset: 0 });
+  shelf = mergeReleasePage(shelf, localResult(0, [release(2, '2024')], 10));
+  assert.deepEqual(nextReleaseRequest(shelf), { source: 'local', offset: 10 });
+  shelf = mergeReleasePage(shelf, localResult(10, [release(3, '2020')], null));
+  assert.deepEqual(nextReleaseRequest(shelf), { source: 'spotify', offset: 0 });
+  shelf = mergeReleasePage(shelf, spotifyResult(0, [release(2, '2024'), release(4, '2026')], 10));
+  assert.deepEqual(shelf.albums.map(a => a.id), [id(4), id(2), id(3)]);
+  assert.deepEqual(nextReleaseRequest(shelf), { source: 'spotify', offset: 10 });
+  shelf = mergeReleasePage(shelf, spotifyResult(10, [], 20));
+  assert.equal(shelf.albums.length, 3); assert.deepEqual(nextReleaseRequest(shelf), { source: 'spotify', offset: 20 });
+  shelf = mergeReleasePage(shelf, spotifyResult(20, [], null));
+  assert.equal(nextReleaseRequest(shelf), null);
+});
+test('a 429 keeps releases and cursors; saved pages stay next in line', () => {
+  const shelf = mergeReleasePage(emptyShelf(), localResult(0, [release(2, '2024')], null));
+  const limited = mergeReleasePage(shelf, spotifyResult(0, [], 0, { limited: true, unverified: [release(9, null)] }));
+  assert.deepEqual(limited.albums, shelf.albums); assert.deepEqual(limited.unverified, []);
+  assert.deepEqual(nextReleaseRequest(limited), { source: 'spotify', offset: 0 });
+});
+test('unverified saved releases are replaced by verified ones; nulls never erase values', () => {
+  let shelf = mergeReleasePage(emptyShelf(), localResult(0, [], null));
+  shelf = mergeReleasePage(shelf, spotifyResult(0, [], 0, { limited: true, unverified: [release(9, null)] }));
+  assert.equal(shelf.unverified.length, 1);
+  shelf = mergeReleasePage(shelf, spotifyResult(0, [release(2, '2024', { totalTracks: 8 })], 10));
+  assert.deepEqual(shelf.unverified, []);
+  shelf = mergeReleasePage(shelf, spotifyResult(10, [release(2, null, { totalTracks: null })], null));
+  assert.equal(shelf.albums[0].releaseDate, '2024'); assert.equal(shelf.albums[0].totalTracks, 8);
+});
+test('long catalogs render a bounded window of cards', () => {
+  assert.deepEqual(renderWindow(0, 50), { start: 0, end: 15 });
+  assert.deepEqual(renderWindow(30, 100), { start: 20, end: 45 });
+  assert.deepEqual(renderWindow(49, 50), { start: 39, end: 50 });
+  assert.deepEqual(renderWindow(0, 3), { start: 0, end: 3 });
+});
+test('ambient colour comes from the photo and always keeps white text readable', () => {
+  for (const pixel of [[255, 255, 255, 255], [250, 220, 20, 255], [20, 200, 90, 255], [0, 0, 0, 255]]) {
+    const color = ambientColor(Array(16).fill(pixel).flat());
+    assert.ok(1.05 / (relativeLuminance(color) + 0.05) >= 7, String(color));
+  }
+  const [r, , b] = ambientColor([200, 30, 30, 255, 120, 120, 120, 255]);
+  assert.ok(r > b);
+  assert.equal(ambientColor([1, 2, 3, 0]), null);
+});
+test('release metadata is captured only from valid values; nulls are never written', async () => {
+  assert.deepEqual(collectAlbumMetadata([items[0], { id: id(5), album_type: 'ep', total_tracks: 0, release_date: 'soon' }], 0),
+    [{ id: id(2), fields: { album_type: 'album', total_tracks: 10, release_date: '2020-03-02', metadata_fetched_at: new Date(0).toISOString() } }]);
+  const [partial] = collectAlbumMetadata([{ id: id(5), album_type: 'single' }]);
+  assert.deepEqual(Object.keys(partial.fields), ['album_type', 'metadata_fetched_at']);
+  const writes = [];
+  const db = error => ({ from: () => ({ update: fields => ({ eq: async (column, value) => { writes.push(value); return { error }; } }) }) });
+  await persistAlbumMetadata(db(null), items);
+  assert.equal(writes.length, items.length);
+  writes.length = 0;
+  await persistAlbumMetadata(db({ code: 'PGRST204' }), items);
+  assert.equal(writes.length, 1);
+  await persistAlbumMetadata({}, items);
+});
+test('one row with arrows, swipe and two filters; no stacked grid or blurred artwork', () => {
+  const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const ui = read('../src/components/artist/ArtistPageClient.jsx');
+  const row = read('../src/components/artist/ReleaseRow.jsx');
+  const header = read('../src/components/artist/ArtistHeader.jsx');
+  assert.match(row, /overflow-x-auto/); assert.match(row, /snap-x snap-mandatory/); assert.match(row, /100%-5rem\)\/5/);
+  assert.doesNotMatch(row, /grid-cols|album\.spotifyUrl/);
+  assert.match(ui, /role="tablist"/); assert.match(ui, /useState\('album'\)/);
+  assert.match(ui, /useArtistSection\(id, 'single', singlesOpened\)/);
+  assert.doesNotMatch(ui, /setTimeout\(|Show less|spotify\.pocapay/);
+  assert.match(ui, /Data and images from Spotify/);
+  assert.match(header, /w-full h-full object-cover rounded-full/); assert.match(header, /href=\{artist\.spotifyUrl\}/);
+  assert.doesNotMatch(header, /blur|backgroundImage|filter:/);
+  assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(2, '30 s'\)/);
 });
