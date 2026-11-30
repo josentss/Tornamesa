@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
 import { persistArtistCredits } from '@/lib/artistCredits.mjs';
+import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
 import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 import { canViewWithFollows } from '@/lib/visibilityAccess';
 
@@ -121,6 +122,7 @@ export async function GET(request, { params }) {
       };
     });
 
+    const linkedAlbums = await attachAlbumArtistCredits(supabase, albums.map((item) => item.album));
     return NextResponse.json(
       {
         list: {
@@ -134,7 +136,7 @@ export async function GET(request, { params }) {
           updatedAt: list.updated_at,
           count: albums.length,
         },
-        albums,
+        albums: albums.map((item, i) => ({ ...item, album: linkedAlbums[i] })),
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );

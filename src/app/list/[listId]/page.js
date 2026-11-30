@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Toast from "@/components/Toast";
+import ArtistLinks from "@/components/ArtistLinks";
 
 export default function ListDetailPage({ params }) {
   const rawId = typeof params?.then === "function" ? null : params?.listId;
@@ -271,10 +272,10 @@ export default function ListDetailPage({ params }) {
                   <p className="text-xs font-semibold mt-2 truncate group-hover:text-[#7cc7e8] transition-colors">
                     {item.album.title}
                   </p>
-                  <p className="text-[10px] text-stone-500 truncate">
-                    {item.album.artist}
-                  </p>
                 </Link>
+                <p className="text-[10px] text-stone-500 break-words">
+                  <ArtistLinks album={item.album} />
+                </p>
                 {isOwner && (
                   <button
                     type="button"

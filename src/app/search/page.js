@@ -6,10 +6,12 @@ import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import Image from "next/image";
 import { Header, Footer } from "@/components/shared";
+import ArtistLinks from "@/components/ArtistLinks";
 
 function AlbumCard({ album }) {
   return (
-    <Link href={`/album/${album.id}`} className="group block">
+    <div className="min-w-0">
+      <Link href={`/album/${album.id}`} className="group block">
       <div
         className="aspect-square bg-[#131b26] border border-[#1e293b] rounded-lg overflow-hidden mb-2 shadow-sm
           transition-all duration-300 ease-out
@@ -33,10 +35,11 @@ function AlbumCard({ album }) {
       <p className="text-xs sm:text-sm font-medium text-[#f0f9ff] line-clamp-2 leading-snug group-hover:text-[#87ceeb] transition-colors">
         {album.title}
       </p>
-      <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 line-clamp-1">
-        {album.artist}
+      </Link>
+      <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 break-words">
+        <ArtistLinks album={album} />
       </p>
-    </Link>
+    </div>
   );
 }
 

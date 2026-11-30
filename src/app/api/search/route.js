@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { matchCatalogExtras } from '@/lib/catalog-extras';
+import { createSupabaseServer } from '@/lib/supabase-server';
+import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
 import {
   extractSpotifyAlbumId,
   getAlbumByIdResolved,
@@ -45,7 +47,7 @@ export async function GET(request) {
     const directId = extractSpotifyAlbumId(trimmed);
     if (directId) {
       const album = await getAlbumByIdResolved(directId);
-      return NextResponse.json(album ? [album] : []);
+      return NextResponse.json(album ? await attachAlbumArtistCredits(createSupabaseServer(), [album]) : []);
     }
 
     // Global local catalog first, but never infer freshness from how many
@@ -142,7 +144,7 @@ export async function GET(request) {
       }, { status: 503 });
     }
 
-    const res = NextResponse.json(clean);
+    const res = NextResponse.json(await attachAlbumArtistCredits(createSupabaseServer(), clean));
 
     if (rateLimited) res.headers.set('X-Search-Source', 'local-fallback');
     else if (

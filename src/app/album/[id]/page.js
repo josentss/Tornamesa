@@ -10,6 +10,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Toast from "@/components/Toast";
 import SaveToListModal from "@/components/album/SaveToListModal";
+import ArtistLinks from "@/components/ArtistLinks";
 
 function StarRating({ value, onChange, size = "md" }) {
   const [hovered, setHovered] = useState(0);
@@ -479,7 +480,7 @@ export default function AlbumPage({ params }) {
                 {album.title}
               </h1>
               <h2 className="text-base sm:text-lg md:text-xl text-stone-300 mt-1.5 sm:mt-2 font-light">
-                {album.artist}
+                <ArtistLinks album={album} />
               </h2>
 
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1.5 mt-3 sm:mt-4 text-sm text-stone-400">
