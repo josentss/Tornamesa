@@ -47,3 +47,55 @@ Rollback: revert A3's application commit; retain A1/A2 and the additive verified
 - Maintain the 2/30s shared artist allowance and the existing global Spotify gate. Check shared cooldown before reserving an artist call. Use actual limiter reset, upstream Retry-After (including HTTP-date) and active lease TTL, not an unrelated fixed minute. Release a denied lease only with an atomic ownership check; no cached failure, no automatic retry. Missing Redis still fails closed. A real upstream outage/429 can still delay additional uncached releases.
 - No scraper, PocaPay dependency, banner field or new credential. The documented Get Artist endpoint returns profile images but not the custom desktop banner. Use a subtle brand gradient rather than duplicating/blur-filtering Spotify artwork; an authorized banner source can be considered separately. Spotify link and wordmark remain.
 - QA: inspect both shelves on desktop and 390px mobile, reveal 5+5 cached releases without Spotify traffic, verify Show less and re-expand, exercise a long discography and filtered empty singles pages, confirm prior IDs survive a denied request and retry after the displayed deadline. Confirm unchanged album-detail navigation and Spotify links. No SQL, dependency or environment changes. A4 remains separate.
+
+
+## A3.3 — Final A3 adjustments (30-11-2026)
+
+Supersedes the A3.1/A3.2 notes about stacked shelves, five-item reveal / Show less and Spotify-first loading.
+
+- **Local first.** Each filter reads Supabase through verified `album_artists` IDs, filtered by type/tracks and ordered by release date (10 per page). A cached first Spotify page is merged for free. Spotify releases are requested only when the filter has nothing saved (once) or by an explicit Show more after saved pages are exhausted. Local and Spotify cursors are independent per filter. The stale (30-day) artist profile lookup is unchanged and can still happen on a visit.
+- **Metadata.** `albums` gains nullable `album_type`, `total_tracks`, `release_date`, `metadata_fetched_at`, written only from responses already received (via `persistArtistCredits`). No backfill. Albums saved earlier stay unclassified until a normal Spotify response includes them again, so a first visit may still need one Spotify request. Unclassified albums appear only as a labelled fallback in Albums when Spotify is unavailable, never as Singles & EPs.
+- **UI.** Albums (default) and Singles & EPs filters; singles load when first opened. One row: five cards with arrows on desktop, swipe and scroll-snap on mobile, bounded card rendering, position kept per filter. Show more only extends the catalog.
+- **Header.** Spotify exposes no artist banner. The ambient colour is sampled from the photo (brand gradient if pixels are not readable); the photo is not blurred, duplicated or overlaid. Spotify's guidelines forbid blurring artwork, so the album page's blur was not reused. The circular avatar approved in A3.2 is kept; confirm it against Spotify's branding requirements.
+- No change to quotas (2/30s artist, global gate, Retry-After), dependencies or environment variables.
+
+### SQL (run manually, before or after deploying)
+
+Back up first. The app tolerates the columns being absent (releases then come from Spotify as before).
+
+Preflight (expected: zero rows):
+
+```sql
+select column_name from information_schema.columns
+where table_schema='public' and table_name='albums'
+and column_name in ('album_type','total_tracks','release_date','metadata_fetched_at');
+```
+
+Apply `supabase/migrations/20261130_02_album_release_metadata.sql` once.
+
+Verification (four nullable columns; coverage grows with normal use):
+
+```sql
+select column_name, data_type, is_nullable from information_schema.columns
+where table_schema='public' and table_name='albums'
+and column_name in ('album_type','total_tracks','release_date','metadata_fetched_at');
+select count(*) as albums, count(album_type) as classified from public.albums;
+```
+
+Rollback (revert the application first; discards only the captured metadata):
+
+```sql
+begin;
+alter table public.albums drop column album_type, drop column total_tracks,
+  drop column release_date, drop column metadata_fetched_at;
+notify pgrst, 'reload schema';
+commit;
+```
+
+### QA in Preview
+
+1. Apply the SQL. Visit Nsqk: the first visit may query Spotify once; reload and confirm `source=local` in the Network tab, with albums and EPs and no `source=spotify` request.
+2. Check an artist with 20+ releases: arrows, mobile swipe, both filters keep their position, Show more (local pages, then Spotify), no duplicates, no one-track singles.
+3. During a naturally occurring cooldown, saved releases stay navigable. Do not force a 429.
+4. Confirm the header colour changes with the photo (otherwise it stays on the brand gradient) and the Spotify logo loads.
+5. Search, lists, listens, reviews and tops without regressions.

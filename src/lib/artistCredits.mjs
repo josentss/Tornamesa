@@ -1,3 +1,5 @@
+import { persistAlbumMetadata } from './albumMetadata.mjs';
+
 // Server-only catalog helper; accepts album-level credits from an actual Spotify
 // response. Never reconstruct artist IDs from names or use a track's credits.
 const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
@@ -41,5 +43,6 @@ export async function persistArtistCredits(supabase, rawAlbums) {
       console.warn('artist credit persistence:', error?.code || 'failed');
     }
   }
+  await persistAlbumMetadata(supabase, rawAlbums);
   return { saved, failed };
 }

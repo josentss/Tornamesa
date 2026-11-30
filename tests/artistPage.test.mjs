@@ -22,7 +22,8 @@ function fixture({ stored = { ...row }, reserve = async () => true, redis = cach
   const db = {
     getArtist: async () => stored,
     updateArtist: async item => { writes.push(item); stored = item; },
-    getLocalAlbums: async (id, offset, limit) => { localReads.push([id, offset, limit]); return localRows; },
+    getLocalAlbums: async (id, group, offset, limit) => { localReads.push([id, group, offset, limit]); return localRows; },
+    getUnverifiedAlbums: async () => localRows,
   };
   const remote = createArtistRemote({ redis, reserve });
   const spotifyFetch = async url => {
@@ -77,14 +78,14 @@ test('known fresh artist needs only discography call; unknown artist never calls
 test('missing Redis, denied budget and Redis failures all return local albums without Spotify', async () => {
   for (const options of [{redis:null},{reserve:async()=>false},{redis:{get:async()=>{throw Error('Redis down')}}}]) {
     const f=fixture({...options,localRows:[local(2)]}); const result=await f.run(input());
-    assert.equal(result.source,'local'); assert.equal(result.albums[0].id,id(2)); assert.equal(f.calls.length,0);
+    assert.equal(result.limited,true); assert.deepEqual(result.albums,[]); assert.equal(result.unverified[0].id,id(2)); assert.equal(result.nextOffset,0); assert.equal(f.calls.length,0);
   }
 });
 test('remote 429 preserves continuation cursor; local pages never fetch Spotify', async () => {
   const f=fixture({fetcher:async()=>({ok:false,status:429}),localRows:Array.from({length:11},(_,i)=>local(i+2))});
   const remote=await f.run(input(20)); assert.equal(remote.offset,20); assert.equal(remote.source,'spotify'); assert.deepEqual(remote.albums,[]); assert.equal(remote.nextOffset,20); assert.equal(remote.limited,true); assert.equal(remote.retryAfter,60); assert.equal(f.calls.length,1); assert.equal(f.localReads.length,0);
   await f.run(input(20)); assert.equal(f.calls.length,1);
-  const next=await f.run(input(10,'local')); assert.equal(next.offset,10); assert.equal(f.calls.length,1);
+  const next=await f.run(input(10,'local')); assert.equal(next.offset,10); assert.equal(next.nextOffset,20); assert.equal(f.calls.length,1);
 });
 test('distributed attempt reservation avoids duplicate simultaneous misses', async () => {
   const redis=cache(); const remote=createArtistRemote({redis,reserve:async()=>true});
@@ -122,4 +123,38 @@ test('artist links and remote requests use existing server gate; no statistics o
   assert.match(read('../src/components/ArtistLinks.jsx'),/prefetch=\{false\}/);
   for (const path of ['../src/app/api/albums/[id]/route.js','../src/app/api/search/route.js','../src/app/api/lists/[listId]/route.js']) assert.match(read(path),/attachAlbumArtistCredits\(/);
   for (const path of ['../src/app/album/[id]/page.js','../src/app/search/page.js','../src/app/list/[listId]/page.js']) assert.match(read(path),/<ArtistLinks album=\{/);
+});
+
+const fresh = { ...row, fetched_at: new Date(now).toISOString() };
+const saved = n => ({ ...local(n), album_type: 'album', total_tracks: 9, release_date: '2020-01-01' });
+test('local releases are served from Supabase without consuming Spotify, per filter', async () => {
+  for (const group of ['album', 'single']) {
+    const f = fixture({ stored: fresh, localRows: [saved(2)] });
+    const result = await f.run({ ...input(0, 'local'), group });
+    assert.equal(f.calls.length, 0); assert.deepEqual(f.localReads, [[artistId, group, 0, 11]]);
+    assert.equal(result.albums[0].totalTracks, 9); assert.equal(result.nextOffset, null); assert.equal(result.remoteNextOffset, 0);
+  }
+});
+test('a cached remote first page is merged into the local page for free', async () => {
+  const redis = cache();
+  const f = fixture({ stored: fresh, redis, localRows: [saved(5)] });
+  await f.run(input()); assert.equal(f.calls.length, 1);
+  const result = await f.run(input(0, 'local'));
+  assert.equal(f.calls.length, 1); assert.deepEqual(result.albums.map(a => a.id).sort(), [id(2), id(5)]);
+  assert.equal(result.remoteNextOffset, 10);
+});
+test('pending migration or local read failure still answers and allows an explicit Spotify request', async () => {
+  const result = await loadArtistPage({ db: { getArtist: async () => fresh, getLocalAlbums: async () => { throw { code: '42703' }; } },
+    remote: async () => null, spotifyFetch: () => assert.fail('unexpected') }, input(0, 'local'));
+  assert.deepEqual(result.albums, []); assert.equal(result.remoteNextOffset, 0);
+});
+test('only the stale profile is looked up on a local visit, never releases', async () => {
+  const f = fixture({ localRows: [saved(2)] });
+  await f.run(input(0, 'local')); await f.run(input(0, 'local'));
+  assert.equal(f.calls.length, 1); assert.doesNotMatch(f.calls[0], /albums/);
+});
+test('unverified releases are never offered as singles or EPs', async () => {
+  const f = fixture({ reserve: async () => false, localRows: [local(2)] });
+  const result = await f.run({ ...input(), group: 'single' });
+  assert.deepEqual(result.unverified, []);
 });

@@ -39,7 +39,37 @@ const artistDto = row => ({ id: row.spotify_id, name: row.name, imageUrl: safeIm
   spotifyUrl: `https://open.spotify.com/artist/${row.spotify_id}` });
 
 const albumDto = row => ({ id: row.spotify_id, title: row.title, artist: row.artist || 'Unknown artist',
-  coverUrl: safeImage(row.cover_url), spotifyUrl: `https://open.spotify.com/album/${row.spotify_id}` });
+  coverUrl: safeImage(row.cover_url), spotifyUrl: `https://open.spotify.com/album/${row.spotify_id}`,
+  releaseDate: row.release_date || null, albumType: row.album_type || null, totalTracks: row.total_tracks || null });
+
+const byNewest = (a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || '');
+
+const releaseKey = (group, market, id, offset) => `releases:v2:${group}:${market}:${id}:${offset}`;
+
+// Supabase first. No Spotify request is made here; an already cached first
+// remote page (free) is merged so its releases and cursor are not lost.
+async function loadLocalReleases({ db, remote }, { id, offset, group, market }) {
+  let rows = [];
+  try {
+    rows = await db.getLocalAlbums(id, group, offset, PAGE_SIZE + 1);
+  } catch (error) {
+    // Includes the additive migration not being applied yet.
+    console.warn('artist local releases:', error?.code || 'failed');
+  }
+  const albums = rows.slice(0, PAGE_SIZE).map(albumDto);
+  let remoteNextOffset = 0;
+  if (offset === 0 && remote.peek) {
+    const cached = await remote.peek(releaseKey(group, market, id, 0));
+    if (Array.isArray(cached?.albums)) {
+      const seen = new Set(albums.map(album => album.id));
+      albums.push(...cached.albums.filter(album => !seen.has(album.id)));
+      albums.sort(byNewest);
+      remoteNextOffset = cached.nextOffset ?? null;
+    }
+  }
+  return { albums, source: 'local', group, offset, remoteNextOffset, limited: false,
+    nextOffset: rows.length > PAGE_SIZE && offset < MAX_OFFSET ? offset + PAGE_SIZE : null };
+}
 
 export function normalizeArtistAlbums(payload, offset, artistId, group = 'all') {
   if (!Array.isArray(payload?.items) || payload.items.length > PAGE_SIZE) return null;
@@ -59,7 +89,7 @@ export function normalizeArtistAlbums(payload, offset, artistId, group = 'all') 
     releaseDate: typeof album.release_date === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(album.release_date) ? album.release_date : null,
     albumType: ['album', 'single', 'compilation'].includes(album.album_type) ? album.album_type : null,
     totalTracks: Number.isInteger(album.total_tracks) && album.total_tracks > 0 ? album.total_tracks : null,
-  })).sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+  })).sort(byNewest);
   // Never follow a URL from Spotify. The next request is reconstructed from a bounded offset.
   const nextOffset = typeof payload.next === 'string' && payload.next && offset < MAX_OFFSET ? offset + PAGE_SIZE : null;
   return { albums, rawAlbums, nextOffset };
@@ -72,7 +102,8 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   if (!stored) return null;
   let artist = artistDto(stored);
   let metadataStale = !isArtistFresh(stored, now());
-  if (source === 'spotify' && offset === 0 && metadataStale && group !== 'single') {
+  // The 30-day profile lookup (photo) is independent of where releases come from.
+  if (offset === 0 && metadataStale && group !== 'single') {
     const fresh = await remote(`profile:${id}`, async () => {
       const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}`);
       if (!res.ok) return null;
@@ -86,48 +117,48 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
       try { await db.updateArtist(fresh); } catch (error) { console.warn('artist metadata persistence:', error?.code || 'failed'); }
     }
   }
+  if (source === 'local') {
+    return { artist, metadataStale, ...await loadLocalReleases({ db, remote }, { id, offset, group, market }) };
+  }
   let retryAfter = null;
   const onWait = (seconds) => {
     if (Number.isFinite(seconds) && seconds > 0) retryAfter = Math.max(retryAfter || 0, Math.min(86400, Math.ceil(seconds)));
   };
-  if (source === 'spotify') {
-    const page = await remote(`releases:v2:${group}:${market}:${id}:${offset}`, async () => {
-      const includeGroups = group === 'all' ? 'album,single' : group;
-      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`);
-      if (!res.ok) {
-        if (res.status === 429) {
-          const value = res.headers?.get('Retry-After');
-          const seconds = value ? Number(value) : NaN;
-          const dateSeconds = value ? (Date.parse(value) - now()) / 1000 : NaN;
-          const wait = Number.isFinite(seconds) ? Math.max(1, seconds) : Number.isFinite(dateSeconds) ? Math.max(1, dateSeconds) : 60;
-          onWait(wait);
-          // The global wrapper may deny locally without calling Spotify.
-          if (res.headers?.get('X-Tornamesa-Gate') === '1') return { gateDenied: true, retryAfter: wait };
-        }
-        return null;
+  const page = await remote(releaseKey(group, market, id, offset), async () => {
+    const includeGroups = group === 'all' ? 'album,single' : group;
+    const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`);
+    if (!res.ok) {
+      if (res.status === 429) {
+        const value = res.headers?.get('Retry-After');
+        const seconds = value ? Number(value) : NaN;
+        const dateSeconds = value ? (Date.parse(value) - now()) / 1000 : NaN;
+        const wait = Number.isFinite(seconds) ? Math.max(1, seconds) : Number.isFinite(dateSeconds) ? Math.max(1, dateSeconds) : 60;
+        onWait(wait);
+        // The global wrapper may deny locally without calling Spotify.
+        if (res.headers?.get('X-Tornamesa-Gate') === '1') return { gateDenied: true, retryAfter: wait };
       }
-      const result = normalizeArtistAlbums(await res.json(), offset, id, group);
-      if (!result) return null;
-      // Reuse this already-requested page for A2. Never fetch album details here.
-      if (result.rawAlbums.length) {
-        try { await persistAlbums(result.albums, result.rawAlbums); } catch (error) { console.warn('artist album persistence:', error?.code || 'failed'); }
-      }
-      return { albums: result.albums, nextOffset: result.nextOffset };
-    }, onWait);
-    if (page && Array.isArray(page.albums)) return { artist, metadataStale, albums: page.albums,
-      source: 'spotify', market, group, offset, nextOffset: page.nextOffset, limited: false };
-    // A failed continuation is NOT a local first page. Preserve the remote
-    // cursor and let the user retry after the shared attempt gate expires.
-    if (offset > 0) return { artist, metadataStale, albums: [], source: 'spotify',
-      market, group, offset, nextOffset: offset, limited: true, retryAfter: retryAfter ?? ARTIST_ATTEMPT_SECONDS };
+      return null;
+    }
+    const result = normalizeArtistAlbums(await res.json(), offset, id, group);
+    if (!result) return null;
+    // Reuse this already-requested page for A2. Never fetch album details here.
+    if (result.rawAlbums.length) {
+      try { await persistAlbums(result.albums, result.rawAlbums); } catch (error) { console.warn('artist album persistence:', error?.code || 'failed'); }
+    }
+    return { albums: result.albums, nextOffset: result.nextOffset };
+  }, onWait);
+  if (page && Array.isArray(page.albums)) return { artist, metadataStale, albums: page.albums,
+    source: 'spotify', market, group, offset, nextOffset: page.nextOffset, limited: false };
+  // A failed request never advances the remote cursor. Saved releases without a
+  // known type are offered only on the first Albums page, labelled as such, and
+  // are never presented as singles or EPs.
+  let unverified = [];
+  if (offset === 0 && group !== 'single') {
+    try { unverified = (await db.getUnverifiedAlbums(id, PAGE_SIZE)).map(albumDto); }
+    catch (error) { console.warn('artist saved releases:', error?.code || 'failed'); }
   }
-  // Only the first remote page can fall back to unclassified local releases.
-  // A local page never triggers a remote request.
-  const localOffset = source === 'local' ? offset : 0;
-  const rows = await db.getLocalAlbums(id, localOffset, PAGE_SIZE + 1);
-  return { artist, metadataStale, albums: rows.slice(0, PAGE_SIZE).map(albumDto), source: 'local', group, offset: localOffset,
-    nextOffset: rows.length > PAGE_SIZE && localOffset < MAX_OFFSET ? localOffset + PAGE_SIZE : null,
-    limited: true, ...(source === 'spotify' ? { retryAfter: retryAfter ?? ARTIST_ATTEMPT_SECONDS } : {}) };
+  return { artist, metadataStale, albums: [], unverified, source: 'spotify', market, group, offset,
+    nextOffset: offset, limited: true, retryAfter: retryAfter ?? ARTIST_ATTEMPT_SECONDS };
 }
 
 // Cache hits are free. A short distributed lease suppresses duplicate misses.
@@ -135,9 +166,10 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
 // so the next legitimate retry uses the actual shared limiter reset instead
 // of a second, unrelated fixed cooldown. Fail closed on Redis errors.
 export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
-  return async (key, load, onWait = () => {}) => {
+  const cachePrefix = 'tornamesa:spotify:artist-page:v1:';
+  const run = async (key, load, onWait = () => {}) => {
     if (!redis) { onWait(ARTIST_ATTEMPT_SECONDS); return null; }
-    const prefix = 'tornamesa:spotify:artist-page:v1:' + key;
+    const prefix = cachePrefix + key;
     const attemptKey = prefix + ':attempt';
     const lease = randomUUID();
     const leaseWait = async () => {
@@ -185,4 +217,10 @@ export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
       return null;
     }
   };
+  // Read-only cache lookup: no lease, no budget, no Spotify.
+  run.peek = async key => {
+    if (!redis) return null;
+    try { return await redis.get(cachePrefix + key + ':data') || null; } catch { return null; }
+  };
+  return run;
 }
