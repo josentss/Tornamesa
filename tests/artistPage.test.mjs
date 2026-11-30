@@ -37,7 +37,7 @@ function fixture({ stored = { ...row }, reserve = async () => true, redis = cach
 
 test('rejects invalid IDs, unbounded or malformed offsets and invalid sources', () => {
   assert.deepEqual(parseArtistRequest(artistId, new URLSearchParams('offset=10&source=local')), input(10,'local'));
-  for (const q of ['offset=-1','offset=1','offset=1e2','offset=1000','offset=10.5','source=arbitrary']) assert.equal(parseArtistRequest(artistId,new URLSearchParams(q)), null);
+  for (const q of ['offset=-1','offset=1','offset=1e2','offset=1000','offset=10.5','source=arbitrary','group=arbitrary']) assert.equal(parseArtistRequest(artistId,new URLSearchParams(q)), null);
   assert.equal(parseArtistRequest('bad',new URLSearchParams()),null);
 });
 test('accepts only HTTPS allowed Spotify CDN image URLs', () => {
@@ -80,9 +80,9 @@ test('missing Redis, denied budget and Redis failures all return local albums wi
     assert.equal(result.source,'local'); assert.equal(result.albums[0].id,id(2)); assert.equal(f.calls.length,0);
   }
 });
-test('local pages never fetch; remote 429 uses local from offset zero and cannot retry automatically', async () => {
+test('remote 429 preserves continuation cursor; local pages never fetch Spotify', async () => {
   const f=fixture({fetcher:async()=>({ok:false,status:429}),localRows:Array.from({length:11},(_,i)=>local(i+2))});
-  const remote=await f.run(input(20)); assert.equal(remote.offset,0); assert.equal(remote.source,'local'); assert.equal(remote.albums.length,10); assert.equal(remote.nextOffset,10); assert.equal(f.calls.length,1);
+  const remote=await f.run(input(20)); assert.equal(remote.offset,20); assert.equal(remote.source,'spotify'); assert.deepEqual(remote.albums,[]); assert.equal(remote.nextOffset,20); assert.equal(remote.limited,true); assert.equal(remote.retryAfter,60); assert.equal(f.calls.length,1); assert.equal(f.localReads.length,0);
   await f.run(input(20)); assert.equal(f.calls.length,1);
   const next=await f.run(input(10,'local')); assert.equal(next.offset,10); assert.equal(f.calls.length,1);
 });

@@ -3,6 +3,7 @@ import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
+import { readSpotifyCooldown } from '@/lib/spotifyQuota';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { upsertAlbumsMapped } from '@/lib/albumResolve';
 import { createArtistRemote, loadArtistPage, parseArtistRequest } from '@/lib/artistPage.mjs';
@@ -59,6 +60,10 @@ export async function GET(request, { params }) {
     const market = /^[A-Z]{2}$/.test(configuredMarket || '') ? configuredMarket : 'US';
     const result = await loadArtistPage({ db, remote, spotifyFetch, persistAlbums: upsertAlbumsMapped, market }, input);
     if (!result) return NextResponse.json({ error: 'Artist not found in Tornamesa' }, { status: 404 });
+    // A longer app-wide Spotify cooldown wins over the local attempt delay.
+    if (result.limited && input.source === 'spotify') {
+      try { result.retryAfter = Math.max(result.retryAfter || 60, await readSpotifyCooldown()); } catch {}
+    }
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.warn('artist page:', error?.code || 'failed');
