@@ -6,9 +6,9 @@ import { useRouter, useSearchParams, useParams } from "next/navigation";
 import {
   Header,
   Footer,
-  LoadingSpinner,
   ErrorMessage,
 } from "@/components/shared";
+import { DiarySkeleton } from "@/components/Skeletons";
 import { api } from "@/lib/api";
 import DiaryView from "@/components/profile/DiaryView";
 
@@ -166,11 +166,7 @@ function DiaryContent() {
   }, []);
 
   if (authLoading || loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <LoadingSpinner message="Loading diary..." />
-      </div>
-    );
+    return <DiarySkeleton />;
   }
 
   return (
@@ -211,11 +207,7 @@ export default function UserDiaryPage() {
     <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff] overflow-x-hidden">
       <Header user={user} />
       <Suspense
-        fallback={
-          <div className="flex-1 flex items-center justify-center">
-            <LoadingSpinner message="Loading diary..." />
-          </div>
-        }
+        fallback={<DiarySkeleton />}
       >
         <DiaryContent />
       </Suspense>

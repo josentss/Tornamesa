@@ -43,7 +43,8 @@ Esta guía se mantiene en el repositorio, se revisa en **cada PR** y reemplaza l
 | 3d | **Wrapped: acabado editorial y rendimiento** ([PR #23](https://github.com/josentss/Tornamesa/pull/23)) | **Hecho** | 4 paletas sobrias, PNG 1080×1920, rankings compactos, carga selectiva de portadas y preview estable. [QA](yearly-wrapped-polish-pr23.md). |
 | 3e | **Wrapped: diseño editorial compartible** ([PR #24](https://github.com/josentss/Tornamesa/pull/24)) | **En curso** | Estructura común, zonas fijas, portada resumen sin top 5 repetido, rankings compactos, cuatro colores intactos. [QA](yearly-wrapped-editorial-pr24.md). |
 | 3f | **Marca, acceso y correos** (PR #25–#34) | **Hecho** | Rediseños de Yearly y Monthly, recuperar contraseña, artista al importar, logo nuevo y errores de acceso más claros. |
-| 3g | **Preparar diciembre** | **En curso** | Collage de portadas (sexta tarjeta), aviso del resumen anual en el inicio (diciembre y enero) y logo más pequeño en los tops. QA pendiente: cuentas con 1, 4 y 9 álbumes, Android y iPhone. |
+| 3g | **Preparar diciembre** (PR #34) | **Hecho** | Collage de portadas (sexta tarjeta), aviso del resumen anual en el inicio y logo más pequeño en los tops. El usuario aprobó el resultado. |
+| 3h | **Bases de la app** | **En curso** | Aviso anual desde el 1 de enero (hora del usuario), pantallas de carga, error y no encontrado, instalación en el teléfono (sin modo sin conexión) y pruebas automáticas en cada PR. QA pendiente: instalar en Android e iPhone y exigir la revisión `test` en main. |
 | 4 | **Top Personalizado v1** | **Pendiente** | API/UI con `top_albums`: meses no consecutivos hasta 24, atajos, mínimo y orden por escuchas/rating/reescuchas, filtros en URL; mismo resultado que el anual al seleccionar 12 meses equivalentes. |
 | 5 | **Guardar selección del Top como lista** | **Pendiente** | Definir UX y permisos, no asumir escritura silenciosa ni duplicar elementos. |
 

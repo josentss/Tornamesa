@@ -4,8 +4,11 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { Header, Footer, ErrorMessage } from "@/components/shared";
+import { Header, Footer } from "@/components/shared";
+import { ProfileSkeleton } from "@/components/Skeletons";
+import StatusScreen, { primaryAction, secondaryAction } from "@/components/StatusScreen";
 import Image from "next/image";
+import Link from "next/link";
 import ProfileHeaderCard from "@/components/profile/ProfileHeaderCard";
 import ProfileTabsPanel from "@/components/profile/ProfileTabsPanel";
 import Toast from "@/components/Toast";
@@ -87,7 +90,7 @@ export default function UserProfileClient({ params }) {
       } catch (err) {
         if (cancelled) return;
         console.error("Error loading profile:", err);
-        setError("User not found or could not load information.");
+        setError({ status: err.status });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -228,30 +231,37 @@ export default function UserProfileClient({ params }) {
     return (
       <div className="flex flex-col min-h-screen bg-[#0a0f16]">
         <Header user={currentUser} />
-        <div className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 mt-16 sm:mt-20 animate-pulse">
-          <div className="relative bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl pt-16 sm:pt-20 pb-8 px-5 sm:px-6 md:px-10">
-            <div className="absolute -top-12 sm:-top-16 left-1/2 -translate-x-1/2">
-              <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-full bg-[#1f2b3a] border-[4px] sm:border-[5px] border-[#131e2c]" />
-            </div>
-            <div className="flex flex-col items-center gap-4 pt-4">
-              <div className="h-7 w-48 bg-[#1f2b3a] rounded" />
-              <div className="h-4 w-28 bg-[#1f2b3a] rounded" />
-              <div className="h-4 w-40 bg-[#1f2b3a] rounded mt-2" />
-              <div className="h-16 w-full max-w-md bg-[#1f2b3a] rounded mt-4" />
-            </div>
-          </div>
-        </div>
+        <ProfileSkeleton />
       </div>
     );
   }
 
   if (error || !profileData) {
+    const missing = error?.status === 404;
     return (
       <div className="flex flex-col min-h-screen bg-[#0a0f16]">
         <Header user={currentUser} />
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-12">
-          <ErrorMessage message={error || "User not found"} />
-        </main>
+        <StatusScreen
+          title={missing ? "Profile not found" : "This profile didn't load"}
+          description={
+            missing
+              ? `There's no one called @${resolvedUsername} on Tornamesa. Check the spelling.`
+              : "Check your connection and try again."
+          }
+        >
+          {missing ? (
+            <Link href="/discover" className={primaryAction}>Find people</Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setRelationshipRevision((revision) => revision + 1)}
+              className={primaryAction}
+            >
+              Try again
+            </button>
+          )}
+          <Link href="/" className={secondaryAction}>Go home</Link>
+        </StatusScreen>
         <Footer />
       </div>
     );
