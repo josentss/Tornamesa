@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseArtistRequest, normalizeArtistAlbums, loadArtistPage, createArtistRemote } from '../src/lib/artistPage.mjs';
-import { appendArtistPage, releaseRows, releaseSubtitle } from '../src/lib/artistDiscography.mjs';
+import { appendArtistPage, releaseRows, releaseSubtitle, nextReleaseAction, revealReleaseIds } from '../src/lib/artistDiscography.mjs';
 import { readFileSync } from 'node:fs';
 
 const id = n => String(n).padStart(22, '0');
@@ -59,7 +59,7 @@ test('loaded releases maintain newest-first order even when upstream pages overl
   const after=appendArtistPage(before,incoming);
   assert.deepEqual(after.albums.map(a=>a.id),[id(3),id(2)]); assert.equal(after.nextOffset,null);
 });
-test('groups use separate shared caches, request only selected tab, no extra album detail lookups', async () => {
+test('groups use separate shared caches, no extra album detail lookups', async () => {
   let stored={spotify_id:artistId,name:'Artist',image_url:null,fetched_at:new Date().toISOString()};
   const db={getArtist:async()=>stored,updateArtist:async()=>{},getLocalAlbums:async()=>[]};
   const cache=new Map();const keys=[];const urls=[];const writes=[];
@@ -84,10 +84,78 @@ test('mobile has horizontally scrollable rows and no automatic pagination or art
   const read = p=>readFileSync(new URL(p,import.meta.url),'utf8');
   const ui=read('../src/components/artist/ArtistPageClient.jsx');
   assert.match(ui,/releaseRows\(albums\)/); assert.match(ui,/overflow-x-auto/); assert.match(ui,/md:grid-cols-5/);
-  assert.match(ui,/setMoreError\(true\);\s*return;/); assert.match(ui,/isUnclassifiedSingles/);
+  assert.match(ui,/if \(previous\) return;/); assert.match(ui,/hideUnclassified/);
+  assert.match(ui,/useArtistSection\(id, 'album'\)/); assert.match(ui,/useArtistSection\(id, 'single', !!albums.page\)/);
+  assert.doesNotMatch(ui,/aria-pressed|More releases are temporarily unavailable/);
   assert.doesNotMatch(ui,/setTimeout\(/); assert.match(read('../src/app/api/artists/[id]/route.js'),/Ratelimit\.slidingWindow\(2, '30 s'\)/);
 });
 test('longer Spotify Retry-After survives the pagination response', async () => {
   const result=await loadArtistPage({db:{getArtist:async()=>({spotify_id:artistId,name:'Artist',fetched_at:null})},remote:async(key,load)=>load(),spotifyFetch:async()=>({ok:false,status:429,headers:new Headers({'Retry-After':'180'})})},{id:artistId,offset:10,source:'spotify',group:'album'});
   assert.equal(result.retryAfter,180); assert.equal(result.nextOffset,10); assert.equal(result.limited,true);
+});
+
+
+test('Show more reveals five cached releases before the next outbound page', () => {
+  const first = page(0, [2,3,4,5,6,7,8,9,10,11]);
+  let ids = revealReleaseIds(first);
+  assert.equal(ids.length,5); assert.equal(nextReleaseAction(first, ids.length),'reveal');
+  ids = revealReleaseIds(first, ids);
+  assert.equal(ids.length,10); assert.equal(nextReleaseAction(first, ids.length),'fetch');
+  const merged = appendArtistPage(first, page(10,[12,13,14,15,16,17,18,19,20,21]));
+  const expanded = revealReleaseIds(merged,ids);
+  assert.equal(expanded.length,15); assert.ok(ids.every(id=>expanded.includes(id)));
+  assert.equal(nextReleaseAction(merged,expanded.length),'reveal');
+  const all = revealReleaseIds(merged,expanded);
+  assert.equal(all.length,20); assert.equal(nextReleaseAction({...merged,nextOffset:null},all.length),'done');
+});
+test('newer incoming releases cannot hide previously visible older IDs', () => {
+  const first=page(0,[2,3,4,5,6]); const shown=revealReleaseIds(first);
+  const incoming=page(10,[7,8,9,10,11,12],{albums:[7,8,9,10,11,12].map(n=>({id:id(n),releaseDate:'2026'}))});
+  const merged=appendArtistPage(first,incoming); const after=revealReleaseIds(merged,shown);
+  assert.equal(after.length,10); assert.ok(shown.every(id=>after.includes(id)));
+  assert.equal(new Set(after).size,10);
+});
+test('empty filtered single pages advance their own cursor, not the album shelf', () => {
+  const albumPage=page(0,[2,3]); const singlePage=page(0,[4,5],{group:'single'});
+  const next=appendArtistPage(singlePage,page(10,[],{group:'single'}));
+  assert.equal(next.nextOffset,20); assert.deepEqual(next.albums,singlePage.albums);
+  assert.equal(albumPage.nextOffset,10); assert.equal(appendArtistPage(albumPage,next),albumPage);
+});
+test('denied shared quota releases its own lease and exposes the real retry interval', async () => {
+  const values=new Map(); let allow=false, requests=0; const waits=[];
+  const redis={ get:async k=>values.get(k), set:async(k,v,o)=>{if(o.nx&&values.has(k))return null;values.set(k,v);return 'OK';},
+    ttl:async()=>30, eval:async(script,keys,args)=>{assert.match(script,/redis.call\('get'/); const [k]=keys; if(values.get(k)!==args[0])return 0;values.delete(k);return 1;} };
+  const remote=createArtistRemote({redis,reserve:async()=>allow?{allowed:true}:{allowed:false,retryAfter:7}});
+  const run=()=>remote('album:page:20',async()=>{requests++;return {albums:[],nextOffset:null};},n=>waits.push(n));
+  assert.equal(await run(),null); assert.equal(requests,0); assert.deepEqual(waits,[7]);
+  assert.equal([...values.keys()].filter(k=>k.endsWith(':attempt')).length,0);
+  allow=true; assert.deepEqual(await run(),{albums:[],nextOffset:null}); assert.equal(requests,1);
+  await run(); assert.equal(requests,1);
+});
+test('a denied reservation reports the limiter reset to the response, not a fixed minute', async () => {
+  const redis={get:async()=>null,set:async()=> 'OK',eval:async()=>1};
+  const remote=createArtistRemote({redis,reserve:async()=>({allowed:false,retryAfter:11})});
+  const result=await loadArtistPage({db:{getArtist:async()=>({spotify_id:artistId,name:'Artist',fetched_at:null})},remote,spotifyFetch:()=>assert.fail('unexpected request')},{id:artistId,offset:10,source:'spotify',group:'single'});
+  assert.equal(result.retryAfter,11); assert.equal(result.nextOffset,10); assert.equal(result.limited,true);
+});
+test('the singles initial shelf does not repeat an incomplete profile lookup', async () => {
+  const calls=[];const db={getArtist:async()=>({spotify_id:artistId,name:'Artist',fetched_at:null})};
+  const result=await loadArtistPage({db,remote:async(key,load)=>load(),spotifyFetch:async url=>{calls.push(url);return {ok:true,json:async()=>({items:[items[2]],next:null})};},persistAlbums:async()=>{}},{id:artistId,offset:0,source:'spotify',group:'single'});
+  assert.equal(calls.length,1);assert.match(calls[0],/include_groups=single&/);assert.equal(result.albums.length,1);
+});
+test('artist header is a full circular avatar, muted artist link, no repeated card links or external extractor', () => {
+  const ui=readFileSync(new URL('../src/components/artist/ArtistPageClient.jsx',import.meta.url),'utf8');
+  assert.match(ui,/w-full h-full object-cover rounded-full/);assert.match(ui,/text-stone-400 hover:text-stone-200 hover:underline/);
+  assert.doesNotMatch(ui,/album\.spotifyUrl|spotify\.pocapay|aria-pressed/);
+  assert.match(ui,/href=\{artist\.spotifyUrl\}/);assert.match(ui,/Data and images from Spotify/);
+});
+test('global wrapper local gate does not keep an artificial lease or cache a denial', async () => {
+  const values=new Map(); let gated=true, calls=0;
+  const redis={get:async k=>values.get(k),set:async(k,v,o)=>{if(o.nx&&values.has(k))return null;values.set(k,v);return 'OK';},
+    eval:async(script,keys,args)=>{const k=keys[0];if(values.get(k)!==args[0])return 0;values.delete(k);return 1;}};
+  const remote=createArtistRemote({redis,reserve:async()=>({allowed:true})});
+  const db={getArtist:async()=>({spotify_id:artistId,name:'Artist',fetched_at:null})};
+  const run=()=>loadArtistPage({db,remote,spotifyFetch:async()=>{calls++;return gated?{ok:false,status:429,headers:new Headers({'Retry-After':'8','X-Tornamesa-Gate':'1'})}:{ok:true,json:async()=>({items:[items[2]],next:null})};},persistAlbums:async()=>{}},{id:artistId,offset:10,source:'spotify',group:'single'});
+  const denied=await run(); assert.equal(denied.retryAfter,8); assert.equal(denied.nextOffset,10);assert.equal(values.size,0);
+  gated=false;const successful=await run();assert.equal(successful.limited,false);assert.equal(successful.albums.length,1);assert.equal(calls,2);
 });

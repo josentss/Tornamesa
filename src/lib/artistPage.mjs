@@ -1,7 +1,9 @@
 // Pure server-side orchestration; all external dependencies are injected for tests.
+import { randomUUID } from 'node:crypto';
 export const ARTIST_ID = /^[A-Za-z0-9]{22}$/;
 export const PAGE_SIZE = 10;
 export const MAX_OFFSET = 990;
+export const ARTIST_ATTEMPT_SECONDS = 30;
 export const ARTIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const IMAGE_HOSTS = new Set(['i.scdn.co', 'mosaic.scdn.co', 'wrapped-images.spotifycdn.com']);
 
@@ -70,7 +72,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   if (!stored) return null;
   let artist = artistDto(stored);
   let metadataStale = !isArtistFresh(stored, now());
-  if (source === 'spotify' && offset === 0 && metadataStale) {
+  if (source === 'spotify' && offset === 0 && metadataStale && group !== 'single') {
     const fresh = await remote(`profile:${id}`, async () => {
       const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}`);
       if (!res.ok) return null;
@@ -84,15 +86,23 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
       try { await db.updateArtist(fresh); } catch (error) { console.warn('artist metadata persistence:', error?.code || 'failed'); }
     }
   }
-  let retryAfter = 60;
+  let retryAfter = null;
+  const onWait = (seconds) => {
+    if (Number.isFinite(seconds) && seconds > 0) retryAfter = Math.max(retryAfter || 0, Math.min(86400, Math.ceil(seconds)));
+  };
   if (source === 'spotify') {
     const page = await remote(`releases:v2:${group}:${market}:${id}:${offset}`, async () => {
       const includeGroups = group === 'all' ? 'album,single' : group;
       const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`);
       if (!res.ok) {
         if (res.status === 429) {
-          const seconds = Number(res.headers?.get('Retry-After'));
-          if (Number.isFinite(seconds) && seconds > 0) retryAfter = Math.max(60, Math.min(86400, Math.ceil(seconds)));
+          const value = res.headers?.get('Retry-After');
+          const seconds = value ? Number(value) : NaN;
+          const dateSeconds = value ? (Date.parse(value) - now()) / 1000 : NaN;
+          const wait = Number.isFinite(seconds) ? Math.max(1, seconds) : Number.isFinite(dateSeconds) ? Math.max(1, dateSeconds) : 60;
+          onWait(wait);
+          // The global wrapper may deny locally without calling Spotify.
+          if (res.headers?.get('X-Tornamesa-Gate') === '1') return { gateDenied: true, retryAfter: wait };
         }
         return null;
       }
@@ -103,13 +113,13 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
         try { await persistAlbums(result.albums, result.rawAlbums); } catch (error) { console.warn('artist album persistence:', error?.code || 'failed'); }
       }
       return { albums: result.albums, nextOffset: result.nextOffset };
-    });
+    }, onWait);
     if (page && Array.isArray(page.albums)) return { artist, metadataStale, albums: page.albums,
       source: 'spotify', market, group, offset, nextOffset: page.nextOffset, limited: false };
     // A failed continuation is NOT a local first page. Preserve the remote
     // cursor and let the user retry after the shared attempt gate expires.
     if (offset > 0) return { artist, metadataStale, albums: [], source: 'spotify',
-      market, group, offset, nextOffset: offset, limited: true, retryAfter };
+      market, group, offset, nextOffset: offset, limited: true, retryAfter: retryAfter ?? ARTIST_ATTEMPT_SECONDS };
   }
   // Only the first remote page can fall back to unclassified local releases.
   // A local page never triggers a remote request.
@@ -117,27 +127,61 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   const rows = await db.getLocalAlbums(id, localOffset, PAGE_SIZE + 1);
   return { artist, metadataStale, albums: rows.slice(0, PAGE_SIZE).map(albumDto), source: 'local', group, offset: localOffset,
     nextOffset: rows.length > PAGE_SIZE && localOffset < MAX_OFFSET ? localOffset + PAGE_SIZE : null,
-    limited: true, ...(source === 'spotify' ? { retryAfter } : {}) };
+    limited: true, ...(source === 'spotify' ? { retryAfter: retryAfter ?? ARTIST_ATTEMPT_SECONDS } : {}) };
 }
 
-// Shared cache + attempt throttle. No Redis = no new artist remote calls.
-// Cache hits don't consume the artist-specific budget or the Spotify budget.
+// Cache hits are free. A short distributed lease suppresses duplicate misses.
+// Release the lease after a *denied* reservation (no Spotify call was made),
+// so the next legitimate retry uses the actual shared limiter reset instead
+// of a second, unrelated fixed cooldown. Fail closed on Redis errors.
 export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
-  return async (key, load) => {
-    if (!redis) return null;
+  return async (key, load, onWait = () => {}) => {
+    if (!redis) { onWait(ARTIST_ATTEMPT_SECONDS); return null; }
     const prefix = 'tornamesa:spotify:artist-page:v1:' + key;
+    const attemptKey = prefix + ':attempt';
+    const lease = randomUUID();
+    const leaseWait = async () => {
+      try {
+        const seconds = typeof redis.ttl === 'function' ? Number(await redis.ttl(attemptKey)) : ARTIST_ATTEMPT_SECONDS;
+        onWait(seconds > 0 ? seconds : 1);
+      } catch { onWait(ARTIST_ATTEMPT_SECONDS); }
+    };
+    const releaseDeniedLease = async () => {
+      try {
+        if (typeof redis.eval !== 'function') { await leaseWait(); return; }
+        const released = await redis.eval("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end", [attemptKey], [lease]);
+        if (Number(released) !== 1) await leaseWait();
+      } catch { await leaseWait(); }
+    };
     try {
       const cached = await redis.get(prefix + ':data');
       if (cached && typeof cached === 'object') return cached;
-      if (await redis.set(prefix + ':attempt', '1', { nx: true, ex: 60 }) !== 'OK') return null;
-      if (!await reserve()) return null;
+      if (await redis.set(attemptKey, lease, { nx: true, ex: ARTIST_ATTEMPT_SECONDS }) !== 'OK') {
+        await leaseWait();
+        return null;
+      }
+      const reservation = await reserve();
+      const allowed = reservation === true || reservation?.allowed === true;
+      if (!allowed) {
+        const seconds = Number(reservation?.retryAfter);
+        onWait(Number.isFinite(seconds) && seconds > 0 ? seconds : ARTIST_ATTEMPT_SECONDS);
+        // Atomic ownership check prevents releasing a newer request's lease.
+        await releaseDeniedLease();
+        return null;
+      }
       const data = await load();
+      if (data?.gateDenied === true) {
+        onWait(data.retryAfter);
+        await releaseDeniedLease();
+        return null;
+      }
       if (data !== null && data !== undefined) {
         try { await redis.set(prefix + ':data', data, { ex: ttl }); } catch (error) { console.warn('artist cache write:', error?.message); }
-      }
+      } else await leaseWait();
       return data ?? null;
     } catch (error) {
       console.warn('artist remote unavailable:', error?.message);
+      onWait(ARTIST_ATTEMPT_SECONDS);
       return null;
     }
   };

@@ -50,11 +50,15 @@ export async function GET(request, { params }) {
     const remote = createArtistRemote({ redis: client, reserve: async () => {
       // The new feature has its own SMALL shared allowance in addition to
       // spotifyFetch's existing app-wide gate and Retry-After cooldown.
-      if (!client) return false;
+      if (!client) return { allowed: false, retryAfter: 30 };
+      const cooldown = await readSpotifyCooldown();
+      if (cooldown > 0) return { allowed: false, retryAfter: cooldown };
       if (!artistLimiter) artistLimiter = new Ratelimit({ redis: client,
         limiter: Ratelimit.slidingWindow(2, '30 s'), prefix: 'tornamesa:rl:artist-outbound-v1', analytics: false });
       const result = await artistLimiter.limit('shared');
-      return result.success && result.reason !== 'timeout';
+      if (result.success && result.reason !== 'timeout') return { allowed: true };
+      const resetSeconds = Math.ceil((Number(result.reset) - Date.now()) / 1000);
+      return { allowed: false, retryAfter: result.reason === 'timeout' || !Number.isFinite(resetSeconds) ? 30 : Math.max(1, resetSeconds) };
     } });
     const configuredMarket = process.env.SPOTIFY_CATALOG_MARKET?.toUpperCase();
     const market = /^[A-Z]{2}$/.test(configuredMarket || '') ? configuredMarket : 'US';
@@ -62,7 +66,7 @@ export async function GET(request, { params }) {
     if (!result) return NextResponse.json({ error: 'Artist not found in Tornamesa' }, { status: 404 });
     // A longer app-wide Spotify cooldown wins over the local attempt delay.
     if (result.limited && input.source === 'spotify') {
-      try { result.retryAfter = Math.max(result.retryAfter || 60, await readSpotifyCooldown()); } catch {}
+      try { result.retryAfter = Math.max(result.retryAfter || 30, await readSpotifyCooldown()); } catch {}
     }
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
