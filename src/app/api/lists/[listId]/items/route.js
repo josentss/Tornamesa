@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
+import { persistArtistCredits } from '@/lib/artistCredits.mjs';
 import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ async function ensureAlbum(supabase, albumId) {
     0
   );
 
-  await supabase.from('albums').upsert(
+  const { error } = await supabase.from('albums').upsert(
     {
       spotify_id: albumData.id,
       title: albumData.name,
@@ -33,6 +34,8 @@ async function ensureAlbum(supabase, albumId) {
     },
     { onConflict: 'spotify_id' }
   );
+  if (error) throw error;
+  await persistArtistCredits(supabase, [albumData]);
   return true;
 }
 
