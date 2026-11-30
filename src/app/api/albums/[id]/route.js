@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
-import { upsertAlbumFromSpotify } from '@/lib/albumResolve';
+import { upsertAlbumFromSpotify, upsertAlbumBasicFromSpotify } from '@/lib/albumResolve';
 import { readCachedAlbumDetails, storeCachedAlbumDetails } from '@/lib/albumDetailCache';
 
 export const dynamic = 'force-dynamic';
@@ -117,6 +117,9 @@ export async function GET(request, { params }) {
     if (complete) {
       await upsertAlbumFromSpotify({ ...album, tracks: { ...trackPage, items: tracks, next: null } })
         .catch((e) => console.warn('album duration upsert:', e.message));
+    } else {
+      await upsertAlbumBasicFromSpotify(album)
+        .catch((e) => console.warn('album basic upsert:', e.message));
     }
     await storeCachedAlbumDetails(id, details);
     return NextResponse.json(details);

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
+import { RESERVED_USERNAMES } from "@/lib/validators";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ErrorMessage, SuccessMessage } from "@/components/shared";
@@ -235,6 +236,10 @@ export default function ProfileSettingsPage() {
       setError(
         "Username must be 3–20 characters (letters, numbers, _ or -)."
       );
+      return;
+    }
+    if (RESERVED_USERNAMES.includes(cleanUser) && cleanUser !== user.username?.toLowerCase()) {
+      setError("This username is reserved.");
       return;
     }
 

@@ -1,6 +1,6 @@
 # Tornamesa — hoja de ruta viva
 
-**Actualizado:** 2026-11-27 (UTC) · **Estado del proyecto:** Fase 2B (Tops) · **Fuente de verdad de ejecución:** GitHub `main` + Supabase desplegado y verificado.
+**Actualizado:** 2026-11-30 (UTC) · **Estado del proyecto:** Fase artistas (A1) · **Fuente de verdad de ejecución:** GitHub `main` + Supabase desplegado y verificado.
 
 Esta guía se mantiene en el repositorio, se revisa en **cada PR** y reemplaza las listas de tareas informales. Los PDF «Tornamesa: prompt de desarrollo» y «Tornamesa: guía de mejoras y nuevas funcionalidades» (15-11-2026) conservan el contexto histórico; cuando una decisión posterior y validada difiere de los PDF, se documenta aquí. El código y las migraciones realmente aplicadas prevalecen sobre suposiciones.
 
@@ -41,10 +41,10 @@ Esta guía se mantiene en el repositorio, se revisa en **cada PR** y reemplaza l
 | 3b | **Wrapped stories y cinco colores** ([PR #21](https://github.com/josentss/Tornamesa/pull/21)) | **Hecho** | Fusionado en main; usuario confirma mejora de stories. 5 tarjetas, 5 paletas y PNG compartible. [Alcance y QA](yearly-wrapped-story-pr21.md). |
 | 3c | **Galería de Wrapped** ([PR #22](https://github.com/josentss/Tornamesa/pull/22)) | **Hecho** | Una ventana emergente, carrusel horizontal de tarjetas verticales, puntos y flechas; colores y compartir/descargar dentro de la galería. Validación del propietario: móvil y escritorio, generación correcta. [Plan](yearly-wrapped-carousel-pr22.md). |
 | 3d | **Wrapped: acabado editorial y rendimiento** ([PR #23](https://github.com/josentss/Tornamesa/pull/23)) | **Hecho** | 4 paletas sobrias, PNG 1080×1920, rankings compactos, carga selectiva de portadas y preview estable. [QA](yearly-wrapped-polish-pr23.md). |
-| 3e | **Wrapped: diseño editorial compartible** ([PR #24](https://github.com/josentss/Tornamesa/pull/24)) | **En curso** | Estructura común, zonas fijas, portada resumen sin top 5 repetido, rankings compactos, cuatro colores intactos. [QA](yearly-wrapped-editorial-pr24.md). |
+| 3e | **Wrapped: diseño editorial compartible** ([PR #24](https://github.com/josentss/Tornamesa/pull/24)) | **Hecho** | Estructura común, zonas fijas, portada resumen sin top 5 repetido, rankings compactos, cuatro colores intactos. [QA](yearly-wrapped-editorial-pr24.md). |
 | 3f | **Marca, acceso y correos** (PR #25–#34) | **Hecho** | Rediseños de Yearly y Monthly, recuperar contraseña, artista al importar, logo nuevo y errores de acceso más claros. |
 | 3g | **Preparar diciembre** (PR #34) | **Hecho** | Collage de portadas (sexta tarjeta), aviso del resumen anual en el inicio y logo más pequeño en los tops. El usuario aprobó el resultado. |
-| 3h | **Bases de la app** | **En curso** | Aviso anual desde el 1 de enero (hora del usuario), pantallas de carga, error y no encontrado, instalación en el teléfono (sin modo sin conexión) y pruebas automáticas en cada PR. QA pendiente: instalar en Android e iPhone y exigir la revisión `test` en main. |
+| 3h | **Bases de la app** | **Hecho (QA residual)** | Aviso anual desde el 1 de enero (hora del usuario), pantallas de carga, error y no encontrado, instalación en el teléfono (sin modo sin conexión) y pruebas automáticas en cada PR. QA pendiente: instalar en Android e iPhone y exigir la revisión `test` en main. |
 | 4 | **Top Personalizado v1** | **Pendiente** | API/UI con `top_albums`: meses no consecutivos hasta 24, atajos, mínimo y orden por escuchas/rating/reescuchas, filtros en URL; mismo resultado que el anual al seleccionar 12 meses equivalentes. |
 | 5 | **Guardar selección del Top como lista** | **Pendiente** | Definir UX y permisos, no asumir escritura silenciosa ni duplicar elementos. |
 
@@ -71,7 +71,7 @@ El usuario pide navegar por las historias mediante deslizamiento, no con un sele
 
 | Prioridad | Trabajo | Estado / aceptación |
 |---|---|---|
-| Alta | Evitar `matched` automático con artista incompatible aunque coincida el título | **Pendiente**: pruebas de regresión con King Crimson/The Doraemons, Madlib/Kado, Charlie Parker/Anna Niva; preservar colaboraciones y alias legítimos. |
+| Alta | Evitar `matched` automático con artista incompatible aunque coincida el título | **Hecho (PR #28)**: pruebas de regresión con King Crimson/The Doraemons, Madlib/Kado, Charlie Parker/Anna Niva; preservar colaboraciones y alias legítimos. |
 | Alta | Deduplicación de búsqueda por identidad de lanzamiento | **Pendiente**: conservar dos Spotify IDs diferentes si son ediciones distintas, incluidos `epistolares` y `epistolares+`; sin romper cuotas/frescura/orden. |
 | Media | Parsing de artistas múltiples y títulos con comas | **Pendiente**: `Braille` (Méne, Nsqk) y casos de colaboradores, sin inferir un artista equivocado. |
 | Media | Ediciones y partes de reediciones | **Pendiente**: distinguir deluxe verdaderos de remasters del álbum original; caso `Inspiration Information` (disco 1) versus `Wings Of Love` (disco 2); no cambiar escuchas válidas automáticamente. |
@@ -133,3 +133,17 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 ```
 
 **Regla de cierre:** no fusionar solo porque Vercel compila. Verificar las pruebas relevantes, la apariencia en Preview y, cuando corresponda, los resultados SQL por el propietario.
+
+## Fase de artistas — guía v2 (30-11-2026)
+
+| Etapa | Alcance | Estado |
+|---|---|---|
+| A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | En curso; migración y QA pendientes |
+| A2 | Completar catálogo por tandas con spotifyFetch y progreso reanudable | Pendiente |
+| A3 | Página de artista y discografía paginada | Pendiente |
+| A4 | Estadísticas públicas agregadas, privacidad y umbrales | Pendiente |
+| A5 | Búsqueda local de artistas y fallback Spotify | Pendiente |
+| A6 | Fotos en Wrapped, sujeto a condiciones Spotify y QA | Pendiente |
+| A7 | Artistas favoritos con RLS | Pendiente |
+
+Entregas mediante parches Git locales; el propietario aplica migraciones y abre PR. Ver [A1](artists-a1.md). No cambiar los Wrapped aprobados ni las estadísticas en A1.

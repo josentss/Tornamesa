@@ -1,5 +1,6 @@
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
+import { persistArtistCredits } from '@/lib/artistCredits.mjs';
 
 // text helpers
 export function normalizeText(s) {
@@ -125,7 +126,7 @@ export function dedupeAlbums(list) {
 // upserts
 // A search hit is BASIC metadata. Never overwrite an existing complete row
 // (especially duration_ms) with the placeholder zero from search results.
-export async function upsertAlbumsMapped(mappedAlbums) {
+export async function upsertAlbumsMapped(mappedAlbums, rawAlbums = []) {
   const rows = [...new Map(
     (mappedAlbums || [])
       .filter((m) => /^[a-zA-Z0-9]{22}$/.test(m?.id || ''))
@@ -144,10 +145,17 @@ export async function upsertAlbumsMapped(mappedAlbums) {
     ignoreDuplicates: true,
   });
   if (error) throw error;
+  await persistArtistCredits(supabase, rawAlbums);
 }
 
 export async function upsertAlbumMapped(mapped) {
   return upsertAlbumsMapped([mapped]);
+}
+
+// Partial tracklists still carry authoritative album-level artist credits.
+export async function upsertAlbumBasicFromSpotify(albumData) {
+  const mapped = mapSpotifyAlbum(albumData);
+  if (mapped) await upsertAlbumsMapped([mapped], [albumData]);
 }
 
 export async function upsertAlbumFromSpotify(albumData) {
@@ -175,6 +183,7 @@ export async function upsertAlbumFromSpotify(albumData) {
     duration_ms: duration > 0 ? duration : (existing?.duration_ms || 0),
   }, { onConflict: 'spotify_id' });
   if (error) throw error;
+  await persistArtistCredits(supabase, [albumData]);
 }
 
 // resolve por id
@@ -373,7 +382,7 @@ export async function searchSpotifyAlbums(query, limit = 15, { strictPersistence
 
   // Persist before returning: unawaited writes may never finish on Vercel.
   try {
-    await upsertAlbumsMapped(mapped.map(({ _noise, ...m }) => m));
+    await upsertAlbumsMapped(mapped.map(({ _noise, ...m }) => m), items);
   } catch (e) {
     // Search can still return results, but Import Commit verifies each ID
     // exists locally, and will never fetch an unpersisted ID on commit.

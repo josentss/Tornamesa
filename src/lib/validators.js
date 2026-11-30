@@ -1,6 +1,8 @@
 export const RESERVED_USERNAMES = [
   'buscar', 'login', 'register', 'album', 'api',
-  'admin', 'settings', 'perfil', 'u', 'user', 'dashboard'
+  'admin', 'settings', 'perfil', 'u', 'user', 'dashboard',
+  'artist', 'diary', 'search', 'discover', 'compare', 'list',
+  'auth', 'onboarding', 'privacy', 'terms'
 ];
 
 export function validateUsername(username) {

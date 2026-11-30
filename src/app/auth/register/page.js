@@ -8,6 +8,7 @@ import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { isEmail } from "@/lib/authErrors";
+import { RESERVED_USERNAMES } from "@/lib/validators";
 import FieldError from "@/components/auth/FieldError";
 import { useCaptcha } from "@/components/auth/useCaptcha";
 
@@ -42,6 +43,8 @@ export default function RegisterPage() {
     if (!isEmail(email)) problems.email = "Enter a valid email address.";
     if (!/^[a-z0-9_]{3,20}$/.test(cleanUser)) {
       problems.username = "Use 3–20 letters, numbers or underscores.";
+    } else if (RESERVED_USERNAMES.includes(cleanUser)) {
+      problems.username = "This username is reserved.";
     }
     if (password.length < 6) problems.password = "Use at least 6 characters.";
     if (confirmPassword !== password) problems.confirm = "Passwords do not match.";
