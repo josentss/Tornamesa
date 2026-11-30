@@ -140,7 +140,7 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 |---|---|---|
 | A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | Hecho (PR #36); migración, permisos e indexación por búsqueda verificados por el propietario |
 | A2 | Indexación orgánica con respuestas Spotify ya solicitadas; sin backfill masivo ni peticiones adicionales | Hecho (PR #37); QA manual correcto y cobertura progresiva |
-| A3 | Página de artista y discografía paginada; filtros y filas desplazables; preservar páginas al limitar Spotify | PR #38 verificado; ajuste A3.1 pendiente de QA ([QA](artists-a3.md)) |
+| A3 | Página de artista y discografía paginada; secciones independientes, filas de cinco, caché y reintento según cuota | PR #38 verificado; A3.2 pendiente de QA visual y paginación ([QA](artists-a3.md)) |
 | A4 | Estadísticas públicas agregadas, privacidad, umbrales y cinco lanzamientos populares en Tornamesa | Pendiente; ranking real, sin popularidad inventada de Spotify |
 | A5 | Búsqueda local de artistas y fallback Spotify | Pendiente |
 | A6 | Fotos en Wrapped, sujeto a condiciones Spotify y QA | Pendiente |

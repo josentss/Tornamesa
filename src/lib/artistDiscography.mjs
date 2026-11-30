@@ -30,3 +30,26 @@ export function releaseSubtitle(album) {
     ? `${album.totalTracks} ${album.totalTracks === 1 ? 'track' : 'tracks'}` : null;
   return [year, kind, tracks].filter(Boolean).join(' · ');
 }
+
+// Show another row from the already fetched page before requesting Spotify.
+export const RELEASE_ROW_SIZE = 5;
+export function nextReleaseAction(page, visibleCount) {
+  if (!page) return 'initial';
+  if (visibleCount < page.albums.length) return 'reveal';
+  if (page.nextOffset !== null && page.nextOffset !== undefined) return 'fetch';
+  return 'done';
+}
+
+// Preserve every visible ID when a newly fetched page contains newer releases.
+export function revealReleaseIds(page, previous = [], size = RELEASE_ROW_SIZE) {
+  const available = new Set(page.albums.map(album => album.id));
+  const visible = new Set(previous.filter(id => available.has(id)));
+  let added = 0;
+  for (const album of page.albums) {
+    if (visible.has(album.id)) continue;
+    if (added >= size) break;
+    visible.add(album.id);
+    added++;
+  }
+  return [...visible];
+}
