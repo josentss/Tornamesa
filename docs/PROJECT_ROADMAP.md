@@ -138,9 +138,9 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 
 | Etapa | Alcance | Estado |
 |---|---|---|
-| A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | En curso; migración y QA pendientes |
-| A2 | Completar catálogo por tandas con spotifyFetch y progreso reanudable | Pendiente |
-| A3 | Página de artista y discografía paginada | Pendiente |
+| A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | Hecho (PR #36); migración, permisos e indexación por búsqueda verificados por el propietario |
+| A2 | Indexación orgánica con respuestas Spotify ya solicitadas; sin backfill masivo ni peticiones adicionales | Implementado; cobertura progresiva, QA de listas pendiente |
+| A3 | Página de artista y discografía paginada; fallback de nombre sin enlace si falta ID | Siguiente |
 | A4 | Estadísticas públicas agregadas, privacidad y umbrales | Pendiente |
 | A5 | Búsqueda local de artistas y fallback Spotify | Pendiente |
 | A6 | Fotos en Wrapped, sujeto a condiciones Spotify y QA | Pendiente |

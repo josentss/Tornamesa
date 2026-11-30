@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
+import { persistArtistCredits } from '@/lib/artistCredits.mjs';
 import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 import { canViewWithFollows } from '@/lib/visibilityAccess';
 
@@ -31,7 +32,9 @@ async function ensureAlbum(supabase, albumId) {
       cover_url: albumData.images?.[0]?.url || null,
       duration_ms: totalDuration,
     };
-    await supabase.from('albums').upsert([row], { onConflict: 'spotify_id' });
+    const { error } = await supabase.from('albums').upsert([row], { onConflict: 'spotify_id' });
+    if (error) throw error;
+    await persistArtistCredits(supabase, [albumData]);
     return {
       spotify_id: row.spotify_id,
       title: row.title,

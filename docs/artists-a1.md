@@ -1,6 +1,6 @@
 # A1 — Artist identities and album credits
 
-Base: main `d9d08115167c5bb3c393d66a5503d528240ad95c` (PR #35). No new Spotify requests, changes to palette, UI layout, listens/reviews, top calculations or dependencies. `albums.artist` remains the legacy primary name; album-level credit order comes from raw Spotify responses. Only full artist lookups in A3 may set `fetched_at` and `image_url`. Previously saved rows and cached details are backfilled in A2. Credit indexing errors are logged and nonfatal; inspect Vercel logs and coverage before closing A1.
+Base: main `d9d08115167c5bb3c393d66a5503d528240ad95c` (PR #35). No new Spotify requests, changes to palette, UI layout, listens/reviews, top calculations or dependencies. `albums.artist` remains the legacy primary name; album-level credit order comes from raw Spotify responses. Only full artist lookups in A3 may set `fetched_at` and `image_url`. A2 uses organic indexing only: previously saved albums acquire credits when a normal user operation already receives a Spotify album response. Cached/local-only responses do not trigger a remote refresh merely to fill missing credits. Credit indexing errors are logged and nonfatal; inspect Vercel logs and coverage before closing A1.
 
 ## Deploy order
 
@@ -20,7 +20,7 @@ where conrelid='public.albums'::regclass and contype in ('p','u');
 ## QA
 
 - GitHub Actions `test` and Vercel build pass. `node --test tests/artistCredits.test.mjs` tests normalization, collaboration order, homonyms, bounded batches, failure fallback, migration and call sites.
-- Search an album not yet cached (prefer a collaboration), or open a detail that really fetches Spotify. Repeat to verify no duplicate relations. Search/diary/import/album response and Wrapped look as before. Existing cached albums may remain unindexed until A2.
+- Search an album not yet cached (prefer a collaboration), or open a detail that really fetches Spotify. Repeat to verify no duplicate relations. Search/diary/import/album response and Wrapped look as before. Existing cached albums may remain unindexed until a normal Spotify refresh; this is intentional under A2.
 - Verify in SQL Editor (read only):
 
 ```sql
@@ -40,6 +40,15 @@ select has_table_privilege('anon','public.artists','SELECT') as anon_read,
        has_function_privilege('authenticated','public.persist_album_artist_credits(jsonb)','EXECUTE') as client_rpc;
 ```
 Expected RLS true on both tables; three privilege checks false. Registration and profile edit reject newly reserved usernames. Verify existing normal account login and a real listen; don't reimport historical files.
+
+## A2 — Organic indexing (owner decision, 30-11-2026)
+
+- A1 deployed in PR #36. Owner reported successful migration and CI, blocked client privileges, and 11 indexed albums / 7 artists after normal searches (3,934 albums at that observation).
+- No bulk backfill, cron, worker, manual indexing endpoint, additional Spotify calls, or higher quota. Continue to use the existing raw responses from search, album detail and direct listen; keep the shared `spotifyFetch` budget, cooldown and local fallback.
+- Local hits, cache hits and offline import do not make requests just to resolve artist credits. Some historical albums (including unavailable releases) may remain without an artist ID indefinitely. Do not fabricate IDs or join by name.
+- A3 may show the legacy artist name without a link when no verified relationship exists. Artist pages use verified IDs only. Missing credits do not prevent listening, rating, reviewing or opening a top. A3 remote metadata requests require their own bounded cache-first design, not a catalog sweep.
+- Completion is functional, not 100% catalog coverage. Keep monitoring coverage with the read-only A1 query; do not force refreshes to increase the number. Verify repeat searches, a collaboration and local fallback, and ensure no new 429s attributable to indexing.
+- List creation and recovery reuse already-fetched album credits; no schema, quota or UI changes.
 
 ## Rollback
 
