@@ -14,17 +14,19 @@ import { SECTIONS } from '@/lib/artistDiscography.mjs';
 export default function ArtistReleasesClient({ id, group }) {
   const { user } = useAuth();
   const { label } = SECTIONS.find(section => section.group === group);
-  const { shelf, artist, error, busy, wait, emptyPage, next, more } = useArtistSection(id, group, { drainLocal: true });
+  const { shelf, artist, error, busy, stopped, retry } = useArtistSection(id, group, { mode: 'all' });
+  // Only an interrupted or unusually long catalog leaves something to ask for.
+  const incomplete = shelf.loaded && !busy && (shelf.remoteNext != null || shelf.localNext != null);
   const { unverified, albums } = sectionAlbums(shelf);
   const notFound = error?.status === 404 || error?.status === 400;
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff]">
       <Header user={user} />
-      {!artist && (error || wait === 'block') ? (
+      {!artist && (error || stopped) ? (
         <StatusScreen title={notFound ? 'Artist not found' : "These releases didn't load"}
           description={notFound ? 'This artist is not yet in the Tornamesa catalog.' : 'Artist information is temporarily unavailable.'}>
-          {!notFound && <button type="button" className={`${primaryAction} disabled:opacity-50`} disabled={!!wait || busy} onClick={more}>Try again</button>}
+          {!notFound && <button type="button" className={`${primaryAction} disabled:opacity-50`} disabled={busy} onClick={retry}>Try again</button>}
           <Link href="/search" className={notFound ? primaryAction : secondaryAction}>Search albums</Link>
         </StatusScreen>
       ) : !artist ? <ReleasesSkeleton /> : (
@@ -41,21 +43,16 @@ export default function ArtistReleasesClient({ id, group }) {
             </div>
           ) : (
             <p className="mt-6 text-sm text-stone-400" role="status">
-              {busy || !shelf.loaded ? 'Loading releases…' : !next ? 'No releases found.' : 'No releases to show yet.'}
+              {busy || !shelf.loaded ? 'Loading releases…' : incomplete ? "Releases didn't load." : 'No releases found.'}
             </p>
           )}
-          {shelf.loaded && next && (
-            <div className="mt-8 flex justify-center">
-              <button type="button" onClick={more} disabled={busy || !!wait} className={`${secondaryAction} disabled:opacity-50`}>
-                {busy ? 'Loading…' : 'Load more'}
-              </button>
+          {busy && albums.length > 0 && <p role="status" className="mt-8 text-center text-xs text-stone-400">Loading more releases…</p>}
+          {incomplete && (
+            <div className="mt-8 flex flex-col items-center gap-2">
+              {(stopped || error) && albums.length > 0 && <p role="status" className="text-xs text-stone-400">Some releases didn't load.</p>}
+              <button type="button" onClick={retry} className={secondaryAction}>{stopped || error ? 'Try again' : 'Load more'}</button>
             </div>
           )}
-          <div role="status" className="mt-2 text-center text-xs text-stone-400">
-            {wait === 'block' && "More releases aren't available yet. Try again later."}
-            {!wait && emptyPage && next && 'No additional releases on this page.'}
-            {error && "Couldn't load releases. Try again."}
-          </div>
           <SpotifyAttribution href={artist.spotifyUrl} />
         </main>
       )}

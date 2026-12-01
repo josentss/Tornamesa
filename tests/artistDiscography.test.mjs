@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseArtistRequest, normalizeArtistAlbums, loadArtistPage, createArtistRemote } from '../src/lib/artistPage.mjs';
-import { emptyShelf, mergeReleasePage, needsRemoteSync, nextReleaseRequest, hasMoreReleases, retryPlan, releaseSubtitle, SECTIONS } from '../src/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, nextAutoRequest, hasMoreReleases, waitSeconds, releaseSubtitle, SECTIONS, MAX_SPOTIFY_PAGES } from '../src/lib/artistDiscography.mjs';
 import { ambientColor, relativeLuminance } from '../src/lib/artistAmbient.mjs';
 import { collectAlbumMetadata, persistAlbumMetadata } from '../src/lib/albumMetadata.mjs';
 import { readFileSync } from 'node:fs';
@@ -98,26 +98,11 @@ const release = (n, date, extra = {}) => ({ id: id(n), releaseDate: date, ...ext
 const localResult = (offset, albums, nextOffset, extra = {}) => ({ source: 'local', offset, albums, nextOffset, remoteNextOffset: 0, limited: false, ...extra });
 const spotifyResult = (offset, albums, nextOffset, extra = {}) => ({ source: 'spotify', offset, albums, nextOffset, limited: false, ...extra });
 
-test('saved pages are exhausted before Spotify, with independent cursors', () => {
-  let shelf = emptyShelf();
-  assert.deepEqual(nextReleaseRequest(shelf), { source: 'local', offset: 0 });
-  shelf = mergeReleasePage(shelf, localResult(0, [release(2, '2024')], 10));
-  assert.deepEqual(nextReleaseRequest(shelf), { source: 'local', offset: 10 });
-  shelf = mergeReleasePage(shelf, localResult(10, [release(3, '2020')], null));
-  assert.deepEqual(nextReleaseRequest(shelf), { source: 'spotify', offset: 0 });
-  shelf = mergeReleasePage(shelf, spotifyResult(0, [release(2, '2024'), release(4, '2026')], 10));
-  assert.deepEqual(shelf.albums.map(a => a.id), [id(4), id(2), id(3)]);
-  assert.deepEqual(nextReleaseRequest(shelf), { source: 'spotify', offset: 10 });
-  shelf = mergeReleasePage(shelf, spotifyResult(10, [], 20));
-  assert.equal(shelf.albums.length, 3); assert.deepEqual(nextReleaseRequest(shelf), { source: 'spotify', offset: 20 });
-  shelf = mergeReleasePage(shelf, spotifyResult(20, [], null));
-  assert.equal(nextReleaseRequest(shelf), null);
-});
 test('a 429 keeps releases and cursors; saved pages stay next in line', () => {
   const shelf = mergeReleasePage(emptyShelf(), localResult(0, [release(2, '2024')], null));
   const limited = mergeReleasePage(shelf, spotifyResult(0, [], 0, { limited: true, unverified: [release(9, null)] }));
   assert.deepEqual(limited.albums, shelf.albums); assert.deepEqual(limited.unverified, []);
-  assert.deepEqual(nextReleaseRequest(limited), { source: 'spotify', offset: 0 });
+  assert.deepEqual(nextAutoRequest(limited, 'all'), { source: 'spotify', offset: 0 });
 });
 test('unverified saved releases are replaced by verified ones; nulls never erase values', () => {
   let shelf = mergeReleasePage(emptyShelf(), localResult(0, [], null));
@@ -127,18 +112,6 @@ test('unverified saved releases are replaced by verified ones; nulls never erase
   assert.deepEqual(shelf.unverified, []);
   shelf = mergeReleasePage(shelf, spotifyResult(10, [release(2, null, { totalTracks: null })], null));
   assert.equal(shelf.albums[0].releaseDate, '2024'); assert.equal(shelf.albums[0].totalTracks, 8);
-});
-test('the title links to the full listing only when there are more than five or more to load', () => {
-  assert.equal(hasMoreReleases(5, null), false);
-  assert.equal(hasMoreReleases(6, null), true);
-  assert.equal(hasMoreReleases(2, { source: 'spotify', offset: 0 }), true);
-  assert.deepEqual(SECTIONS.map(x => [x.group, x.slug]), [['album', 'albums'], ['single', 'singles']]);
-});
-test('short waits are retried silently once; long or repeated ones are shown', () => {
-  assert.deepEqual(retryPlan(12, false), { kind: 'queue', seconds: 12 });
-  assert.equal(retryPlan(12, true).kind, 'block');
-  assert.equal(retryPlan(600, false).kind, 'block');
-  assert.deepEqual(retryPlan(null, false), { kind: 'queue', seconds: 30 });
 });
 test('ambient colour comes from the photo and always keeps white text readable', () => {
   for (const pixel of [[255, 255, 255, 255], [250, 220, 20, 255], [20, 200, 90, 255], [0, 0, 0, 255]]) {
@@ -172,20 +145,58 @@ test('two five-release previews and a full grid; no countdown or blurred artwork
   const header = read('../src/components/artist/ArtistHeader.jsx');
   assert.match(page, /slice\(0, PREVIEW_SIZE\)/); assert.match(page, /md:grid-cols-5/); assert.match(page, /group-hover:!opacity-100/);
   assert.doesNotMatch(page, /Show more|Load more/);
-  assert.match(grid, /lg:grid-cols-5/); assert.match(grid, /Load more/); assert.match(grid, /drainLocal: true/);
+  assert.match(grid, /lg:grid-cols-5/); assert.match(grid, /mode: 'all'/); assert.match(grid, /incomplete &&/);
   assert.doesNotMatch(page + grid, /Spotify is busy|in \$\{|spotify\.pocapay/);
   assert.doesNotMatch(card, /album\.spotifyUrl/); assert.doesNotMatch(hook, /setInterval/);
   assert.match(page, /SpotifyAttribution/); assert.match(grid, /SpotifyAttribution/);
   assert.match(header, /w-full h-full object-cover rounded-full/); assert.match(header, /href=\{artist\.spotifyUrl\}/);
   assert.doesNotMatch(header, /blur|url\(|filter:/);
-  assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(2, '30 s'\)/);
+  assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(ARTIST_CALLS_PER_30S, '30 s'\)/);
 });
-test('a visit completes a partial local discography once, not when cached or full', () => {
-  const one = localResult(0, [release(2, '2007')], null, { remoteCached: false });
-  assert.equal(needsRemoteSync(one), true);
-  assert.deepEqual(nextReleaseRequest(mergeReleasePage(emptyShelf(), one)), { source: 'spotify', offset: 0 });
-  assert.equal(needsRemoteSync({ ...one, remoteCached: true }), false);
-  assert.equal(needsRemoteSync({ ...one, nextOffset: 10 }), false);
-  assert.equal(needsRemoteSync({ ...one, albums: Array(10).fill(release(2, '2007')) }), false);
-  assert.equal(needsRemoteSync(spotifyResult(0, [], 10)), false);
+
+const loaded = (extra = {}) => ({ ...emptyShelf(), loaded: true, ...extra });
+const albumsOf = n => Array.from({ length: n }, (_, i) => release(i + 2, '2020'));
+
+test('saved releases first, then Spotify even when Supabase already has some', () => {
+  assert.deepEqual(nextAutoRequest(emptyShelf(), 'preview'), { source: 'local', offset: 0 });
+  const shelf = mergeReleasePage(emptyShelf(), localResult(0, albumsOf(10), 10));
+  assert.deepEqual(nextAutoRequest(shelf, 'preview'), { source: 'spotify', offset: 0 });
+  assert.deepEqual(nextAutoRequest(shelf, 'all'), { source: 'local', offset: 10 });
+});
+test('the full listing loads to the end and then asks for nothing', () => {
+  let shelf = mergeReleasePage(emptyShelf(), localResult(0, albumsOf(1), null));
+  shelf = mergeReleasePage(shelf, spotifyResult(0, albumsOf(10), 10));
+  assert.deepEqual(nextAutoRequest(shelf, 'all'), { source: 'spotify', offset: 10 });
+  shelf = mergeReleasePage(shelf, spotifyResult(10, [], null));
+  assert.equal(nextAutoRequest(shelf, 'all'), null);
+});
+test('a catalog already cached to its end makes no Spotify request and no button', () => {
+  const shelf = mergeReleasePage(emptyShelf(), localResult(0, albumsOf(4), null, { remoteNextOffset: null }));
+  assert.equal(nextAutoRequest(shelf, 'preview'), null); assert.equal(nextAutoRequest(shelf, 'all'), null);
+  assert.equal(hasMoreReleases(shelf, false), false);
+});
+test('preview continues only while short of five; both modes are bounded', () => {
+  assert.deepEqual(nextAutoRequest(loaded({ remoteNext: 10 }), 'preview'), { source: 'spotify', offset: 10 });
+  assert.equal(nextAutoRequest(loaded({ albums: albumsOf(5), remoteNext: 10 }), 'preview'), null);
+  for (const mode of ['preview', 'all']) {
+    assert.equal(nextAutoRequest(loaded({ remoteNext: 40 }), mode, { local: 0, spotify: MAX_SPOTIFY_PAGES[mode] }), null);
+  }
+});
+test('the title links only when the listing has more', () => {
+  assert.equal(hasMoreReleases(loaded({ albums: albumsOf(5), remoteNext: null }), false), false);
+  assert.equal(hasMoreReleases(loaded({ albums: albumsOf(6), remoteNext: null }), false), true);
+  assert.equal(hasMoreReleases(loaded({ albums: albumsOf(2), remoteNext: 10 }), false), true);
+  assert.equal(hasMoreReleases(loaded({ albums: albumsOf(2), remoteNext: 10 }), true), false);
+  assert.deepEqual(SECTIONS.map(x => [x.group, x.slug]), [['album', 'albums'], ['single', 'singles']]);
+});
+test('short waits are absorbed a limited number of times', () => {
+  assert.equal(waitSeconds(12, 0), 12); assert.equal(waitSeconds(null, 1), 30);
+  assert.equal(waitSeconds(600, 0), null); assert.equal(waitSeconds(12, 5), null);
+});
+test('same-date releases keep one order whatever source arrives first', () => {
+  const a = release(2, '2024', { title: 'B side' }), b = release(3, '2024', { title: 'A side' });
+  const first = mergeReleasePage(emptyShelf(), localResult(0, [a, b], null));
+  const second = mergeReleasePage(first, spotifyResult(0, [a, b], null));
+  assert.deepEqual(first.albums.map(x => x.id), [id(3), id(2)]);
+  assert.deepEqual(second.albums.map(x => x.id), [id(3), id(2)]);
 });

@@ -1,12 +1,18 @@
 // Pure server-side orchestration; all external dependencies are injected for tests.
 import { randomUUID } from 'node:crypto';
+import { byNewest } from './artistOrder.mjs';
 export const ARTIST_ID = /^[A-Za-z0-9]{22}$/;
 export const PAGE_SIZE = 10;
 export const MAX_OFFSET = 990;
 export const ARTIST_ATTEMPT_SECONDS = 30;
 export const ARTIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const RELEASE_CACHE_SECONDS = 24 * 60 * 60;
-const MAX_CACHED_PAGES = 5;
+const MAX_CACHED_PAGES = 20;
+// A cold artist needs three calls: profile, albums and singles.
+export const ARTIST_CALLS_PER_30S = 3;
+export const SPOTIFY_TIMEOUT_MS = 8000;
+// A profile saved without a photo is asked again after a day, not a month.
+const NO_PHOTO_TTL_MS = 24 * 60 * 60 * 1000;
 const IMAGE_HOSTS = new Set(['i.scdn.co', 'mosaic.scdn.co', 'wrapped-images.spotifycdn.com']);
 
 export function parseArtistRequest(id, params) {
@@ -37,14 +43,17 @@ export function isArtistFresh(row, now = Date.now()) {
   return Number.isFinite(at) && at <= now && now - at < ARTIST_TTL_MS;
 }
 
+export function needsProfile(row, now = Date.now()) {
+  if (!isArtistFresh(row, now)) return true;
+  return !safeImage(row.image_url) && now - Date.parse(row.fetched_at) >= NO_PHOTO_TTL_MS;
+}
+
 const artistDto = row => ({ id: row.spotify_id, name: row.name, imageUrl: safeImage(row.image_url),
   spotifyUrl: `https://open.spotify.com/artist/${row.spotify_id}` });
 
 const albumDto = row => ({ id: row.spotify_id, title: row.title, artist: row.artist || 'Unknown artist',
   coverUrl: safeImage(row.cover_url), spotifyUrl: `https://open.spotify.com/album/${row.spotify_id}`,
   releaseDate: row.release_date || null, albumType: row.album_type || null, totalTracks: row.total_tracks || null });
-
-const byNewest = (a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || '');
 
 const releaseKey = (group, market, id, offset) => `releases:v2:${group}:${market}:${id}:${offset}`;
 
@@ -74,8 +83,8 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
       }
       remoteNextOffset = cached.nextOffset ?? null;
     }
-    albums.sort(byNewest);
   }
+  albums.sort(byNewest);
   return { albums, source: 'local', group, offset, remoteNextOffset, remoteCached, limited: false,
     nextOffset: rows.length > PAGE_SIZE && offset < MAX_OFFSET ? offset + PAGE_SIZE : null };
 }
@@ -111,23 +120,30 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   if (!stored) return null;
   let artist = artistDto(stored);
   let metadataStale = !isArtistFresh(stored, now());
-  // The 30-day profile lookup (photo) is independent of where releases come from.
-  if (offset === 0 && metadataStale && group !== 'single') {
-    const fresh = await remote(`profile:${id}`, async () => {
-      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}`);
+  // The profile lookup (photo) is independent of where releases come from.
+  let profile = {};
+  if (offset === 0 && needsProfile(stored, now()) && group !== 'single') {
+    let profileWait = 0;
+    // v2: do not reuse a cached answer that had no photo.
+    const fresh = await remote(`profile:v2:${id}`, async () => {
+      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}`, { signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS) });
       if (!res.ok) return null;
       const data = await res.json();
       if (data?.id !== id || !validName(data.name) || !Array.isArray(data.images)) return null;
-      return { spotify_id: id, name: data.name.trim(), image_url: safeImage(data.images[0]?.url), fetched_at: new Date(now()).toISOString() };
-    });
+      const image = data.images.map(item => safeImage(item?.url)).find(Boolean) || null;
+      return { spotify_id: id, name: data.name.trim(), image_url: image, fetched_at: new Date(now()).toISOString() };
+    }, seconds => { profileWait = Math.max(profileWait, Math.ceil(seconds)); });
     if (fresh && fresh.spotify_id === id && validName(fresh.name) && isArtistFresh(fresh, now())) {
       artist = artistDto(fresh);
       metadataStale = false;
-      try { await db.updateArtist(fresh); } catch (error) { console.warn('artist metadata persistence:', error?.code || 'failed'); }
-    }
+      // Never replace a stored photo with nothing.
+      if (!fresh.image_url && safeImage(stored.image_url)) artist.imageUrl = safeImage(stored.image_url);
+      try { await db.updateArtist({ ...fresh, image_url: fresh.image_url || safeImage(stored.image_url) }); }
+      catch (error) { console.warn('artist metadata persistence:', error?.code || 'failed'); }
+    } else profile = { profilePending: true, profileRetryAfter: profileWait || ARTIST_ATTEMPT_SECONDS };
   }
   if (source === 'local') {
-    return { artist, metadataStale, ...await loadLocalReleases({ db, remote }, { id, offset, group, market }) };
+    return { artist, metadataStale, ...profile, ...await loadLocalReleases({ db, remote }, { id, offset, group, market }) };
   }
   let retryAfter = null;
   const onWait = (seconds) => {
@@ -135,7 +151,8 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   };
   const page = await remote(releaseKey(group, market, id, offset), async () => {
     const includeGroups = group === 'all' ? 'album,single' : group;
-    const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`);
+    const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`,
+      { signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS) });
     if (!res.ok) {
       if (res.status === 429) {
         const value = res.headers?.get('Retry-After');
@@ -156,7 +173,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
     }
     return { albums: result.albums, nextOffset: result.nextOffset };
   }, onWait);
-  if (page && Array.isArray(page.albums)) return { artist, metadataStale, albums: page.albums,
+  if (page && Array.isArray(page.albums)) return { artist, metadataStale, ...profile, albums: page.albums,
     source: 'spotify', market, group, offset, nextOffset: page.nextOffset, limited: false };
   // A failed request never advances the remote cursor. Saved releases without a
   // known type are offered only on the first Albums page, labelled as such, and
@@ -166,7 +183,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
     try { unverified = (await db.getUnverifiedAlbums(id, PAGE_SIZE)).map(albumDto); }
     catch (error) { console.warn('artist saved releases:', error?.code || 'failed'); }
   }
-  return { artist, metadataStale, albums: [], unverified, source: 'spotify', market, group, offset,
+  return { artist, metadataStale, ...profile, albums: [], unverified, source: 'spotify', market, group, offset,
     nextOffset: offset, limited: true, retryAfter: retryAfter ?? ARTIST_ATTEMPT_SECONDS };
 }
 

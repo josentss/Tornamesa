@@ -1,3 +1,5 @@
+import { byNewest } from './artistOrder.mjs';
+
 // Shared pure presentation helpers for the artist discography. Each filter owns
 // its loaded releases and two independent cursors: Supabase and Spotify.
 export const PREVIEW_SIZE = 5;
@@ -7,6 +9,10 @@ export const SECTIONS = [
 ];
 // Longer waits are shown to the person instead of absorbed.
 export const SILENT_WAIT_SECONDS = 60;
+// Bounds for one visit: no unlimited pagination or retry loops.
+export const MAX_SPOTIFY_PAGES = { preview: 3, all: 20 };
+export const MAX_LOCAL_PAGES = 20;
+export const MAX_WAITS = 5;
 
 export const emptyShelf = () => ({ albums: [], unverified: [], localNext: null, remoteNext: 0, loaded: false });
 
@@ -25,7 +31,7 @@ export function mergeReleasePage(shelf, result) {
       ? { ...known, ...Object.fromEntries(Object.entries(album).filter(([, value]) => value != null)) }
       : album);
   }
-  const albums = [...byId.values()].sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+  const albums = [...byId.values()].sort(byNewest);
   const local = result.source === 'local';
   return {
     albums,
@@ -37,30 +43,29 @@ export function mergeReleasePage(shelf, result) {
   };
 }
 
-// Saved pages come first; Spotify only once they are exhausted.
-export function nextReleaseRequest(shelf) {
+// What to load next on its own. Saved pages come first. The preview needs one
+// confirmed Spotify page (more only while it has under five releases); the full
+// listing continues to the end. `pages` counts requests made in this visit.
+export function nextAutoRequest(shelf, mode, pages = { local: 0, spotify: 0 }) {
   if (!shelf?.loaded) return { source: 'local', offset: 0 };
-  if (shelf.localNext != null) return { source: 'local', offset: shelf.localNext };
-  if (shelf.remoteNext != null) return { source: 'spotify', offset: shelf.remoteNext };
-  return null;
+  if (mode === 'all' && shelf.localNext != null && pages.local < MAX_LOCAL_PAGES) {
+    return { source: 'local', offset: shelf.localNext };
+  }
+  if (shelf.remoteNext == null || pages.spotify >= MAX_SPOTIFY_PAGES[mode]) return null;
+  if (mode === 'preview' && shelf.remoteNext !== 0 && shelf.albums.length >= PREVIEW_SIZE) return null;
+  return { source: 'spotify', offset: shelf.remoteNext };
 }
 
-// Supabase only holds releases someone already touched, so a first visit
-// completes it with one Spotify page unless that page is cached or Supabase
-// already fills a whole page.
-export function needsRemoteSync(result) {
-  return result?.source === 'local' && result.offset === 0 && !result.remoteCached &&
-    result.nextOffset == null && result.albums.length < 10;
+// The title is a link when the listing holds something the preview does not.
+export function hasMoreReleases(shelf, busy) {
+  if (shelf.albums.length > PREVIEW_SIZE || shelf.localNext != null) return true;
+  return !busy && shelf.loaded && shelf.remoteNext != null;
 }
 
-export function hasMoreReleases(count, next) {
-  return count > PREVIEW_SIZE || (next !== null && next !== undefined);
-}
-
-// One silent retry for a short wait; otherwise block until it has passed.
-export function retryPlan(retryAfter, isRetry) {
-  const seconds = Math.min(86400, Math.max(1, Math.ceil(Number(retryAfter) || 30)));
-  return { kind: !isRetry && seconds <= SILENT_WAIT_SECONDS ? 'queue' : 'block', seconds };
+// Short waits are absorbed a few times; long or repeated ones stop the visit.
+export function waitSeconds(retryAfter, waits) {
+  const seconds = Math.max(1, Math.ceil(Number(retryAfter) || 30));
+  return seconds <= SILENT_WAIT_SECONDS && waits < MAX_WAITS ? seconds : null;
 }
 
 export function releaseSubtitle(album) {

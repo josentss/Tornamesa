@@ -6,7 +6,7 @@ import { spotifyFetch } from '@/lib/spotify';
 import { readSpotifyCooldown } from '@/lib/spotifyQuota';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { upsertAlbumsMapped } from '@/lib/albumResolve';
-import { createArtistRemote, loadArtistPage, parseArtistRequest, RELEASE_CACHE_SECONDS } from '@/lib/artistPage.mjs';
+import { createArtistRemote, loadArtistPage, parseArtistRequest, RELEASE_CACHE_SECONDS, ARTIST_CALLS_PER_30S } from '@/lib/artistPage.mjs';
 import { createArtistDb } from '@/lib/artistCatalog.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ function getRedis() {
 export async function GET(request, { params }) {
   const input = parseArtistRequest(params.id, new URL(request.url).searchParams);
   if (!input) return NextResponse.json({ error: 'Invalid artist or page' }, { status: 400 });
-  const rl = await rateLimit(clientKey(request, 'artist-page'), { limit: 20, windowMs: 60_000, name: 'artist-page' });
+  const rl = await rateLimit(clientKey(request, 'artist-page'), { limit: 90, windowMs: 60_000, name: 'artist-page-v2' });
   if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
   try {
     const supabase = createSupabaseServer();
@@ -37,7 +37,7 @@ export async function GET(request, { params }) {
       const cooldown = await readSpotifyCooldown();
       if (cooldown > 0) return { allowed: false, retryAfter: cooldown };
       if (!artistLimiter) artistLimiter = new Ratelimit({ redis: client,
-        limiter: Ratelimit.slidingWindow(2, '30 s'), prefix: 'tornamesa:rl:artist-outbound-v1', analytics: false });
+        limiter: Ratelimit.slidingWindow(ARTIST_CALLS_PER_30S, '30 s'), prefix: 'tornamesa:rl:artist-outbound-v2', analytics: false });
       const result = await artistLimiter.limit('shared');
       if (result.success && result.reason !== 'timeout') return { allowed: true };
       const resetSeconds = Math.ceil((Number(result.reset) - Date.now()) / 1000);

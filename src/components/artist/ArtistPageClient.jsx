@@ -14,13 +14,12 @@ import { PREVIEW_SIZE, SECTIONS, hasMoreReleases } from '@/lib/artistDiscography
 
 // Five releases, with the title linking to the full listing when there are more.
 function ReleasePreview({ id, section, state }) {
-  const { shelf, busy, error, next, more, wait } = state;
+  const { shelf, busy, error, stopped, retry } = state;
   const { unverified, albums } = sectionAlbums(shelf);
-  const linked = shelf.loaded && hasMoreReleases(albums.length, next);
   return (
     <section className="min-w-0" aria-label={section.label}>
       <h3 className="text-base sm:text-lg font-semibold tracking-tight">
-        {linked ? (
+        {hasMoreReleases(shelf, busy) ? (
           <Link href={`/artist/${id}/${section.slug}`} prefetch={false} className="group inline-flex items-center gap-1">
             {section.label}
             {/* Revealed on hover with a mouse; always visible on touch screens. */}
@@ -40,13 +39,13 @@ function ReleasePreview({ id, section, state }) {
         </div>
       ) : (
         <div className="mt-3 text-sm text-stone-400" role="status">
-          {busy || (!shelf.loaded && !error && !wait) ? 'Loading releases…'
-            : shelf.loaded && !next ? 'No releases found.' : (
-              <>
-                {wait === 'block' && <p className="mb-2">Releases aren't available yet.</p>}
-                <button type="button" onClick={more} disabled={!!wait} className={`${secondaryAction} disabled:opacity-50`}>Try again</button>
-              </>
-            )}
+          {stopped || error ? (
+            <>
+              <p className="mb-2">Releases didn't load.</p>
+              <button type="button" onClick={retry} disabled={busy} className={`${secondaryAction} disabled:opacity-50`}>Try again</button>
+            </>
+          ) : busy || !shelf.loaded ? 'Loading releases…'
+            : shelf.remoteNext == null ? 'No releases found.' : 'Nothing to show here yet.'}
         </div>
       )}
     </section>
@@ -63,16 +62,16 @@ export default function ArtistPageClient({ id }) {
     if (albums.shelf.loaded) setSinglesEnabled(true);
   }, [albums.shelf.loaded]);
   const singles = useArtistSection(id, 'single', { enabled: singlesEnabled });
-  const artist = (!singles.stale && singles.artist) || albums.artist || singles.artist;
+  const artist = albums.artist?.imageUrl ? albums.artist : singles.artist?.imageUrl ? singles.artist : albums.artist || singles.artist;
   const notFound = albums.error?.status === 404 || albums.error?.status === 400;
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff]">
       <Header user={user} />
-      {!artist && (albums.error || albums.wait === 'block') ? (
+      {!artist && (albums.error || albums.stopped) ? (
         <StatusScreen title={notFound ? 'Artist not found' : "This artist didn't load"}
           description={notFound ? 'This artist is not yet in the Tornamesa catalog.' : 'Artist information is temporarily unavailable.'}>
-          {!notFound && <button type="button" className={`${primaryAction} disabled:opacity-50`} disabled={!!albums.wait || albums.busy} onClick={albums.more}>Try again</button>}
+          {!notFound && <button type="button" className={`${primaryAction} disabled:opacity-50`} disabled={albums.busy} onClick={albums.retry}>Try again</button>}
           <Link href="/search" className={notFound ? primaryAction : secondaryAction}>Search albums</Link>
         </StatusScreen>
       ) : !artist ? <ArtistSkeleton /> : (
