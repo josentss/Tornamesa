@@ -39,6 +39,14 @@ export function nextReleaseRequest(shelf) {
   return null;
 }
 
+// Supabase only holds releases someone already touched, so a first visit
+// completes it with one Spotify page unless that page is cached or Supabase
+// already fills a whole page.
+export function needsRemoteSync(result) {
+  return result?.source === 'local' && result.offset === 0 && !result.remoteCached &&
+    result.nextOffset == null && result.albums.length < 10;
+}
+
 // Slots outside this window stay as empty placeholders of the same width.
 export function renderWindow(firstVisible, total, buffer = RENDER_BUFFER, visible = 5) {
   const first = Math.max(0, Math.min(firstVisible, Math.max(0, total - 1)));

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseArtistRequest, normalizeArtistAlbums, loadArtistPage, createArtistRemote } from '../src/lib/artistPage.mjs';
-import { emptyShelf, mergeReleasePage, nextReleaseRequest, renderWindow, releaseSubtitle } from '../src/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, needsRemoteSync, nextReleaseRequest, renderWindow, releaseSubtitle } from '../src/lib/artistDiscography.mjs';
 import { ambientColor, relativeLuminance } from '../src/lib/artistAmbient.mjs';
 import { collectAlbumMetadata, persistAlbumMetadata } from '../src/lib/albumMetadata.mjs';
 import { readFileSync } from 'node:fs';
@@ -169,6 +169,16 @@ test('one row with arrows, swipe and two filters; no stacked grid or blurred art
   assert.doesNotMatch(ui, /setTimeout\(|Show less|spotify\.pocapay/);
   assert.match(ui, /Data and images from Spotify/);
   assert.match(header, /w-full h-full object-cover rounded-full/); assert.match(header, /href=\{artist\.spotifyUrl\}/);
-  assert.doesNotMatch(header, /blur|backgroundImage|filter:/);
+  assert.doesNotMatch(header, /blur|url\(|filter:/);
   assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(2, '30 s'\)/);
+});
+
+test('a visit completes a partial local discography once, not when cached or full', () => {
+  const one = localResult(0, [release(2, '2007')], null, { remoteCached: false });
+  assert.equal(needsRemoteSync(one), true);
+  assert.deepEqual(nextReleaseRequest(mergeReleasePage(emptyShelf(), one)), { source: 'spotify', offset: 0 });
+  assert.equal(needsRemoteSync({ ...one, remoteCached: true }), false);
+  assert.equal(needsRemoteSync({ ...one, nextOffset: 10 }), false);
+  assert.equal(needsRemoteSync({ ...one, albums: Array(10).fill(release(2, '2007')) }), false);
+  assert.equal(needsRemoteSync(spotifyResult(0, [], 10)), false);
 });

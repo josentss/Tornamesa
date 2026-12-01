@@ -8,7 +8,7 @@ import StatusScreen, { primaryAction, secondaryAction } from '@/components/Statu
 import ArtistSkeleton from '@/components/artist/ArtistSkeleton';
 import ArtistHeader from '@/components/artist/ArtistHeader';
 import ReleaseRow from '@/components/artist/ReleaseRow';
-import { emptyShelf, mergeReleasePage, nextReleaseRequest } from '@/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, needsRemoteSync, nextReleaseRequest } from '@/lib/artistDiscography.mjs';
 
 async function fetchPage(id, offset, source, group, signal) {
   const response = await fetch(`/api/artists/${encodeURIComponent(id)}?offset=${offset}&source=${source}&group=${group}`, { cache: 'no-store', signal });
@@ -36,6 +36,7 @@ function useArtistSection(id, group, enabled) {
   const shelfRef = useRef(shelf);
   const requestRef = useRef(null);
   const position = useRef(null);
+  const retrySyncRef = useRef(false);
   const remaining = Math.max(0, Math.ceil((retryUntil - clock) / 1000));
 
   const holdRetry = useCallback((seconds) => {
@@ -78,8 +79,10 @@ function useArtistSection(id, group, enabled) {
         // A fallback with stale metadata must not replace a fresh header.
         if (!result.metadataStale) { setArtist(result.artist); setStale(false); }
         else setArtist(old => old || result.artist);
-        // Spotify is needed right away only when nothing is saved. At most once.
-        request = initial && request.source === 'local' && !updated.albums.length ? nextReleaseRequest(updated) : null;
+        // A limited first sync is retried once, after the announced wait.
+        if (initial && request.source === 'spotify' && result.limited) retrySyncRef.current = true;
+        // Saved releases are already on screen; complete them from Spotify.
+        request = initial && needsRemoteSync(result) ? nextReleaseRequest(updated) : null;
         if (!initial && !result.limited) setEmptyPage(updated.albums.length === before);
       }
     } catch (err) {
@@ -103,6 +106,12 @@ function useArtistSection(id, group, enabled) {
       requestRef.current = null;
     };
   }, [enabled, load]);
+
+  useEffect(() => {
+    if (!retrySyncRef.current || !retryUntil || remaining > 0 || busy) return;
+    retrySyncRef.current = false;
+    load();
+  }, [retryUntil, remaining, busy, load]);
 
   const next = nextReleaseRequest(shelf);
   // Spotify's cooldown never blocks saved pages.
@@ -134,6 +143,7 @@ function ReleaseSection({ label, section }) {
           {busy ? 'Loading releases…' : !next ? 'No releases found.' : remaining > 0 ? 'Releases are not available right now.' : 'No matching releases yet.'}
         </p>
       )}
+      {busy && albums.length > 0 && <p role="status" className="mt-2 text-center text-xs text-stone-400">Updating discography…</p>}
       {next && (
         <div className="mt-4 flex justify-center">
           <button type="button" onClick={more} disabled={busy || waiting} aria-label={`Show more ${label}`}
