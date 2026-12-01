@@ -161,3 +161,17 @@ QA: a never-visited artist; King Crimson (no button once complete); 2UU! singles
 - No changes to UI layout, SQL, dependencies, environment variables or shared Spotify limits (3 calls / 30 s for artists, plus the global gate).
 
 QA: open a never-visited artist and confirm the local shelf and photo are independent; enter Albums/Singles from the preview and check that visible releases remain while more are requested. Test a normal quota pause: loading indicator clears, cursor and cards survive, deferred retry is bounded. Reload a cached artist; verify no additional Spotify calls when the chain is complete. Compare Network timings before/after; real remote availability remains subject to quota.
+
+## A3.9 · Etapa 1 — Cuota y 429 robustos (base PR #46)
+
+Alcance: solo la puerta global de Spotify (`spotifyQuota.js`, `spotify.js`). Sin cambios de UI, SQL, dependencias ni variables de entorno. Los límites no se han aumentado (global 5/30 s configurable, artistas 3/30 s).
+
+- `retryAfterSeconds` devuelve `null` si la cabecera falta, está vacía o es inválida (antes `Number(null)` daba 0 y un 429 sin cabecera pausaba solo 1 s). Soporta segundos y fecha HTTP.
+- 429 sin `Retry-After`: espera conservadora de 90 s, o 1800 s con `QUOTA_EXCEEDED`. Con cabecera válida se respeta.
+- El cooldown compartido se actualiza con un script Lua atómico en Redis (`tornamesa:spotify:cooldown-v1`): conserva el plazo más tardío, nunca lo acorta, aunque lleguen 429 concurrentes. No se borra la clave.
+- El segundo intento tras un 401 vuelve a reservar presupuesto; si se deniega localmente devuelve un 429 de puerta (`X-Tornamesa-Gate: 1`) sin llamar a Spotify.
+- Motivos distinguidos en el resultado de `recordSpotify429`: `SPOTIFY_429`, `QUOTA_EXCEEDED`; las denegaciones locales siguen siendo `LOCAL_BUDGET` / `COOLDOWN`.
+- Log estructurado `[spotify]` por llamada: endpoint lógico (sin IDs ni query), fuente (`spotify`/`gate`), motivo, estado, Retry-After y duración. Sin tokens ni cuerpos. Si Redis falla se avisa con `console.warn` y se usa el cooldown de la instancia.
+- Pendiente para etapas siguientes: prioridades de reserva (alta/media/baja) y presupuesto subordinado atómico para artistas, caché/hit-miss en logs, resto del catálogo.
+
+Pruebas: `tests/spotifyQuotaHardening.test.mjs` (mocks, sin 429 reales). QA en Preview: abrir un artista y revisar en logs de Vercel líneas `[spotify]`; no forzar un 429.

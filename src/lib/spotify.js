@@ -1,4 +1,4 @@
-import { reserveSpotifyRequest, recordSpotify429 } from '@/lib/spotifyQuota';
+import { reserveSpotifyRequest, recordSpotify429, logicalSpotifyEndpoint, logSpotifyCall } from '@/lib/spotifyQuota';
 let cachedToken = null;
 let tokenExpiry = 0;
 let tokenPromise = null;
@@ -70,21 +70,28 @@ export function clearSpotifyToken() {
   tokenExpiry = 0;
 }
 
+function gateDenied(gate, endpoint) {
+  logSpotifyCall({ endpoint, source: 'gate', reason: gate.reason, status: 429, retryAfter: gate.retryAfter });
+  return new Response(JSON.stringify({
+    error: { status: 429, reason: gate.reason, message: 'Spotify temporarily unavailable' },
+  }), {
+    status: 429,
+    headers: { 'Content-Type': 'application/json', 'Retry-After': String(gate.retryAfter), 'X-Tornamesa-Gate': '1' },
+  });
+}
+
 /**
  * One outbound Spotify call per logical operation. Never automatically
  * retry a 429: the shared gate observes Retry-After / QUOTA_EXCEEDED.
+ * The single 401 token refresh is a second outbound call, so it reserves
+ * budget again instead of bypassing the gate.
  */
 export async function spotifyFetch(url, options = {}) {
+  const endpoint = logicalSpotifyEndpoint(url);
   const gate = await reserveSpotifyRequest();
-  if (!gate.allowed) {
-    return new Response(JSON.stringify({
-      error: { status: 429, reason: gate.reason, message: 'Spotify temporarily unavailable' },
-    }), {
-      status: 429,
-      headers: { 'Content-Type': 'application/json', 'Retry-After': String(gate.retryAfter), 'X-Tornamesa-Gate': '1' },
-    });
-  }
+  if (!gate.allowed) return gateDenied(gate, endpoint);
 
+  const started = Date.now();
   let token = await getSpotifyToken();
   const doFetch = (accessToken) =>
     fetch(url, {
@@ -96,12 +103,17 @@ export async function spotifyFetch(url, options = {}) {
   let response = await doFetch(token);
   if (response.status === 401) {
     clearSpotifyToken();
+    const retryGate = await reserveSpotifyRequest();
+    if (!retryGate.allowed) return gateDenied(retryGate, endpoint);
     token = await getSpotifyToken(true);
     response = await doFetch(token);
   }
 
   if (response.status === 429) {
-    await recordSpotify429(response);
+    const info = await recordSpotify429(response);
+    logSpotifyCall({ endpoint, source: 'spotify', reason: info.reason, status: 429, retryAfter: info.retryAfter, durationMs: Date.now() - started });
+  } else {
+    logSpotifyCall({ endpoint, source: 'spotify', status: response.status, durationMs: Date.now() - started });
   }
   return response;
 }
