@@ -20,9 +20,9 @@ export function parseArtistRequest(id, params) {
   const source = params.get('source') ?? 'spotify';
   const group = params.get('group');
   if (group !== null && !['album', 'single', 'all'].includes(group)) return null;
-  if (!ARTIST_ID.test(id || '') || !/^\d{1,3}$/.test(rawOffset) || !['spotify', 'local'].includes(source)) return null;
+  if (!ARTIST_ID.test(id || '') || !/^\d{1,3}$/.test(rawOffset) || !['spotify', 'local', 'profile'].includes(source)) return null;
   const offset = Number(rawOffset);
-  return offset <= MAX_OFFSET && offset % PAGE_SIZE === 0 ? { id, offset, source, ...(group === null ? {} : { group }) } : null;
+  return offset <= MAX_OFFSET && offset % PAGE_SIZE === 0 && (source !== 'profile' || offset === 0) ? { id, offset, source, ...(group === null ? {} : { group }) } : null;
 }
 
 export function safeImage(value) {
@@ -64,22 +64,24 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
   try {
     rows = await db.getLocalAlbums(id, group, offset, PAGE_SIZE + 1);
   } catch (error) {
-    // Includes the additive migration not being applied yet.
-    console.warn('artist local releases:', error?.code || 'failed');
+    // A transient read failure is not an empty or exhausted local catalog.
+    // Preserve compatibility only when the additive migration is missing.
+    if (!['42703', 'PGRST204'].includes(error?.code)) throw error;
+    console.warn('artist local metadata migration pending:', error.code);
   }
   const albums = rows.slice(0, PAGE_SIZE).map(albumDto);
   let remoteNextOffset = 0;
   let remoteCached = false;
   if (offset === 0 && remote.peek) {
-    const seen = new Set(albums.map(album => album.id));
+    const byId = new Map(albums.map(album => [album.id, album]));
     for (let page = 0; page < MAX_CACHED_PAGES && remoteNextOffset !== null; page++) {
       const cached = await remote.peek(releaseKey(group, market, id, remoteNextOffset));
       if (!Array.isArray(cached?.albums)) break;
       remoteCached = true;
       for (const album of cached.albums) {
-        if (seen.has(album.id)) continue;
-        seen.add(album.id);
-        albums.push(album);
+        const saved = byId.get(album.id);
+        if (saved) Object.assign(saved, { ...album, ...Object.fromEntries(Object.entries(saved).filter(([, value]) => value != null)) });
+        else { const copy = { ...album }; albums.push(copy); byId.set(album.id, copy); }
       }
       remoteNextOffset = cached.nextOffset ?? null;
     }
@@ -120,9 +122,9 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   if (!stored) return null;
   let artist = artistDto(stored);
   let metadataStale = !isArtistFresh(stored, now());
-  // The profile lookup (photo) is independent of where releases come from.
+  // Release requests never wait for the photo or use its Spotify budget.
   let profile = {};
-  if (offset === 0 && needsProfile(stored, now()) && group !== 'single') {
+  if (source === 'profile' && needsProfile(stored, now())) {
     let profileWait = 0;
     // v2: do not reuse a cached answer that had no photo.
     const fresh = await remote(`profile:v2:${id}`, async () => {
@@ -142,6 +144,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
       catch (error) { console.warn('artist metadata persistence:', error?.code || 'failed'); }
     } else profile = { profilePending: true, profileRetryAfter: profileWait || ARTIST_ATTEMPT_SECONDS };
   }
+  if (source === 'profile') return { artist, metadataStale, ...profile, source: 'profile' };
   if (source === 'local') {
     return { artist, metadataStale, ...profile, ...await loadLocalReleases({ db, remote }, { id, offset, group, market }) };
   }

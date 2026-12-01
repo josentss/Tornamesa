@@ -22,12 +22,15 @@ function remember(key, value) {
 }
 
 const sleep = (ms, signal) => new Promise(resolve => {
-  const timer = setTimeout(resolve, ms);
-  signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+  if (signal.aborted) { resolve(); return; }
+  const finish = () => { clearTimeout(timer); signal.removeEventListener('abort', finish); resolve(); };
+  const timer = setTimeout(finish, ms);
+  signal.addEventListener('abort', finish, { once: true });
 });
 
 async function fetchPage(id, offset, source, group, signal) {
   const request = new AbortController();
+  if (signal.aborted) request.abort();
   const cancel = () => request.abort();
   signal.addEventListener('abort', cancel);
   const timer = setTimeout(cancel, REQUEST_TIMEOUT_MS);
@@ -46,8 +49,8 @@ async function fetchPage(id, offset, source, group, signal) {
   }
 }
 
-// Loads a filter on its own: saved releases first, then Spotify, waiting out
-// short quota pauses. `stopped` is the only state that asks for a click.
+// Load local releases immediately, then discover a bounded amount of Spotify
+// data. The existing full-list Load more control resumes the saved cursors.
 export function useArtistSection(id, group, { enabled = true, mode = 'preview' } = {}) {
   const key = `${id}:${group}:${mode}`;
   const [saved] = useState(() => recall(key));
@@ -60,6 +63,14 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
   const artistRef = useRef(artist);
   const requestRef = useRef(null);
 
+  const keepArtist = useCallback(result => {
+    if (!result.artist) return;
+    const current = artistRef.current;
+    const next = !current || !result.metadataStale ? result.artist : current;
+    artistRef.current = { ...next, imageUrl: next.imageUrl || current?.imageUrl || null };
+    setArtist(artistRef.current);
+  }, []);
+
   const load = useCallback(async () => {
     if (requestRef.current) return;
     const controller = new AbortController();
@@ -71,16 +82,6 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     const pages = { local: 0, spotify: 0 };
     let waits = 0;
     let failures = 0;
-    let profile = null;
-
-    // A later answer may bring the photo; a stale one never removes it.
-    const keepArtist = result => {
-      const current = artistRef.current;
-      const next = !current || !result.metadataStale ? result.artist : current;
-      artistRef.current = { ...next, imageUrl: next.imageUrl || current?.imageUrl || null };
-      setArtist(artistRef.current);
-      profile = result.profilePending ? result.profileRetryAfter : result.metadataStale ? profile : null;
-    };
 
     try {
       let request = nextAutoRequest(shelfRef.current, mode, pages);
@@ -97,7 +98,6 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
             if (seconds === null) { setStopped(true); return; }
             await sleep(seconds * 1000, signal);
           } else {
-            waits = 0;
             pages[request.source]++;
           }
         } catch (err) {
@@ -109,21 +109,35 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
         }
         request = nextAutoRequest(shelfRef.current, mode, pages);
       }
-      // The photo lookup was postponed: ask again, at most twice.
-      for (let attempt = 0; group === 'album' && profile && !artistRef.current?.imageUrl && attempt < 2; attempt++) {
-        const seconds = waitSeconds(profile, 0);
-        if (seconds === null) break;
-        await sleep(seconds * 1000, signal);
-        if (signal.aborted) return;
-        try { keepArtist(await fetchPage(id, 0, 'local', group, signal)); } catch { break; }
-      }
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
         if (!signal.aborted) setBusy(false);
       }
     }
-  }, [id, group, mode]);
+  }, [id, group, mode, keepArtist]);
+
+  // A separate, abortable profile refresh cannot delay or erase the releases.
+  // Only the album section requests it; stale photos remain visible.
+  useEffect(() => {
+    if (!enabled || group !== 'album' || !shelf.loaded) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function refresh() {
+      for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+        try {
+          const result = await fetchPage(id, 0, 'profile', group, signal);
+          if (signal.aborted) return;
+          keepArtist(result);
+          const seconds = result.profilePending ? waitSeconds(result.profileRetryAfter, attempt) : null;
+          if (seconds === null || attempt === 1) return;
+          await sleep(seconds * 1000, signal);
+        } catch { return; }
+      }
+    }
+    refresh();
+    return () => controller.abort();
+  }, [enabled, group, id, shelf.loaded, keepArtist]);
 
   useEffect(() => {
     if (shelf.loaded && artist) remember(key, { shelf, artist });

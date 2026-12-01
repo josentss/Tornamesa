@@ -61,6 +61,8 @@ test('discography uses verified credited IDs, keeps distinct editions, and bound
 });
 test('first artist visit makes at most two remote calls; repeat uses shared cache and Supabase', async () => {
   const f=fixture();
+  const profile=await f.run(input(0,'profile'));
+  assert.equal(profile.metadataStale,false);
   const first=await f.run(input());
   assert.equal(first.source,'spotify'); assert.equal(first.metadataStale,false); assert.equal(first.nextOffset,10);
   assert.equal(f.calls.length,2); assert.match(f.calls[1],/include_groups=album,single&market=US&limit=10&offset=0/);
@@ -148,9 +150,11 @@ test('pending migration or local read failure still answers and allows an explic
     remote: async () => null, spotifyFetch: () => assert.fail('unexpected') }, input(0, 'local'));
   assert.deepEqual(result.albums, []); assert.equal(result.remoteNextOffset, 0);
 });
-test('only the stale profile is looked up on a local visit, never releases', async () => {
+test('local releases never fetch Spotify; the explicit profile request is cached', async () => {
   const f = fixture({ localRows: [saved(2)] });
   await f.run(input(0, 'local')); await f.run(input(0, 'local'));
+  assert.equal(f.calls.length, 0);
+  await f.run(input(0, 'profile')); await f.run(input(0, 'profile'));
   assert.equal(f.calls.length, 1); assert.doesNotMatch(f.calls[0], /albums/);
 });
 test('unverified releases are never offered as singles or EPs', async () => {
@@ -171,7 +175,7 @@ test('every consecutively cached remote page is merged for free and keeps the cu
 test('a postponed profile lookup is reported so the photo can be asked again', async () => {
   const redis = cache();
   const f = fixture({ redis, reserve: async () => ({ allowed: false, retryAfter: 7 }) });
-  const result = await f.run(input(0, 'local'));
+  const result = await f.run(input(0, 'profile'));
   assert.equal(result.profilePending, true); assert.equal(result.profileRetryAfter, 30); assert.equal(f.calls.length, 0);
 });
 test('a profile without photo is retried after a day and never erases a stored one', async () => {
@@ -179,10 +183,10 @@ test('a profile without photo is retried after a day and never erases a stored o
   const old = new Date(now - day).toISOString();
   const photo = 'https://i.scdn.co/image/old';
   const missing = fixture({ stored: { ...row, fetched_at: old }, fetcher: async () => response({ id: artistId, name: 'Artist', images: [{ url: 'https://i.scdn.co/image/new' }] }) });
-  assert.equal((await missing.run(input(0, 'local'))).artist.imageUrl, 'https://i.scdn.co/image/new');
+  assert.equal((await missing.run(input(0, 'profile'))).artist.imageUrl, 'https://i.scdn.co/image/new');
   const recent = fixture({ stored: { ...row, fetched_at: new Date(now - day + 1000).toISOString() } });
-  await recent.run(input(0, 'local')); assert.equal(recent.calls.length, 0);
+  await recent.run(input(0, 'profile')); assert.equal(recent.calls.length, 0);
   const kept = fixture({ stored: { ...row, image_url: photo, fetched_at: new Date(now - ARTIST_TTL_MS).toISOString() } });
-  assert.equal((await kept.run(input(0, 'local'))).artist.imageUrl, photo);
+  assert.equal((await kept.run(input(0, 'profile'))).artist.imageUrl, photo);
   assert.equal(kept.writes[0].image_url, photo);
 });
