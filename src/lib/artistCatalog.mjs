@@ -21,8 +21,8 @@ export function createArtistDb(supabase) {
         .select(`${BASE},album_type,total_tracks,release_date,${LINK}`)
         .eq('album_artists.artist_id', id);
       if (group === 'album') query = query.eq('album_type', 'album');
-      else if (group === 'single') query = query.eq('album_type', 'single').gte('total_tracks', 2);
-      else query = query.or('album_type.eq.album,and(album_type.eq.single,total_tracks.gte.2)');
+      else if (group === 'single') query = query.eq('album_type', 'single');
+      else query = query.in('album_type', ['album', 'single']);
       const { data, error } = await query
         .order('release_date', { ascending: false, nullsFirst: false })
         .order('spotify_id')
