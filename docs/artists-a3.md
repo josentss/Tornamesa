@@ -119,3 +119,18 @@ where aa.artist_id = '<artist spotify id>';
 ```
 
 QA: visit an artist with few saved albums (Radiohead) and confirm the row fills without clicking; reload and confirm no `source=spotify` request.
+
+## A3.5 — Five-release previews and full listing (30-11-2026)
+
+Owner decision, Apple Music pattern. Replaces the filter tabs, single scrolling row, arrows and Show more.
+
+- Artist page: Albums and Singles & EPs sections with five releases each (swipe on mobile). The title links to the full listing when there are more; the chevron appears on hover, and is always visible on touch screens.
+- `/artist/[id]/albums` and `/artist/[id]/singles`: grid of the filter. Up to five saved pages load at once, then Load more. No automatic Spotify pagination.
+- Singles load after albums, so an uncached visit costs one releases request per section.
+- A wait of 60 s or less is retried once without a countdown or notice; longer or repeated waits show a short note. Quotas are unchanged.
+- Remasters and reissues remain distinct editions.
+- No SQL, dependency or environment changes.
+
+QA: an artist with many albums (The Beatles) shows five per section; titles open the grid; Load more adds releases; back returns to the artist. An artist with five or fewer has no link.
+
+Loaded releases stay in the tab's memory for 5 minutes so that going back keeps the list and scroll position. Reloading the page clears it.

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseArtistRequest, normalizeArtistAlbums, loadArtistPage, createArtistRemote } from '../src/lib/artistPage.mjs';
-import { emptyShelf, mergeReleasePage, needsRemoteSync, nextReleaseRequest, renderWindow, releaseSubtitle } from '../src/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, needsRemoteSync, nextReleaseRequest, hasMoreReleases, retryPlan, releaseSubtitle, SECTIONS } from '../src/lib/artistDiscography.mjs';
 import { ambientColor, relativeLuminance } from '../src/lib/artistAmbient.mjs';
 import { collectAlbumMetadata, persistAlbumMetadata } from '../src/lib/albumMetadata.mjs';
 import { readFileSync } from 'node:fs';
@@ -128,11 +128,17 @@ test('unverified saved releases are replaced by verified ones; nulls never erase
   shelf = mergeReleasePage(shelf, spotifyResult(10, [release(2, null, { totalTracks: null })], null));
   assert.equal(shelf.albums[0].releaseDate, '2024'); assert.equal(shelf.albums[0].totalTracks, 8);
 });
-test('long catalogs render a bounded window of cards', () => {
-  assert.deepEqual(renderWindow(0, 50), { start: 0, end: 15 });
-  assert.deepEqual(renderWindow(30, 100), { start: 20, end: 45 });
-  assert.deepEqual(renderWindow(49, 50), { start: 39, end: 50 });
-  assert.deepEqual(renderWindow(0, 3), { start: 0, end: 3 });
+test('the title links to the full listing only when there are more than five or more to load', () => {
+  assert.equal(hasMoreReleases(5, null), false);
+  assert.equal(hasMoreReleases(6, null), true);
+  assert.equal(hasMoreReleases(2, { source: 'spotify', offset: 0 }), true);
+  assert.deepEqual(SECTIONS.map(x => [x.group, x.slug]), [['album', 'albums'], ['single', 'singles']]);
+});
+test('short waits are retried silently once; long or repeated ones are shown', () => {
+  assert.deepEqual(retryPlan(12, false), { kind: 'queue', seconds: 12 });
+  assert.equal(retryPlan(12, true).kind, 'block');
+  assert.equal(retryPlan(600, false).kind, 'block');
+  assert.deepEqual(retryPlan(null, false), { kind: 'queue', seconds: 30 });
 });
 test('ambient colour comes from the photo and always keeps white text readable', () => {
   for (const pixel of [[255, 255, 255, 255], [250, 220, 20, 255], [20, 200, 90, 255], [0, 0, 0, 255]]) {
@@ -157,22 +163,23 @@ test('release metadata is captured only from valid values; nulls are never writt
   assert.equal(writes.length, 1);
   await persistAlbumMetadata({}, items);
 });
-test('one row with arrows, swipe and two filters; no stacked grid or blurred artwork', () => {
+test('two five-release previews and a full grid; no countdown or blurred artwork', () => {
   const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
-  const ui = read('../src/components/artist/ArtistPageClient.jsx');
-  const row = read('../src/components/artist/ReleaseRow.jsx');
+  const page = read('../src/components/artist/ArtistPageClient.jsx');
+  const grid = read('../src/components/artist/ArtistReleasesClient.jsx');
+  const card = read('../src/components/artist/AlbumCard.jsx');
+  const hook = read('../src/components/artist/useArtistSection.js');
   const header = read('../src/components/artist/ArtistHeader.jsx');
-  assert.match(row, /overflow-x-auto/); assert.match(row, /snap-x snap-mandatory/); assert.match(row, /100%-5rem\)\/5/);
-  assert.doesNotMatch(row, /grid-cols|album\.spotifyUrl/);
-  assert.match(ui, /role="tablist"/); assert.match(ui, /useState\('album'\)/);
-  assert.match(ui, /useArtistSection\(id, 'single', singlesOpened\)/);
-  assert.doesNotMatch(ui, /setTimeout\(|Show less|spotify\.pocapay/);
-  assert.match(ui, /Data and images from Spotify/);
+  assert.match(page, /slice\(0, PREVIEW_SIZE\)/); assert.match(page, /md:grid-cols-5/); assert.match(page, /group-hover:!opacity-100/);
+  assert.doesNotMatch(page, /Show more|Load more/);
+  assert.match(grid, /lg:grid-cols-5/); assert.match(grid, /Load more/); assert.match(grid, /drainLocal: true/);
+  assert.doesNotMatch(page + grid, /Spotify is busy|in \$\{|spotify\.pocapay/);
+  assert.doesNotMatch(card, /album\.spotifyUrl/); assert.doesNotMatch(hook, /setInterval/);
+  assert.match(page, /SpotifyAttribution/); assert.match(grid, /SpotifyAttribution/);
   assert.match(header, /w-full h-full object-cover rounded-full/); assert.match(header, /href=\{artist\.spotifyUrl\}/);
   assert.doesNotMatch(header, /blur|url\(|filter:/);
   assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(2, '30 s'\)/);
 });
-
 test('a visit completes a partial local discography once, not when cached or full', () => {
   const one = localResult(0, [release(2, '2007')], null, { remoteCached: false });
   assert.equal(needsRemoteSync(one), true);
