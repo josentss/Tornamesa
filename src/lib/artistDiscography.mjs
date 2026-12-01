@@ -1,6 +1,12 @@
 // Shared pure presentation helpers for the artist discography. Each filter owns
 // its loaded releases and two independent cursors: Supabase and Spotify.
-export const RENDER_BUFFER = 10;
+export const PREVIEW_SIZE = 5;
+export const SECTIONS = [
+  { group: 'album', slug: 'albums', label: 'Albums' },
+  { group: 'single', slug: 'singles', label: 'Singles & EPs' },
+];
+// Longer waits are shown to the person instead of absorbed.
+export const SILENT_WAIT_SECONDS = 60;
 
 export const emptyShelf = () => ({ albums: [], unverified: [], localNext: null, remoteNext: 0, loaded: false });
 
@@ -47,10 +53,14 @@ export function needsRemoteSync(result) {
     result.nextOffset == null && result.albums.length < 10;
 }
 
-// Slots outside this window stay as empty placeholders of the same width.
-export function renderWindow(firstVisible, total, buffer = RENDER_BUFFER, visible = 5) {
-  const first = Math.max(0, Math.min(firstVisible, Math.max(0, total - 1)));
-  return { start: Math.max(0, first - buffer), end: Math.min(total, first + visible + buffer) };
+export function hasMoreReleases(count, next) {
+  return count > PREVIEW_SIZE || (next !== null && next !== undefined);
+}
+
+// One silent retry for a short wait; otherwise block until it has passed.
+export function retryPlan(retryAfter, isRetry) {
+  const seconds = Math.min(86400, Math.max(1, Math.ceil(Number(retryAfter) || 30)));
+  return { kind: !isRetry && seconds <= SILENT_WAIT_SECONDS ? 'queue' : 'block', seconds };
 }
 
 export function releaseSubtitle(album) {
