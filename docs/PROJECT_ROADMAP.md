@@ -1,6 +1,6 @@
 # Tornamesa — hoja de ruta viva
 
-**Actualizado:** 2026-11-30 (UTC) · **Estado del proyecto:** Fase artistas (A3, cierre en QA) · **Fuente de verdad de ejecución:** GitHub `main` + Supabase desplegado y verificado.
+**Actualizado:** 2026-12-01 (UTC) · **Estado del proyecto:** Fase artistas (A3, cierre en QA) · **Fuente de verdad de ejecución:** GitHub `main` + Supabase desplegado y verificado.
 
 Esta guía se mantiene en el repositorio, se revisa en **cada PR** y reemplaza las listas de tareas informales. Los PDF «Tornamesa: prompt de desarrollo» y «Tornamesa: guía de mejoras y nuevas funcionalidades» (15-11-2026) conservan el contexto histórico; cuando una decisión posterior y validada difiere de los PDF, se documenta aquí. El código y las migraciones realmente aplicadas prevalecen sobre suposiciones.
 
@@ -144,7 +144,7 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 |---|---|---|
 | A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | Hecho (PR #36); migración, permisos e indexación por búsqueda verificados por el propietario |
 | A2 | Indexación orgánica con respuestas Spotify ya solicitadas; sin backfill masivo ni peticiones adicionales | Hecho (PR #37); QA manual correcto y cobertura progresiva |
-| A3 | Página de artista y discografía paginada; secciones independientes, filas de cinco, caché y reintento según cuota | PR #38–#40 en main. A3.3 fusionado (PR #41), SQL aplicado. A3.4 fusionado (PR #42). A3.5 fusionado (PR #43). A3.6 fusionado (PR #44). A3.7 fusionado (PR #45). A3.8: caché agrupada y carga sin esperas bloqueantes; **Verificar** en Preview ([QA](artists-a3.md)) |
+| A3 | Página de artista y discografía paginada; secciones independientes, filas de cinco, caché y reintento según cuota | PR #38–#40 en main. A3.3 fusionado (PR #41), SQL aplicado. A3.4 fusionado (PR #42). A3.5 fusionado (PR #43). A3.6 fusionado (PR #44). A3.7 fusionado (PR #45). A3.8: caché agrupada y carga sin esperas bloqueantes; **Verificar** en Preview ([QA](artists-a3.md)). A3.9 (cierre robusto) en curso: etapa 1 cuota/429 lista para validar; siguientes: lectura local-first con cursores, clasificación, fotos y tracklists. A4 no iniciada |
 | A4 | Estadísticas públicas agregadas, privacidad, umbrales y cinco lanzamientos populares en Tornamesa | Pendiente; ranking real, sin popularidad inventada de Spotify |
 | A5 | Búsqueda local de artistas y fallback Spotify | Pendiente |
 | A6 | Fotos en Wrapped, sujeto a condiciones Spotify y QA | Pendiente |

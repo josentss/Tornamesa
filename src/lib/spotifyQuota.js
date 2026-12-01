@@ -24,13 +24,19 @@ function getRedis() {
   return redis;
 }
 
-export function retryAfterSeconds(value) {
-  const n = Number(value);
-  if (Number.isFinite(n) && n >= 0) return Math.ceil(n);
-  const date = Date.parse(String(value || ''));
-  return Number.isFinite(date)
-    ? Math.max(0, Math.ceil((date - Date.now()) / 1000))
-    : null;
+/**
+ * Parse a Retry-After header (delta-seconds or HTTP-date).
+ * Missing/blank/invalid values return null so callers apply their fallback
+ * (Number(null) === 0 must never shorten the pause).
+ */
+export function retryAfterSeconds(value, now = Date.now()) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  if (/^\d+(\.\d+)?$/.test(text)) return Math.ceil(Number(text));
+  if (!/[A-Za-z]/.test(text)) return null; // negative/garbled numbers are not dates
+  const date = Date.parse(text);
+  return Number.isFinite(date) ? Math.max(0, Math.ceil((date - now) / 1000)) : null;
 }
 
 export function isQuotaExceeded(body) {
@@ -61,16 +67,29 @@ export async function readSpotifyCooldown() {
   return 0;
 }
 
+// Atomic "extend, never shorten": keeps the later of the stored and new deadline.
+const EXTEND_COOLDOWN_LUA = `
+local cur = tonumber(redis.call('GET', KEYS[1]) or '0') or 0
+local want = tonumber(ARGV[1])
+local now = tonumber(ARGV[2])
+local target = want
+if cur > want then target = cur end
+local ttl = target - now
+if ttl < 1000 then ttl = 1000 end
+redis.call('SET', KEYS[1], tostring(target), 'PX', ttl)
+return target
+`;
+
 export async function holdSpotifyRequests(seconds) {
   const ttl = clamp(seconds);
-  const until = Date.now() + ttl * 1000;
+  const now = Date.now();
+  const until = now + ttl * 1000;
   instanceCooldownUntil = Math.max(instanceCooldownUntil, until);
   const client = getRedis();
   if (client) {
     try {
-      const existing = Number(await client.get(COOLDOWN_KEY)) || 0;
-      const target = Math.max(existing, until);
-      await client.set(COOLDOWN_KEY, target, { ex: Math.max(1, Math.ceil((target - Date.now()) / 1000)) });
+      const target = Number(await client.eval(EXTEND_COOLDOWN_LUA, [COOLDOWN_KEY], [String(until), String(now)]));
+      if (Number.isFinite(target)) instanceCooldownUntil = Math.max(instanceCooldownUntil, target);
     } catch (e) {
       console.warn('Spotify cooldown Redis write:', e.message);
     }
@@ -98,10 +117,43 @@ export async function reserveSpotifyRequest() {
 export async function recordSpotify429(response) {
   const body = await response.clone().json().catch(() => null);
   const quotaExceeded = isQuotaExceeded(body);
-  const retry = retryAfterSeconds(response.headers.get('Retry-After'));
+  const header = response.headers.get('Retry-After');
+  const retry = retryAfterSeconds(header);
   const seconds = clamp(retry ?? (quotaExceeded ? 1800 : 90));
   await holdSpotifyRequests(seconds);
-  return { quotaExceeded, retryAfter: seconds };
+  return {
+    quotaExceeded,
+    reason: quotaExceeded ? 'QUOTA_EXCEEDED' : 'SPOTIFY_429',
+    retryAfter: seconds,
+    retryAfterHeader: retry !== null,
+  };
+}
+
+/** Logical endpoint name without IDs, query strings or tokens. */
+export function logicalSpotifyEndpoint(url) {
+  try {
+    const path = new URL(String(url)).pathname.replace(/^\/v1\//, '');
+    return path
+      .split('/')
+      .map((part, i) => (i % 2 === 1 && /^[A-Za-z0-9]{10,}$/.test(part) ? ':id' : part))
+      .join('/') || 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** Structured, secret-free log line for outbound Spotify calls and denials. */
+export function logSpotifyCall(fields) {
+  try {
+    console.info('[spotify]', JSON.stringify({
+      endpoint: fields.endpoint,
+      source: fields.source,
+      reason: fields.reason ?? null,
+      status: fields.status ?? null,
+      retryAfter: fields.retryAfter ?? null,
+      durationMs: fields.durationMs ?? null,
+    }));
+  } catch { /* logging must never break a request */ }
 }
 
 /**
