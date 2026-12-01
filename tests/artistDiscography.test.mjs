@@ -163,7 +163,7 @@ test('saved releases first, then Spotify even when Supabase already has some', (
   assert.deepEqual(nextAutoRequest(shelf, 'preview'), { source: 'spotify', offset: 0 });
   assert.deepEqual(nextAutoRequest(shelf, 'all'), { source: 'local', offset: 10 });
 });
-test('the full listing loads to the end and then asks for nothing', () => {
+test('the full listing keeps the cursor and stops when the remote catalog ends', () => {
   let shelf = mergeReleasePage(emptyShelf(), localResult(0, albumsOf(1), null));
   shelf = mergeReleasePage(shelf, spotifyResult(0, albumsOf(10), 10));
   assert.deepEqual(nextAutoRequest(shelf, 'all'), { source: 'spotify', offset: 10 });
@@ -191,7 +191,7 @@ test('the title links only when the listing has more', () => {
 });
 test('short waits are absorbed a limited number of times', () => {
   assert.equal(waitSeconds(12, 0), 12); assert.equal(waitSeconds(null, 1), 30);
-  assert.equal(waitSeconds(600, 0), null); assert.equal(waitSeconds(12, 5), null);
+  assert.equal(waitSeconds(600, 0), null); assert.equal(waitSeconds(12, 2), null);
 });
 test('same-date releases keep one order whatever source arrives first', () => {
   const a = release(2, '2024', { title: 'B side' }), b = release(3, '2024', { title: 'A side' });

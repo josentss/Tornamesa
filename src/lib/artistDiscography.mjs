@@ -10,9 +10,9 @@ export const SECTIONS = [
 // Longer waits are shown to the person instead of absorbed.
 export const SILENT_WAIT_SECONDS = 60;
 // Bounds for one visit: no unlimited pagination or retry loops.
-export const MAX_SPOTIFY_PAGES = { preview: 3, all: 20 };
+export const MAX_SPOTIFY_PAGES = { preview: 2, all: 2 };
 export const MAX_LOCAL_PAGES = 20;
-export const MAX_WAITS = 5;
+export const MAX_WAITS = 2;
 
 export const emptyShelf = () => ({ albums: [], unverified: [], localNext: null, remoteNext: 0, loaded: false });
 
@@ -43,13 +43,13 @@ export function mergeReleasePage(shelf, result) {
   };
 }
 
-// What to load next on its own. Saved pages come first. The preview needs one
-// confirmed Spotify page (more only while it has under five releases); the full
-// listing continues to the end. `pages` counts requests made in this visit.
+// Saved pages come first. Each load cycle discovers at most two remote pages;
+// the existing Load more control resumes an incomplete full listing. Empty
+// filtered remote pages still advance the original Spotify cursor.
 export function nextAutoRequest(shelf, mode, pages = { local: 0, spotify: 0 }) {
   if (!shelf?.loaded) return { source: 'local', offset: 0 };
-  if (mode === 'all' && shelf.localNext != null && pages.local < MAX_LOCAL_PAGES) {
-    return { source: 'local', offset: shelf.localNext };
+  if (mode === 'all' && shelf.localNext != null) {
+    return pages.local < MAX_LOCAL_PAGES ? { source: 'local', offset: shelf.localNext } : null;
   }
   if (shelf.remoteNext == null || pages.spotify >= MAX_SPOTIFY_PAGES[mode]) return null;
   if (mode === 'preview' && shelf.remoteNext !== 0 && shelf.albums.length >= PREVIEW_SIZE) return null;
