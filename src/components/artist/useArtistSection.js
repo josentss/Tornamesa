@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyShelf, mergeReleasePage, nextAutoRequest, waitSeconds, foregroundRetryDelay, deferredRetryDelay } from '@/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, nextAutoRequest, waitSeconds, foregroundRetryDelay, autoResumeDelay, visitState, grantManualPages, MAX_ERROR_RESUMES } from '@/lib/artistDiscography.mjs';
 
 // Kept only in this tab's memory, so "back" returns to the same releases and
 // scroll position. Loading resumes from the saved cursors.
@@ -9,6 +9,7 @@ const MEMORY_MS = 5 * 60 * 1000;
 const MEMORY_ENTRIES = 20;
 const REQUEST_TIMEOUT_MS = 20000;
 const memory = new Map();
+const visits = new Map();
 
 function recall(key) {
   const entry = memory.get(key);
@@ -59,6 +60,7 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const shelfRef = useRef(shelf);
   const artistRef = useRef(artist);
   const requestRef = useRef(null);
@@ -82,17 +84,24 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     setBusy(true);
     setError(null);
     setStopped(false);
-    const pages = { local: 0, spotify: 0 };
+    setWaiting(false);
+    // The Spotify page allowance and the resume count belong to the visit.
+    const visit = visitState(visits, id);
+    const pages = { local: 0, spotify: visit.spotify };
     let waits = 0;
     let failures = 0;
-    const defer = retryAfter => {
-      const delay = deferredRetryDelay(retryAfter, allowDeferred !== false);
-      if (delay !== null) {
-        deferredRef.current = setTimeout(() => {
-          deferredRef.current = null;
-          loadCycle(false);
-        }, delay * 1000);
-      }
+    // A quota pause or a passing failure resumes by itself, a bounded number
+    // of times per visit. Only an exhausted allowance reaches the person.
+    const resume = (retryAfter, max) => {
+      const delay = autoResumeDelay(retryAfter, visit.resumes, max);
+      if (delay === null) return false;
+      visit.resumes++;
+      deferredRef.current = setTimeout(() => {
+        deferredRef.current = null;
+        loadCycle(false);
+      }, (delay + Math.random() * 2) * 1000);
+      setWaiting(true);
+      return true;
     };
 
     try {
@@ -108,21 +117,22 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
           if (result.limited) {
             const seconds = foregroundRetryDelay(result.retryAfter, waits++);
             if (seconds === null) {
-              setStopped(true);
-              defer(result.retryAfter);
+              if (!resume(result.retryAfter)) setStopped(true);
               return;
             }
             await sleep(seconds * 1000, signal);
           } else {
             pages[request.source]++;
+            if (request.source === 'spotify') visit.spotify = pages.spotify;
           }
         } catch (err) {
           if (signal.aborted) return;
           if (err.status === 400 || err.status === 404) { setError(err); return; }
           const seconds = err.status === 429 ? foregroundRetryDelay(err.retryAfter, waits++) : failures++ < 1 ? 1 : null;
           if (seconds === null) {
-            if (err.status === 429) defer(err.retryAfter);
-            setError(err); setStopped(true); return;
+            const resumed = err.status === 429 ? resume(err.retryAfter) : resume(5, MAX_ERROR_RESUMES);
+            if (!resumed) { setError(err); setStopped(true); }
+            return;
           }
           await sleep(seconds * 1000, signal);
         }
@@ -173,7 +183,10 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     };
   }, [enabled, load]);
 
-  return { shelf, artist, error, busy, stopped, retry: () => load(true) };
+  return { shelf, artist, error, busy, stopped, waiting, retry: () => {
+    grantManualPages(visitState(visits, id));
+    load(true);
+  } };
 }
 
 export function sectionAlbums(shelf) {

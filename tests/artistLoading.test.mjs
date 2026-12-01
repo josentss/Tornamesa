@@ -37,10 +37,12 @@ test('cached and stored releases merge by ID and fill gaps without losing local 
 test('transient local database failure never becomes an empty successful catalog', async () => {
   await assert.rejects(loadArtistPage({ db: { getArtist: async () => row, getLocalAlbums: async () => { throw Error('offline'); } }, remote: () => assert.fail('remote') }, input('local')), /offline/);
 });
-test('full listing exhausts local pages first and resumes remote pages in bounded cycles', () => {
+test('full listing exhausts local pages first and resumes remote pages within a bounded visit allowance', () => {
   assert.deepEqual(nextAutoRequest(shelf({ localNext: 10 }), 'all'), { source: 'local', offset: 10 });
   assert.equal(nextAutoRequest(shelf({ localNext: 200 }), 'all', { local: MAX_LOCAL_PAGES, spotify: 0 }), null);
-  assert.equal(MAX_SPOTIFY_PAGES.all, 2); assert.equal(nextAutoRequest(shelf({ remoteNext: 20 }), 'all', { local: 0, spotify: 2 }), null);
+  assert.equal(MAX_SPOTIFY_PAGES.all, 20); assert.equal(MAX_SPOTIFY_PAGES.preview, 2);
+  assert.equal(nextAutoRequest(shelf({ remoteNext: 20 }), 'all', { local: 0, spotify: 20 }), null);
+  assert.equal(nextAutoRequest(shelf({ remoteNext: 20 }), 'all', { local: 0, spotify: 2 })?.source, 'spotify');
   assert.deepEqual(nextAutoRequest(shelf({ remoteNext: 20 }), 'all'), { source: 'spotify', offset: 20 });
 });
 test('429 preserves results and cursor, empty filtered page advances and retry budget is bounded', () => {

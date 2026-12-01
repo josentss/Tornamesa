@@ -14,7 +14,7 @@ import { PREVIEW_SIZE, SECTIONS, hasMoreReleases } from '@/lib/artistDiscography
 
 // Five releases, with the title linking to the full listing when there are more.
 function ReleasePreview({ id, section, state }) {
-  const { shelf, busy, error, stopped, retry } = state;
+  const { shelf, busy, error, stopped, waiting, retry } = state;
   const { unverified, albums } = sectionAlbums(shelf);
   return (
     <section className="min-w-0" aria-label={section.label}>
@@ -44,7 +44,7 @@ function ReleasePreview({ id, section, state }) {
               <p className="mb-2">Releases didn't load.</p>
               <button type="button" onClick={retry} disabled={busy} className={`${secondaryAction} disabled:opacity-50`}>Try again</button>
             </>
-          ) : busy || !shelf.loaded ? 'Loading releases…'
+          ) : busy || waiting || !shelf.loaded ? 'Loading releases…'
             : shelf.remoteNext == null ? 'No releases found.' : 'Nothing to show here yet.'}
         </div>
       )}
