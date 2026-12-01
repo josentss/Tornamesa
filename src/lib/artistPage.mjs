@@ -232,7 +232,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
 // Release the lease after a *denied* reservation (no Spotify call was made),
 // so the next legitimate retry uses the actual shared limiter reset instead
 // of a second, unrelated fixed cooldown. Fail closed on Redis errors.
-export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
+export function createArtistRemote({ redis, reserve, ttl = 3600, pollMs = 400, pollTries = 0 }) {
   const cachePrefix = 'tornamesa:spotify:artist-page:v1:';
   const run = async (key, load, onWait = () => {}) => {
     if (!redis) { onWait(ARTIST_ATTEMPT_SECONDS); return null; }
@@ -256,6 +256,13 @@ export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
       const cached = await redis.get(prefix + ':data');
       if (cached && typeof cached === 'object') return cached;
       if (await redis.set(attemptKey, lease, { nx: true, ex: ARTIST_ATTEMPT_SECONDS }) !== 'OK') {
+        // An identical request is already in flight: share its result instead
+        // of reporting a pause. Short, bounded polling; no Spotify call here.
+        for (let attempt = 0; attempt < pollTries; attempt++) {
+          await new Promise(resolve => setTimeout(resolve, pollMs));
+          const shared = await redis.get(prefix + ':data');
+          if (shared && typeof shared === 'object') return shared;
+        }
         await leaseWait();
         return null;
       }

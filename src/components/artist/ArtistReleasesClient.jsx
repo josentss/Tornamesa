@@ -14,9 +14,9 @@ import { SECTIONS } from '@/lib/artistDiscography.mjs';
 export default function ArtistReleasesClient({ id, group }) {
   const { user } = useAuth();
   const { label } = SECTIONS.find(section => section.group === group);
-  const { shelf, artist, error, busy, stopped, retry } = useArtistSection(id, group, { mode: 'all' });
+  const { shelf, artist, error, busy, stopped, waiting, retry } = useArtistSection(id, group, { mode: 'all' });
   // Only an interrupted or unusually long catalog leaves something to ask for.
-  const incomplete = shelf.loaded && !busy && (shelf.remoteNext != null || shelf.localNext != null);
+  const incomplete = shelf.loaded && !busy && !waiting && (shelf.remoteNext != null || shelf.localNext != null);
   const { unverified, albums } = sectionAlbums(shelf);
   const notFound = error?.status === 404 || error?.status === 400;
 
@@ -43,10 +43,10 @@ export default function ArtistReleasesClient({ id, group }) {
             </div>
           ) : (
             <p className="mt-6 text-sm text-stone-400" role="status">
-              {busy || !shelf.loaded ? 'Loading releases…' : incomplete ? "Releases didn't load." : 'No releases found.'}
+              {busy || waiting || !shelf.loaded ? 'Loading releases…' : incomplete ? (stopped || error ? "Releases didn't load." : 'More releases are available.') : 'No releases found.'}
             </p>
           )}
-          {busy && albums.length > 0 && <p role="status" className="mt-8 text-center text-xs text-stone-400">Loading more releases…</p>}
+          {(busy || waiting) && albums.length > 0 && <p role="status" className="mt-8 text-center text-xs text-stone-400">Loading more releases…</p>}
           {incomplete && (
             <div className="mt-8 flex flex-col items-center gap-2">
               {(stopped || error) && albums.length > 0 && <p role="status" className="text-xs text-stone-400">Some releases didn't load.</p>}

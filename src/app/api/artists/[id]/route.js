@@ -30,7 +30,7 @@ export async function GET(request, { params }) {
     const supabase = createSupabaseServer();
     const db = createArtistDb(supabase);
     const client = getRedis();
-    const remote = createArtistRemote({ redis: client, ttl: RELEASE_CACHE_SECONDS, reserve: async () => {
+    const remote = createArtistRemote({ redis: client, ttl: RELEASE_CACHE_SECONDS, pollMs: 400, pollTries: 8, reserve: async () => {
       // The new feature has its own SMALL shared allowance in addition to
       // spotifyFetch's existing app-wide gate and Retry-After cooldown.
       if (!client) return { allowed: false, retryAfter: 30 };

@@ -10,7 +10,14 @@ export const SECTIONS = [
 // Longer waits are shown to the person instead of absorbed.
 export const SILENT_WAIT_SECONDS = 60;
 // Bounds for one visit: no unlimited pagination or retry loops.
-export const MAX_SPOTIFY_PAGES = { preview: 2, all: 2 };
+// The count is shared by every section of one artist during a visit (see
+// visitState), so preview and full listing never double the allowance.
+export const MAX_SPOTIFY_PAGES = { preview: 2, all: 20 };
+export const MAX_AUTO_RESUMES = 6;
+export const MAX_ERROR_RESUMES = 2;
+export const MAX_RESUME_SECONDS = 120;
+export const VISIT_MS = 10 * 60 * 1000;
+export const MANUAL_EXTRA_PAGES = 10;
 export const MAX_LOCAL_PAGES = 20;
 export const MAX_WAITS = 2;
 
@@ -82,6 +89,31 @@ export function deferredRetryDelay(retryAfter, allowed) {
   const seconds = Number(retryAfter);
   return allowed && Number.isFinite(seconds) && seconds > 0 && seconds <= 30
     ? Math.ceil(seconds) : null;
+}
+
+// A quota pause is not an error: resume by itself when the announced wait is
+// over (never sooner than 2 s or later than 2 min), a bounded number of times.
+export function autoResumeDelay(retryAfter, resumes, max = MAX_AUTO_RESUMES) {
+  if (resumes >= max) return null;
+  const seconds = Math.ceil(Number(retryAfter));
+  return Math.min(MAX_RESUME_SECONDS, Math.max(2, Number.isFinite(seconds) && seconds > 0 ? seconds : 15));
+}
+
+// Per-artist allowance for one visit, shared by preview and full listing.
+export function visitState(visits, id, now = Date.now()) {
+  let entry = visits.get(id);
+  if (!entry || now - entry.at > VISIT_MS) {
+    entry = { spotify: 0, resumes: 0, at: now };
+    if (visits.size >= 50) visits.delete(visits.keys().next().value);
+  }
+  visits.set(id, entry);
+  return entry;
+}
+
+// "Load more" is the person's own request: it grants a few more pages.
+export function grantManualPages(entry) {
+  entry.spotify = Math.max(0, entry.spotify - MANUAL_EXTRA_PAGES);
+  entry.resumes = 0;
 }
 
 export function releaseSubtitle(album) {

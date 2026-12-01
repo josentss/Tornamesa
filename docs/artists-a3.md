@@ -193,3 +193,17 @@ Sin cambios de UI, límites, dependencias ni variables. Pruebas: `tests/artistCo
 Limitaciones conocidas (siguientes etapas): paginación local por offset (no cursor por clave) y tope de 990 sin marcador de "truncado"; copy de "Some releases didn't load"; prioridades de reserva; fotos y tracklists.
 
 QA: abrir `/artist/<id>/singles` de un artista largo (Björk); recargar tras unos minutos y comprobar que reanuda más atrás sin repetir páginas; reabrir un artista completo y ver en logs `[spotify]` que no hay llamadas a `artists/:id/albums`.
+
+## A3.9 · Etapa 3 — Carga silenciosa (base PR #48)
+
+Problema (caso Drake): una pausa normal de cuota terminaba en "Some releases didn't load / Try again", aunque bastaba esperar. Peticiones idénticas simultáneas (vista previa + listado, remontajes) se comunicaban como pausa.
+
+- Una pausa de cuota o un fallo pasajero **ya no es un error**: la página reanuda sola a la hora anunciada por el servidor (mínimo 2 s, máximo 2 min, con pequeño jitter), hasta 6 veces por visita (2 para fallos no relacionados con cuota). Mientras tanto se conservan los resultados y se muestra el estado existente "Loading more releases…".
+- Solo al agotar esas reanudaciones aparece "Try again". Cuando el presupuesto automático se acaba pero queda catálogo, aparece "Load more", que concede 10 páginas más.
+- Presupuesto de Spotify **por artista y por visita** (10 min), compartido entre vista previa y listado completo: previa 2 páginas; listado completo hasta 20 en total. El ritmo lo sigue marcando el servidor (artistas 3/30 s dentro del límite global), así que búsqueda y tracklists conservan capacidad. Las páginas en caché y la cobertura de la etapa 2 no vuelven a pedirse.
+- Servidor: si ya hay una petición idéntica en curso, espera hasta ~3 s el resultado compartido en Redis en lugar de devolver una pausa. Sin llamadas extra a Spotify.
+- Sin cambios de diseño, SQL, dependencias, variables ni límites.
+
+Pendiente (siguientes etapas): prioridades de reserva (alta/media/baja), fotos faltantes, tracklists, paginación local por cursor.
+
+QA: abrir `/artist/<id>/singles` de un artista con muchos singles (Drake, Björk) sin caché: la lista crece sola sin botón; el spinner no espera una pausa larga. Comprobar en logs `[spotify]` que no hay ráfagas por encima de 3 llamadas/30 s de artistas.
