@@ -74,8 +74,12 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
   let remoteCached = false;
   if (offset === 0 && remote.peek) {
     const byId = new Map(albums.map(album => [album.id, album]));
+    // One Redis round trip for a bounded chain, rather than up to 20
+    // serial reads. Only contiguous cached pages can advance the cursor.
+    const keys = Array.from({ length: MAX_CACHED_PAGES }, (_, page) => releaseKey(group, market, id, page * PAGE_SIZE));
+    const cachedPages = remote.peekMany ? await remote.peekMany(keys) : null;
     for (let page = 0; page < MAX_CACHED_PAGES && remoteNextOffset !== null; page++) {
-      const cached = await remote.peek(releaseKey(group, market, id, remoteNextOffset));
+      const cached = cachedPages ? cachedPages[page] : await remote.peek(releaseKey(group, market, id, remoteNextOffset));
       if (!Array.isArray(cached?.albums)) break;
       remoteCached = true;
       for (const album of cached.albums) {
@@ -83,7 +87,10 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
         if (saved) Object.assign(saved, { ...album, ...Object.fromEntries(Object.entries(saved).filter(([, value]) => value != null)) });
         else { const copy = { ...album }; albums.push(copy); byId.set(album.id, copy); }
       }
-      remoteNextOffset = cached.nextOffset ?? null;
+      const next = cached.nextOffset;
+      if (next === null) { remoteNextOffset = null; break; }
+      if (next !== remoteNextOffset + PAGE_SIZE || next > MAX_OFFSET) break;
+      remoteNextOffset = next;
     }
   }
   albums.sort(byNewest);
@@ -250,6 +257,13 @@ export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
   run.peek = async key => {
     if (!redis) return null;
     try { return await redis.get(cachePrefix + key + ':data') || null; } catch { return null; }
+  };
+  run.peekMany = async keys => {
+    if (!redis || typeof redis.mget !== 'function') return null;
+    try {
+      const values = await redis.mget(...keys.map(key => cachePrefix + key + ':data'));
+      return Array.isArray(values) && values.length === keys.length ? values : [];
+    } catch { return []; }
   };
   return run;
 }
