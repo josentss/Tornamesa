@@ -8,6 +8,14 @@ export const ARTIST_ATTEMPT_SECONDS = 30;
 export const ARTIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const RELEASE_CACHE_SECONDS = 24 * 60 * 60;
 const MAX_CACHED_PAGES = 20;
+// Verified remote coverage per artist/group/market: the first provider offset
+// not yet confirmed as read AND saved. COVERAGE_COMPLETE means Spotify
+// confirmed the end. Partial progress outlives the 24 h page cache.
+export const COVERAGE_COMPLETE = 1_000_000;
+const COVERAGE_PARTIAL_SECONDS = 30 * 24 * 60 * 60;
+const COVERAGE_COMPLETE_SECONDS = 7 * 24 * 60 * 60;
+const coverageKey = (group, market, id) => `tornamesa:spotify:artist-coverage:v1:${group}:${market}:${id}`;
+const validOffset = value => Number.isInteger(value) && value >= 0 && value <= MAX_OFFSET && value % PAGE_SIZE === 0;
 // A cold artist needs three calls: profile, albums and singles.
 export const ARTIST_CALLS_PER_30S = 3;
 export const SPOTIFY_TIMEOUT_MS = 8000;
@@ -78,6 +86,9 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
     // serial reads. Only contiguous cached pages can advance the cursor.
     const keys = Array.from({ length: MAX_CACHED_PAGES }, (_, page) => releaseKey(group, market, id, page * PAGE_SIZE));
     const cachedPages = remote.peekMany ? await remote.peekMany(keys) : null;
+    // Only pages cached as saved (persisted === true) may seed shared coverage.
+    let verified = 0;
+    let verifying = true;
     for (let page = 0; page < MAX_CACHED_PAGES && remoteNextOffset !== null; page++) {
       const cached = cachedPages ? cachedPages[page] : await remote.peek(releaseKey(group, market, id, remoteNextOffset));
       if (!Array.isArray(cached?.albums)) break;
@@ -88,9 +99,19 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
         else { const copy = { ...album }; albums.push(copy); byId.set(album.id, copy); }
       }
       const next = cached.nextOffset;
+      if (verifying && cached.persisted === true && (next === null || validOffset(next))) verified = next === null ? COVERAGE_COMPLETE : next;
+      else verifying = false;
       if (next === null) { remoteNextOffset = null; break; }
       if (next !== remoteNextOffset + PAGE_SIZE || next > MAX_OFFSET) break;
       remoteNextOffset = next;
+    }
+    if (remote.readCoverage) {
+      const covered = await remote.readCoverage(group, market, id);
+      if (covered !== null && covered >= COVERAGE_COMPLETE) remoteNextOffset = null;
+      else if (remoteNextOffset !== null && validOffset(covered) && covered > remoteNextOffset) remoteNextOffset = covered;
+      if (verified > 0 && (covered === null || verified > covered)) {
+        await remote.advanceCoverage?.(group, market, id, 0, verified >= COVERAGE_COMPLETE ? null : verified);
+      }
     }
   }
   albums.sort(byNewest);
@@ -178,11 +199,21 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
     const result = normalizeArtistAlbums(await res.json(), offset, id, group);
     if (!result) return null;
     // Reuse this already-requested page for A2. Never fetch album details here.
+    // `persisted` gates coverage: a page that was read but not saved must be
+    // discoverable again, never counted as covered.
+    let persisted = true;
     if (result.rawAlbums.length) {
-      try { await persistAlbums(result.albums, result.rawAlbums); } catch (error) { console.warn('artist album persistence:', error?.code || 'failed'); }
+      try {
+        const saved = await persistAlbums(result.albums, result.rawAlbums);
+        persisted = !(saved?.failed > 0 || saved?.metadataFailed);
+      } catch (error) { persisted = false; console.warn('artist album persistence:', error?.code || 'failed'); }
     }
-    return { albums: result.albums, nextOffset: result.nextOffset };
+    return { albums: result.albums, nextOffset: result.nextOffset, persisted };
   }, onWait);
+  // nextOffset null at the safety cap is not a confirmed end of the catalog.
+  if (page?.persisted === true && remote.advanceCoverage && (page.nextOffset !== null || offset < MAX_OFFSET)) {
+    await remote.advanceCoverage(group, market, id, offset, page.nextOffset);
+  }
   if (page && Array.isArray(page.albums)) return { artist, metadataStale, ...profile, albums: page.albums,
     source: 'spotify', market, group, offset, nextOffset: page.nextOffset, limited: false };
   // A failed request never advances the remote cursor. Saved releases without a
@@ -257,6 +288,35 @@ export function createArtistRemote({ redis, reserve, ttl = 3600 }) {
   run.peek = async key => {
     if (!redis) return null;
     try { return await redis.get(cachePrefix + key + ':data') || null; } catch { return null; }
+  };
+  // Forward-only compare-and-set: advances only when this page starts at or
+  // before the verified frontier, so stale or out-of-order requests are ignored.
+  const COVERAGE_LUA = `
+local cur = tonumber(redis.call('GET', KEYS[1]) or '0') or 0
+local from = tonumber(ARGV[1])
+local to = tonumber(ARGV[2])
+if from <= cur and to > cur then
+  redis.call('SET', KEYS[1], tostring(to), 'EX', tonumber(ARGV[3]))
+  return to
+end
+return cur`;
+  run.readCoverage = async (group, market, id) => {
+    if (!redis) return null;
+    try {
+      const raw = await redis.get(coverageKey(group, market, id));
+      if (raw === null || raw === undefined) return null;
+      const value = Number(raw);
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    } catch { return null; }
+  };
+  run.advanceCoverage = async (group, market, id, from, to) => {
+    if (!redis || typeof redis.eval !== 'function' || !validOffset(from) || !(to === null || validOffset(to))) return false;
+    const target = to === null ? COVERAGE_COMPLETE : to;
+    try {
+      await redis.eval(COVERAGE_LUA, [coverageKey(group, market, id)],
+        [String(from), String(target), String(to === null ? COVERAGE_COMPLETE_SECONDS : COVERAGE_PARTIAL_SECONDS)]);
+      return true;
+    } catch (error) { console.warn('artist coverage write:', error?.message); return false; }
   };
   run.peekMany = async keys => {
     if (!redis || typeof redis.mget !== 'function') return null;

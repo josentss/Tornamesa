@@ -23,6 +23,7 @@ export function collectAlbumMetadata(rawAlbums, now = Date.now()) {
   return [...result.values()];
 }
 
+// Returns false when any write failed, so callers never treat unsaved data as covered.
 // Optional catalog enrichment: a failure (including the migration not being
 // applied yet) must never break search, listens, lists or import.
 export async function persistAlbumMetadata(supabase, rawAlbums) {
@@ -38,8 +39,12 @@ export async function persistAlbumMetadata(supabase, rawAlbums) {
     }
   };
   // Probe with one row so a missing column costs one failed write, not ten.
-  if (!albums.length || !(await update(albums[0]))) return;
+  if (!albums.length) return true;
+  if (!(await update(albums[0]))) return false;
+  let ok = true;
   for (let start = 1; start < albums.length; start += 10) {
-    await Promise.all(albums.slice(start, start + 10).map(update));
+    const results = await Promise.all(albums.slice(start, start + 10).map(update));
+    if (results.includes(false)) ok = false;
   }
+  return ok;
 }

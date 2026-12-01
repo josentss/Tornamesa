@@ -145,7 +145,7 @@ export async function upsertAlbumsMapped(mappedAlbums, rawAlbums = []) {
     ignoreDuplicates: true,
   });
   if (error) throw error;
-  await persistArtistCredits(supabase, rawAlbums);
+  return await persistArtistCredits(supabase, rawAlbums);
 }
 
 export async function upsertAlbumMapped(mapped) {
