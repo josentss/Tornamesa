@@ -7,7 +7,7 @@ import { foregroundRetryDelay, deferredRetryDelay, emptyShelf, mergeReleasePage,
 const id = n => String(n).padStart(22, '0');
 const artistId = id(1);
 const album = n => ({ id: id(n), title: `Release ${n}`, albumType: 'album', releaseDate: '2020' });
-const key = offset => `tornamesa:spotify:artist-page:v1:releases:v2:album:US:${artistId}:${offset}:data`;
+const key = offset => `tornamesa:spotify:artist-page:v1:releases:v3:album:US:${artistId}:${offset}:data`;
 const input = { id: artistId, offset: 0, group: 'album', source: 'local' };
 const db = { getArtist: async () => ({ spotify_id: artistId, name: 'Artist', fetched_at: null }), getLocalAlbums: async () => [] };
 function fixture(values, error = false) {

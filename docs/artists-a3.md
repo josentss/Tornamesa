@@ -207,3 +207,13 @@ Problema (caso Drake): una pausa normal de cuota terminaba en "Some releases did
 Pendiente (siguientes etapas): prioridades de reserva (alta/media/baja), fotos faltantes, tracklists, paginación local por cursor.
 
 QA: abrir `/artist/<id>/singles` de un artista con muchos singles (Drake, Björk) sin caché: la lista crece sola sin botón; el spinner no espera una pausa larga. Comprobar en logs `[spotify]` que no hay ráfagas por encima de 3 llamadas/30 s de artistas.
+
+## A3.9 · Etapa 3b — Singles de una pista y presupuesto por sección (base PR #49)
+
+- **Singles de una pista.** "Singles & EPs" y la vista "All" ya no descartan `total_tracks = 1`. Motivo: un lanzamiento largo de una sola pista (p. ej. *Flood* de Boris, ~1 h) es un lanzamiento real y la respuesta de Spotify para el listado de un artista no incluye duración, así que no se puede distinguir sin una consulta de detalle por disco (descartada por cuota). Una heurística por duración no es viable sin esas consultas. Las compilaciones siguen fuera.
+- **Coste en Spotify.** Las páginas leídas son las mismas: el filtro se aplicaba después de pedirlas, así que no sube el número de llamadas. Sube el número de tarjetas y de filas guardadas (los singles de una pista ahora también se persisten con sus créditos).
+- **Claves nuevas.** `releases:v3` (páginas en caché) y `artist-coverage:v2` (cobertura): las anteriores excluían los singles de una pista y habrían dejado esos lanzamientos como "ya cubiertos". Efecto único: cada artista vuelve a recorrer sus páginas una vez, sujeto al mismo presupuesto y ritmo; la caché y la cobertura antiguas caducan solas.
+- **Consulta local.** `single` = `album_type = single`; `all` = `album` o `single`, sin filtro por número de pistas. Los registros históricos no se borran ni se reclasifican.
+- **Presupuesto por visita (corrección de la etapa 3).** La vista previa tiene un tope de 2 páginas **por sección**; el listado completo, 20 por artista. Antes el contador era compartido y Albums podía agotar las páginas de la vista previa de Singles. Las reanudaciones automáticas también cuentan por sección.
+
+QA: Boris → *Flood* aparece en Singles & EPs tras recorrer sus páginas; Drake y Björk muestran ahora también sus singles de una pista (listas más largas); en un artista nuevo, la vista previa de Singles se llena sin abrir el listado completo.

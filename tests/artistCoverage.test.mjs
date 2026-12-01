@@ -22,7 +22,7 @@ function fakeRedis() {
       return cur;
     } };
 }
-const covKey = (g = 'single') => `tornamesa:spotify:artist-coverage:v1:${g}:US:${artistId}`;
+const covKey = (g = 'single') => `tornamesa:spotify:artist-coverage:v2:${g}:US:${artistId}`;
 const rawSingle = (n, date) => ({ id: id(n), name: `S${n}`, album_type: 'single', total_tracks: 3, release_date: date,
   artists: [{ id: artistId, name: 'A' }], images: [] });
 const db = (rows = []) => ({ getArtist: async () => ({ spotify_id: artistId, name: 'A', fetched_at: new Date().toISOString(), image_url: null }),

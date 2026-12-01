@@ -48,7 +48,7 @@ test('full listing exhausts local pages first and resumes remote pages within a 
 test('429 preserves results and cursor, empty filtered page advances and retry budget is bounded', () => {
   const a = mergeReleasePage(shelf(), remotePage(0, [{ id: id(2) }], 10));
   assert.deepEqual(mergeReleasePage(a, remotePage(10, [], 10, true)), a);
-  const page = normalizeArtistAlbums({ items: [{ ...remoteAlbum(3), album_type: 'single', total_tracks: 1 }], next: 'next' }, 10, artistId, 'single');
+  const page = normalizeArtistAlbums({ items: [{ ...remoteAlbum(3), album_type: 'compilation', total_tracks: 12 }], next: 'next' }, 10, artistId, 'single');
   assert.deepEqual(page.albums, []); assert.equal(page.nextOffset, 20);
   assert.equal(mergeReleasePage(a, remotePage(10, page.albums, page.nextOffset)).remoteNext, 20);
   assert.equal(waitSeconds(30, 2), null); assert.equal(ARTIST_CALLS_PER_30S, 3);

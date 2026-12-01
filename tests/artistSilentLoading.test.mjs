@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { autoResumeDelay, visitState, grantManualPages, MAX_AUTO_RESUMES, MAX_ERROR_RESUMES, MAX_RESUME_SECONDS, VISIT_MS } from '../src/lib/artistDiscography.mjs';
+import { autoResumeDelay, visitState, grantManualPages, pagesUsed, recordSpotifyPage, MAX_AUTO_RESUMES, MAX_ERROR_RESUMES, MAX_RESUME_SECONDS, VISIT_MS } from '../src/lib/artistDiscography.mjs';
 import { createArtistRemote } from '../src/lib/artistPage.mjs';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -16,15 +16,21 @@ test('a quota pause resumes by itself: bounded delay, bounded count', () => {
   assert.equal(autoResumeDelay(5, MAX_ERROR_RESUMES, MAX_ERROR_RESUMES), null);
 });
 
-test('visit allowance is shared per artist, expires, and manual Load more grants a few pages', () => {
+test('visit allowance: previews are capped per section, the full listing per artist; Load more grants pages', () => {
   const visits = new Map();
   const a = visitState(visits, 'x', 1000);
-  a.spotify = 12; a.resumes = 3;
+  for (let i = 0; i < 2; i++) recordSpotifyPage(a, 'album');
+  // Albums used its two preview pages; Singles' preview still has its own.
+  assert.equal(pagesUsed(a, 'preview', 'album'), 2);
+  assert.equal(pagesUsed(a, 'preview', 'single'), 0);
+  assert.equal(pagesUsed(a, 'all', 'single'), 2);               // full listing counts the whole artist
   assert.equal(visitState(visits, 'x', 2000), a);               // same visit, same counters
   assert.equal(visitState(visits, 'y', 2000).spotify, 0);        // other artist is independent
-  grantManualPages(a);
-  assert.deepEqual([a.spotify, a.resumes], [2, 0]);
-  grantManualPages(a);
+  for (let i = 0; i < 12; i++) recordSpotifyPage(a, 'single');
+  a.resumes.single = 3; a.resumes.album = 4;
+  grantManualPages(a, 'single');
+  assert.deepEqual([a.spotify, a.groups.single, a.resumes.single, a.resumes.album], [4, 0, 0, 4]);
+  grantManualPages(a, 'single'); grantManualPages(a, 'single');
   assert.equal(a.spotify, 0);                                    // never negative
   const fresh = visitState(visits, 'x', 1000 + VISIT_MS + 1);
   assert.notEqual(fresh, a);
@@ -54,7 +60,7 @@ test('a request that finds an identical one in flight reuses its result without 
   const redis = { get: async k => store.get(k) ?? null, set: async (k, v, o = {}) => (o.nx && store.has(k) ? null : (store.set(k, v), 'OK')), ttl: async () => 20 };
   let reserved = 0;
   const remote = createArtistRemote({ redis, reserve: async () => { reserved++; return { allowed: true }; }, pollMs: 5, pollTries: 6 });
-  const key = 'releases:v2:single:US:x:0';
+  const key = 'releases:v3:single:US:x:0';
   store.set('tornamesa:spotify:artist-page:v1:' + key + ':attempt', 'other-lease');
   setTimeout(() => store.set('tornamesa:spotify:artist-page:v1:' + key + ':data', { albums: [{ id: 'a' }], nextOffset: null }), 12);
   const waits = [];

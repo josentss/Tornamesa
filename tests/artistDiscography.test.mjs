@@ -20,13 +20,14 @@ test('filter albums and multitrack singles independently; keep metadata and real
   assert.equal(albums.albums[0].totalTracks,8);
   assert.equal(albums.albums[0].releaseDate,'2025');
   const singles = normalizeArtistAlbums({items},0,artistId,'single');
-  assert.deepEqual(singles.albums.map(x=>x.id),[id(7),id(4)]);
-  assert.deepEqual(singles.rawAlbums.map(x=>x.id).sort(),[id(4),id(7)]);
+  // Single-track singles are kept (e.g. one-hour Flood); compilations are not singles.
+  assert.deepEqual(singles.albums.map(x=>x.id),[id(7),id(3),id(4),id(5)]);
+  assert.deepEqual(singles.rawAlbums.map(x=>x.id).sort(),[id(3),id(4),id(5),id(7)]);
   assert.equal(releaseSubtitle(singles.albums[0]),'2026 · Single / EP · 2 tracks');
   assert.equal(releaseSubtitle({}), '');
 });
 test('empty filtered page retains the remote cursor; no hidden requests to fill the page', () => {
-  const result = normalizeArtistAlbums({items:[items[1]],next:'https://example.invalid'},10,artistId,'single');
+  const result = normalizeArtistAlbums({items:[items[6]],next:'https://example.invalid'},10,artistId,'single');
   assert.deepEqual(result.albums,[]); assert.equal(result.nextOffset,20); assert.deepEqual(result.rawAlbums,[]);
 });
 test('validates group and preserves existing API compatibility', () => {
@@ -42,7 +43,7 @@ test('groups use separate shared caches, no extra album detail lookups', async (
   const run=group=>loadArtistPage({db,remote,spotifyFetch:async url=>{urls.push(url);return {ok:true,json:async()=>({items,next:null})};},persistAlbums:async(...args)=>writes.push(args)}, {id:artistId,offset:0,source:'spotify',group});
   const a=await run('album'); await run('album'); const b=await run('single'); await run('single');
   assert.equal(urls.length,2); assert.match(urls[0],/include_groups=album&/); assert.match(urls[1],/include_groups=single&/);
-  assert.notEqual(keys[0],keys[2]); assert.equal(writes.length,2); assert.equal(a.albums.length,2); assert.equal(b.albums.length,2);
+  assert.notEqual(keys[0],keys[2]); assert.equal(writes.length,2); assert.equal(a.albums.length,2); assert.equal(b.albums.length,4);
 });
 test('quota after first page does not substitute local data; later explicit retry succeeds', async () => {
   const now=Date.now(); let clock=now, calls=0, localReads=0, allow=false;

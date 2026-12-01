@@ -8,13 +8,14 @@ export const ARTIST_ATTEMPT_SECONDS = 30;
 export const ARTIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const RELEASE_CACHE_SECONDS = 24 * 60 * 60;
 const MAX_CACHED_PAGES = 20;
+// v2 keys: earlier coverage and cached pages excluded single-track singles.
 // Verified remote coverage per artist/group/market: the first provider offset
 // not yet confirmed as read AND saved. COVERAGE_COMPLETE means Spotify
 // confirmed the end. Partial progress outlives the 24 h page cache.
 export const COVERAGE_COMPLETE = 1_000_000;
 const COVERAGE_PARTIAL_SECONDS = 30 * 24 * 60 * 60;
 const COVERAGE_COMPLETE_SECONDS = 7 * 24 * 60 * 60;
-const coverageKey = (group, market, id) => `tornamesa:spotify:artist-coverage:v1:${group}:${market}:${id}`;
+const coverageKey = (group, market, id) => `tornamesa:spotify:artist-coverage:v2:${group}:${market}:${id}`;
 const validOffset = value => Number.isInteger(value) && value >= 0 && value <= MAX_OFFSET && value % PAGE_SIZE === 0;
 // A cold artist needs three calls: profile, albums and singles.
 export const ARTIST_CALLS_PER_30S = 3;
@@ -63,7 +64,7 @@ const albumDto = row => ({ id: row.spotify_id, title: row.title, artist: row.art
   coverUrl: safeImage(row.cover_url), spotifyUrl: `https://open.spotify.com/album/${row.spotify_id}`,
   releaseDate: row.release_date || null, albumType: row.album_type || null, totalTracks: row.total_tracks || null });
 
-const releaseKey = (group, market, id, offset) => `releases:v2:${group}:${market}:${id}:${offset}`;
+const releaseKey = (group, market, id, offset) => `releases:v3:${group}:${market}:${id}:${offset}`;
 
 // Supabase first. No Spotify request is made here; already cached remote pages
 // (free) are merged so their releases and cursor are not lost.
@@ -125,10 +126,11 @@ export function normalizeArtistAlbums(payload, offset, artistId, group = 'all') 
   const rawAlbums = payload.items.filter(album => {
     if (typeof album?.id !== 'string' || !ARTIST_ID.test(album.id) || !validName(album.name) || seen.has(album.id) ||
         !Array.isArray(album.artists) || !album.artists.some(artist => artist?.id === artistId)) return false;
-    // Spotify groups EPs with singles; never guess their track count or type.
+    // Spotify groups EPs with singles; never guess their type. Single-track
+    // singles are kept: a long single-track release (e.g. Boris' Flood) is a
+    // real release, and the artist-albums response has no duration to tell.
     if (group === 'album' && album.album_type !== 'album') return false;
-    if (group === 'single' && (album.album_type !== 'single' || !Number.isInteger(album.total_tracks) || album.total_tracks < 2)) return false;
-    if (group === 'all' && album.album_type === 'single' && album.total_tracks === 1) return false;
+    if (group === 'single' && album.album_type !== 'single') return false;
     seen.add(album.id);
     return true;
   });

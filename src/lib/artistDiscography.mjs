@@ -103,17 +103,27 @@ export function autoResumeDelay(retryAfter, resumes, max = MAX_AUTO_RESUMES) {
 export function visitState(visits, id, now = Date.now()) {
   let entry = visits.get(id);
   if (!entry || now - entry.at > VISIT_MS) {
-    entry = { spotify: 0, resumes: 0, at: now };
+    entry = { spotify: 0, groups: { album: 0, single: 0 }, resumes: { album: 0, single: 0 }, at: now };
     if (visits.size >= 50) visits.delete(visits.keys().next().value);
   }
   visits.set(id, entry);
   return entry;
 }
 
+// Pages the allowance counts for a mode: a preview is capped per section, so
+// Albums cannot use up the pages Singles needs; the full listing is capped
+// for the whole artist.
+export const pagesUsed = (entry, mode, group) => (mode === 'all' ? entry.spotify : entry.groups[group] || 0);
+
+export function recordSpotifyPage(entry, group) {
+  entry.spotify++;
+  entry.groups[group] = (entry.groups[group] || 0) + 1;
+}
+
 // "Load more" is the person's own request: it grants a few more pages.
-export function grantManualPages(entry) {
+export function grantManualPages(entry, group) {
   entry.spotify = Math.max(0, entry.spotify - MANUAL_EXTRA_PAGES);
-  entry.resumes = 0;
+  if (group) { entry.groups[group] = 0; entry.resumes[group] = 0; }
 }
 
 export function releaseSubtitle(album) {
