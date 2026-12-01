@@ -68,6 +68,22 @@ export function waitSeconds(retryAfter, waits) {
   return seconds <= SILENT_WAIT_SECONDS && waits < MAX_WAITS ? seconds : null;
 }
 
+// A foreground load may only wait for a genuinely short denial. Long quota
+// pauses return control to the user and keep all saved releases visible.
+export function foregroundRetryDelay(retryAfter, attempts) {
+  const seconds = Number(retryAfter);
+  return Number.isFinite(seconds) && seconds > 0 && seconds <= 2 && attempts === 0
+    ? Math.ceil(seconds) : null;
+}
+
+// One deferred retry is allowed per load cycle; never leave the foreground
+// busy during a quota pause, and do not schedule a long upstream cooldown.
+export function deferredRetryDelay(retryAfter, allowed) {
+  const seconds = Number(retryAfter);
+  return allowed && Number.isFinite(seconds) && seconds > 0 && seconds <= 30
+    ? Math.ceil(seconds) : null;
+}
+
 export function releaseSubtitle(album) {
   const year = album.releaseDate?.slice(0, 4);
   const kind = album.albumType === 'album' ? 'Album' : album.albumType === 'single' ? 'Single / EP' : null;

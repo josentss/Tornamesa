@@ -151,3 +151,13 @@ Causes found: a cold artist needs three Spotify calls while the artist allowance
 - Releases sort by date, title, ID. No SQL, dependency or environment changes.
 
 QA: a never-visited artist; King Crimson (no button once complete); 2UU! singles; Bad Bunny photo; watch Vercel logs for 429 and check search still works while browsing artists.
+
+## A3.8 — Non-blocking release loading (after PR #45)
+
+- Local first, cache for 24 h, and the existing two-remote-page budget per load cycle remain. Batch up to 20 consecutive cached pages with Redis MGET; stop at a gap and preserve the remote cursor. No extra Spotify call for a cache read.
+- Full listings restore the corresponding five-release preview from the tab cache when available, preserving separate local and remote cursors. The cache remains bounded to five minutes and 20 entries.
+- Fetch the profile independently as soon as the artist overview mounts. Do not wait for the local release shelf; full listings do not refresh an unused profile photo. Preserve stored photos and freshness checks.
+- Foreground quota waits are at most two seconds, once. Longer denials end the loading state; one deferred retry per load cycle may resume after an announced delay of at most 30 seconds. Cancel deferred work on navigation or a new manual retry. Longer or repeated denials leave the existing retry control. Never override Spotify Retry-After.
+- No changes to UI layout, SQL, dependencies, environment variables or shared Spotify limits (3 calls / 30 s for artists, plus the global gate).
+
+QA: open a never-visited artist and confirm the local shelf and photo are independent; enter Albums/Singles from the preview and check that visible releases remain while more are requested. Test a normal quota pause: loading indicator clears, cursor and cards survive, deferred retry is bounded. Reload a cached artist; verify no additional Spotify calls when the chain is complete. Compare Network timings before/after; real remote availability remains subject to quota.

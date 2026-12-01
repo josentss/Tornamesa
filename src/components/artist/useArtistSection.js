@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyShelf, mergeReleasePage, nextAutoRequest, waitSeconds } from '@/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, nextAutoRequest, waitSeconds, foregroundRetryDelay, deferredRetryDelay } from '@/lib/artistDiscography.mjs';
 
 // Kept only in this tab's memory, so "back" returns to the same releases and
 // scroll position. Loading resumes from the saved cursors.
@@ -53,7 +53,7 @@ async function fetchPage(id, offset, source, group, signal) {
 // data. The existing full-list Load more control resumes the saved cursors.
 export function useArtistSection(id, group, { enabled = true, mode = 'preview' } = {}) {
   const key = `${id}:${group}:${mode}`;
-  const [saved] = useState(() => recall(key));
+  const [saved] = useState(() => recall(key) || (mode === 'all' ? recall(`${id}:${group}:preview`) : null));
   const [shelf, setShelf] = useState(() => saved?.shelf || emptyShelf());
   const [artist, setArtist] = useState(saved?.artist || null);
   const [error, setError] = useState(null);
@@ -62,6 +62,7 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
   const shelfRef = useRef(shelf);
   const artistRef = useRef(artist);
   const requestRef = useRef(null);
+  const deferredRef = useRef(null);
 
   const keepArtist = useCallback(result => {
     if (!result.artist) return;
@@ -71,8 +72,10 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     setArtist(artistRef.current);
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function loadCycle(allowDeferred = true) {
     if (requestRef.current) return;
+    if (deferredRef.current !== null) clearTimeout(deferredRef.current);
+    deferredRef.current = null;
     const controller = new AbortController();
     const { signal } = controller;
     requestRef.current = controller;
@@ -82,6 +85,15 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     const pages = { local: 0, spotify: 0 };
     let waits = 0;
     let failures = 0;
+    const defer = retryAfter => {
+      const delay = deferredRetryDelay(retryAfter, allowDeferred !== false);
+      if (delay !== null) {
+        deferredRef.current = setTimeout(() => {
+          deferredRef.current = null;
+          loadCycle(false);
+        }, delay * 1000);
+      }
+    };
 
     try {
       let request = nextAutoRequest(shelfRef.current, mode, pages);
@@ -94,8 +106,12 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
           keepArtist(result);
           failures = 0;
           if (result.limited) {
-            const seconds = waitSeconds(result.retryAfter, waits++);
-            if (seconds === null) { setStopped(true); return; }
+            const seconds = foregroundRetryDelay(result.retryAfter, waits++);
+            if (seconds === null) {
+              setStopped(true);
+              defer(result.retryAfter);
+              return;
+            }
             await sleep(seconds * 1000, signal);
           } else {
             pages[request.source]++;
@@ -103,8 +119,11 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
         } catch (err) {
           if (signal.aborted) return;
           if (err.status === 400 || err.status === 404) { setError(err); return; }
-          const seconds = err.status === 429 ? waitSeconds(err.retryAfter, waits++) : failures++ < 1 ? 2 : null;
-          if (seconds === null) { setError(err); setStopped(true); return; }
+          const seconds = err.status === 429 ? foregroundRetryDelay(err.retryAfter, waits++) : failures++ < 1 ? 1 : null;
+          if (seconds === null) {
+            if (err.status === 429) defer(err.retryAfter);
+            setError(err); setStopped(true); return;
+          }
           await sleep(seconds * 1000, signal);
         }
         request = nextAutoRequest(shelfRef.current, mode, pages);
@@ -120,7 +139,7 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
   // A separate, abortable profile refresh cannot delay or erase the releases.
   // Only the album section requests it; stale photos remain visible.
   useEffect(() => {
-    if (!enabled || group !== 'album' || !shelf.loaded) return;
+    if (!enabled || group !== 'album' || mode !== 'preview') return;
     const controller = new AbortController();
     const { signal } = controller;
     async function refresh() {
@@ -137,7 +156,7 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     }
     refresh();
     return () => controller.abort();
-  }, [enabled, group, id, shelf.loaded, keepArtist]);
+  }, [enabled, group, id, mode, keepArtist]);
 
   useEffect(() => {
     if (shelf.loaded && artist) remember(key, { shelf, artist });
@@ -149,10 +168,12 @@ export function useArtistSection(id, group, { enabled = true, mode = 'preview' }
     return () => {
       requestRef.current?.abort();
       requestRef.current = null;
+      if (deferredRef.current !== null) clearTimeout(deferredRef.current);
+      deferredRef.current = null;
     };
   }, [enabled, load]);
 
-  return { shelf, artist, error, busy, stopped, retry: load };
+  return { shelf, artist, error, busy, stopped, retry: () => load(true) };
 }
 
 export function sectionAlbums(shelf) {
