@@ -43,6 +43,6 @@ export async function persistArtistCredits(supabase, rawAlbums) {
       console.warn('artist credit persistence:', error?.code || 'failed');
     }
   }
-  await persistAlbumMetadata(supabase, rawAlbums);
-  return { saved, failed };
+  const metadataOk = await persistAlbumMetadata(supabase, rawAlbums);
+  return metadataOk === false ? { saved, failed, metadataFailed: true } : { saved, failed };
 }

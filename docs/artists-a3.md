@@ -175,3 +175,21 @@ Alcance: solo la puerta global de Spotify (`spotifyQuota.js`, `spotify.js`). Sin
 - Pendiente para etapas siguientes: prioridades de reserva (alta/media/baja) y presupuesto subordinado atómico para artistas, caché/hit-miss en logs, resto del catálogo.
 
 Pruebas: `tests/spotifyQuotaHardening.test.mjs` (mocks, sin 429 reales). QA en Preview: abrir un artista y revisar en logs de Vercel líneas `[spotify]`; no forzar un 429.
+
+## A3.9 · Etapa 2 — Cobertura remota verificada (base PR #47)
+
+Problema (caso Björk): el cursor remoto solo se reconstruía desde la caché Redis de páginas (24 h). Pasado ese tiempo, o con huecos, cada visita volvía a pedir a Spotify páginas ya leídas y guardadas, gastando el presupuesto de la visita antes de llegar a los lanzamientos más antiguos.
+
+- **Cobertura persistente** en Redis (`tornamesa:spotify:artist-coverage:v1:<grupo>:<mercado>:<artista>`): primer offset del proveedor aún no confirmado como leído **y guardado**. Parcial: 30 días; final confirmado: 7 días. Sin SQL ni migración.
+- Avance atómico y solo hacia adelante (compare-and-set en Lua): una página solo cuenta si empieza en o antes de la frontera verificada. Páginas antiguas, desordenadas o con hueco se ignoran.
+- Una página filtrada sin tarjetas visibles avanza el offset real del proveedor; no es fin de catálogo.
+- Solo avanza si `persistAlbums` terminó sin fallos: ahora `upsertAlbumsMapped` devuelve el resultado de créditos y `persistAlbumMetadata` informa si alguna escritura falló. Una página leída pero no guardada se vuelve a descubrir.
+- Fin real solo si Spotify lo confirma (`next` ausente); el tope de seguridad de 990 no se marca como completo.
+- La lectura local (`source=local`) usa la cobertura: catálogo completo → sin cursor remoto y 0 llamadas a Spotify (caso Nsqk); parcial → reanuda en el primer offset ausente. Sin Redis no se asume cobertura.
+- Las páginas ya cacheadas con `persisted: true` también siembran la cobertura; las anteriores a este parche no (se auto-corrige tras 24 h).
+
+Sin cambios de UI, límites, dependencias ni variables. Pruebas: `tests/artistCoverage.test.mjs`.
+
+Limitaciones conocidas (siguientes etapas): paginación local por offset (no cursor por clave) y tope de 990 sin marcador de "truncado"; copy de "Some releases didn't load"; prioridades de reserva; fotos y tracklists.
+
+QA: abrir `/artist/<id>/singles` de un artista largo (Björk); recargar tras unos minutos y comprobar que reanuda más atrás sin repetir páginas; reabrir un artista completo y ver en logs `[spotify]` que no hay llamadas a `artists/:id/albums`.
