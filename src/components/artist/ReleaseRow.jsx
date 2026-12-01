@@ -50,7 +50,8 @@ export default function ReleaseRow({ albums, label, position }) {
     const left = el.scrollLeft > 4;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
     const anchor = el.children[first]?.dataset.id;
-    position.current = { id: anchor, offset: el.scrollLeft - first * step };
+    // At the start there is nothing to hold: newer releases should show first.
+    position.current = left ? { id: anchor, offset: el.scrollLeft - first * step } : null;
     setView(old => old.first === first && old.left === left && old.right === right ? old : { first, left, right });
   }, [position]);
 
@@ -58,9 +59,10 @@ export default function ReleaseRow({ albums, label, position }) {
   useLayoutEffect(() => {
     const el = ref.current;
     const saved = position.current;
-    if (el && saved?.id) {
-      const target = [...el.children].find(child => child.dataset.id === saved.id);
-      if (target) el.scrollLeft = target.offsetLeft - el.firstElementChild.offsetLeft + saved.offset;
+    if (el) {
+      const target = saved?.id && [...el.children].find(child => child.dataset.id === saved.id);
+      // Explicit 0 also undoes the browser re-snapping to the previous first card.
+      el.scrollLeft = target ? target.offsetLeft - el.firstElementChild.offsetLeft + saved.offset : 0;
     }
     measure();
   }, [albums, measure, position]);

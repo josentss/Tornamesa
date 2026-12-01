@@ -35,9 +35,9 @@ export default function ArtistHeader({ artist }) {
   const color = useAmbientColor(artist.imageUrl).join(',');
   return (
     <>
-      {/* Page-top ambience, same language as the album page. */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[380px] sm:h-[440px] -z-10 pointer-events-none transition-colors duration-500"
-        style={{ backgroundColor: `rgb(${color})`, maskImage: 'linear-gradient(to bottom, #000 25%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 25%, transparent)' }} />
+      {/* A soft accent over the app background, not a colour block. */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[340px] sm:h-[420px] -z-10 pointer-events-none"
+        style={{ backgroundImage: `radial-gradient(75% 100% at 28% 0%, rgba(${color},0.5) 0%, rgba(${color},0.18) 50%, transparent 100%)` }} />
       <section className="flex items-center gap-4 sm:gap-8 py-4 sm:py-8">
         <div className="w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 shrink-0 rounded-full overflow-hidden bg-[#131e2c] shadow-2xl shadow-black/50 flex items-center justify-center">
           {artist.imageUrl ? (
@@ -48,7 +48,7 @@ export default function ArtistHeader({ artist }) {
         <div className="min-w-0">
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight break-words leading-tight">{artist.name}</h1>
           <a href={artist.spotifyUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-block text-sm text-stone-300 hover:text-white hover:underline mt-2">Open in Spotify ↗</a>
+            className="inline-block text-sm text-stone-400 hover:text-stone-200 hover:underline mt-2">Open in Spotify ↗</a>
         </div>
       </section>
     </>

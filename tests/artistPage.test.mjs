@@ -158,3 +158,13 @@ test('unverified releases are never offered as singles or EPs', async () => {
   const result = await f.run({ ...input(), group: 'single' });
   assert.deepEqual(result.unverified, []);
 });
+test('every consecutively cached remote page is merged for free and keeps the cursor', async () => {
+  const redis = cache();
+  const f = fixture({ stored: fresh, redis, localRows: [saved(2)],
+    fetcher: url => response({ items: [rawAlbum(url.endsWith('offset=0') ? 3 : 4)], next: 'https://example.invalid' }) });
+  assert.equal((await f.run(input(0, 'local'))).remoteCached, false);
+  await f.run(input()); await f.run(input(10));
+  const result = await f.run(input(0, 'local'));
+  assert.equal(f.calls.length, 2); assert.equal(result.remoteCached, true);
+  assert.deepEqual(result.albums.map(a => a.id).sort(), [id(2), id(3), id(4)]); assert.equal(result.remoteNextOffset, 20);
+});

@@ -6,7 +6,7 @@ import { spotifyFetch } from '@/lib/spotify';
 import { readSpotifyCooldown } from '@/lib/spotifyQuota';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { upsertAlbumsMapped } from '@/lib/albumResolve';
-import { createArtistRemote, loadArtistPage, parseArtistRequest } from '@/lib/artistPage.mjs';
+import { createArtistRemote, loadArtistPage, parseArtistRequest, RELEASE_CACHE_SECONDS } from '@/lib/artistPage.mjs';
 import { createArtistDb } from '@/lib/artistCatalog.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,7 @@ export async function GET(request, { params }) {
     const supabase = createSupabaseServer();
     const db = createArtistDb(supabase);
     const client = getRedis();
-    const remote = createArtistRemote({ redis: client, reserve: async () => {
+    const remote = createArtistRemote({ redis: client, ttl: RELEASE_CACHE_SECONDS, reserve: async () => {
       // The new feature has its own SMALL shared allowance in addition to
       // spotifyFetch's existing app-wide gate and Retry-After cooldown.
       if (!client) return { allowed: false, retryAfter: 30 };

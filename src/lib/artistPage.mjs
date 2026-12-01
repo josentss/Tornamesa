@@ -5,6 +5,8 @@ export const PAGE_SIZE = 10;
 export const MAX_OFFSET = 990;
 export const ARTIST_ATTEMPT_SECONDS = 30;
 export const ARTIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const RELEASE_CACHE_SECONDS = 24 * 60 * 60;
+const MAX_CACHED_PAGES = 5;
 const IMAGE_HOSTS = new Set(['i.scdn.co', 'mosaic.scdn.co', 'wrapped-images.spotifycdn.com']);
 
 export function parseArtistRequest(id, params) {
@@ -46,8 +48,8 @@ const byNewest = (a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || 
 
 const releaseKey = (group, market, id, offset) => `releases:v2:${group}:${market}:${id}:${offset}`;
 
-// Supabase first. No Spotify request is made here; an already cached first
-// remote page (free) is merged so its releases and cursor are not lost.
+// Supabase first. No Spotify request is made here; already cached remote pages
+// (free) are merged so their releases and cursor are not lost.
 async function loadLocalReleases({ db, remote }, { id, offset, group, market }) {
   let rows = [];
   try {
@@ -58,16 +60,23 @@ async function loadLocalReleases({ db, remote }, { id, offset, group, market }) 
   }
   const albums = rows.slice(0, PAGE_SIZE).map(albumDto);
   let remoteNextOffset = 0;
+  let remoteCached = false;
   if (offset === 0 && remote.peek) {
-    const cached = await remote.peek(releaseKey(group, market, id, 0));
-    if (Array.isArray(cached?.albums)) {
-      const seen = new Set(albums.map(album => album.id));
-      albums.push(...cached.albums.filter(album => !seen.has(album.id)));
-      albums.sort(byNewest);
+    const seen = new Set(albums.map(album => album.id));
+    for (let page = 0; page < MAX_CACHED_PAGES && remoteNextOffset !== null; page++) {
+      const cached = await remote.peek(releaseKey(group, market, id, remoteNextOffset));
+      if (!Array.isArray(cached?.albums)) break;
+      remoteCached = true;
+      for (const album of cached.albums) {
+        if (seen.has(album.id)) continue;
+        seen.add(album.id);
+        albums.push(album);
+      }
       remoteNextOffset = cached.nextOffset ?? null;
     }
+    albums.sort(byNewest);
   }
-  return { albums, source: 'local', group, offset, remoteNextOffset, limited: false,
+  return { albums, source: 'local', group, offset, remoteNextOffset, remoteCached, limited: false,
     nextOffset: rows.length > PAGE_SIZE && offset < MAX_OFFSET ? offset + PAGE_SIZE : null };
 }
 

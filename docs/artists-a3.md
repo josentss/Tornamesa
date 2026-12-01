@@ -99,3 +99,23 @@ commit;
 3. During a naturally occurring cooldown, saved releases stay navigable. Do not force a 429.
 4. Confirm the header colour changes with the photo (otherwise it stays on the brand gradient) and the Spotify logo loads.
 5. Search, lists, listens, reviews and tops without regressions.
+
+## A3.4 — Discography loaded on visit (30-11-2026)
+
+Replaces A3.3's "Spotify only when nothing is saved" rule: one classified album hid the rest of the discography.
+
+- Saved releases show first. If the filter has fewer than 10 and no cached Spotify page, one page is requested automatically and merged. If limited, it is retried once after the announced wait.
+- Release pages are cached 24 h (was 1 h); consecutive cached pages are merged on later visits at no cost. New releases can take up to 24 h to appear.
+- Show more still extends the catalog, one page per click. Quotas are unchanged.
+- Albums stored without a verified artist credit are still not matched by name.
+- Header colour is now a soft radial accent over the app background. No SQL, dependency or environment changes.
+
+Read-only check of what is linked for one artist (replace the ID):
+
+```sql
+select count(*) as linked, count(a.album_type) as classified
+from public.album_artists aa join public.albums a on a.spotify_id = aa.album_id
+where aa.artist_id = '<artist spotify id>';
+```
+
+QA: visit an artist with few saved albums (Radiohead) and confirm the row fills without clicking; reload and confirm no `source=spotify` request.
