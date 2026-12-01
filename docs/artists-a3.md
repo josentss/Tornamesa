@@ -134,3 +134,20 @@ Owner decision, Apple Music pattern. Replaces the filter tabs, single scrolling 
 QA: an artist with many albums (The Beatles) shows five per section; titles open the grid; Load more adds releases; back returns to the artist. An artist with five or fewer has no link.
 
 Loaded releases stay in the tab's memory for 5 minutes so that going back keeps the list and scroll position. Reloading the page clears it.
+
+## A3.6 — Robust loading (30-11-2026)
+
+Supersedes earlier notes on quotas, Load more and single retries.
+
+Causes found: a cold artist needs three Spotify calls while the artist allowance was two per 30 s; without a cached page the server assumed Spotify always had more; a postponed profile lookup was not retried and a photo-less profile lasted 30 days; equal dates had no fixed order.
+
+- Saved releases show first, then Spotify is consulted even if Supabase has some. A chain cached to its end (24 h) costs no call and shows no button.
+- The artist page loads the first page per section (up to three while under five releases). The full listing loads every page on its own, up to 20 per visit. Load more appears only past that bound; Try again only after a failure or a long wait.
+- Waits of 60 s or less are absorbed, at most five in a row.
+- Artist allowance: 3 calls / 30 s (was 2), still inside the global `spotifyFetch` gate. Revert with `ARTIST_CALLS_PER_30S`.
+- Artist API limit per IP: 90 / min (was 20), since one visit makes several mostly local reads.
+- Spotify artist requests time out after 8 s; browser requests after 20 s.
+- The photo is requested again when postponed; a profile without photo is retried after a day and never erases a stored one.
+- Releases sort by date, title, ID. No SQL, dependency or environment changes.
+
+QA: a never-visited artist; King Crimson (no button once complete); 2UU! singles; Bad Bunny photo; watch Vercel logs for 429 and check search still works while browsing artists.

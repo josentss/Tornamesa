@@ -114,6 +114,7 @@ No prometer posiciones de Google ni cifras de tráfico sin medición. El objetiv
 | 2026-11-30 | Artistas: Supabase primero y metadatos de lanzamiento capturados orgánicamente; sin backfill | Ahorra cuota; la cobertura local crece con el uso. |
 | 2026-11-30 | Encabezado de artista con color muestreado de la foto, sin desenfoque ni banner | Spotify no ofrece banner y sus guías prohíben desenfocar carátulas. |
 | 2026-11-30 | Artistas como Apple Music: cinco por sección y listado completo en página aparte | Decisión del propietario; sustituye filtros en fila única y Show more. |
+| 2026-11-30 | Artistas: la discografía se carga sola (con topes) y el cupo de artistas pasa a 3/30 s | Con 2 un artista nuevo siempre esperaba; el límite global de Spotify no cambia. |
 | 2026-11-20 (UTC) | PR #19 insuficiente; PR #20 corrige toda la plantilla y previene errores de streaming | Completar prueba real de imagen poblada y vacía en CI, más descarga autenticada desde Preview. |
 
 ## Plantilla de actualización por PR
@@ -143,7 +144,7 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 |---|---|---|
 | A1 | Identidades Spotify y créditos por álbum; mantener albums.artist | Hecho (PR #36); migración, permisos e indexación por búsqueda verificados por el propietario |
 | A2 | Indexación orgánica con respuestas Spotify ya solicitadas; sin backfill masivo ni peticiones adicionales | Hecho (PR #37); QA manual correcto y cobertura progresiva |
-| A3 | Página de artista y discografía paginada; secciones independientes, filas de cinco, caché y reintento según cuota | PR #38–#40 en main. A3.3 fusionado (PR #41), SQL aplicado. A3.4 fusionado (PR #42). A3.5 (cinco por sección y listado completo): **Verificar** en Preview ([QA](artists-a3.md)) |
+| A3 | Página de artista y discografía paginada; secciones independientes, filas de cinco, caché y reintento según cuota | PR #38–#40 en main. A3.3 fusionado (PR #41), SQL aplicado. A3.4 fusionado (PR #42). A3.5 fusionado (PR #43). A3.6 (carga robusta, foto, cupo 3/30 s): **Verificar** en Preview ([QA](artists-a3.md)) |
 | A4 | Estadísticas públicas agregadas, privacidad, umbrales y cinco lanzamientos populares en Tornamesa | Pendiente; ranking real, sin popularidad inventada de Spotify |
 | A5 | Búsqueda local de artistas y fallback Spotify | Pendiente |
 | A6 | Fotos en Wrapped, sujeto a condiciones Spotify y QA | Pendiente |

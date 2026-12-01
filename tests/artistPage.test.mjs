@@ -117,7 +117,7 @@ test('enrichment paginates past PostgREST row cap instead of silently omitting c
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 test('artist links and remote requests use existing server gate; no statistics or private data exposed',()=>{
   const route=read('../src/app/api/artists/[id]/route.js');
-  assert.match(route,/Ratelimit\.slidingWindow\(2, '30 s'\)/);
+  assert.match(route,/Ratelimit\.slidingWindow\(ARTIST_CALLS_PER_30S, '30 s'\)/);
   assert.match(route,/spotifyFetch/);
   assert.doesNotMatch(route,/from\(['"](?:profiles|listens|reviews|lists)['"]\)/);
   assert.match(read('../src/components/ArtistLinks.jsx'),/prefetch=\{false\}/);
@@ -167,4 +167,22 @@ test('every consecutively cached remote page is merged for free and keeps the cu
   const result = await f.run(input(0, 'local'));
   assert.equal(f.calls.length, 2); assert.equal(result.remoteCached, true);
   assert.deepEqual(result.albums.map(a => a.id).sort(), [id(2), id(3), id(4)]); assert.equal(result.remoteNextOffset, 20);
+});
+test('a postponed profile lookup is reported so the photo can be asked again', async () => {
+  const redis = cache();
+  const f = fixture({ redis, reserve: async () => ({ allowed: false, retryAfter: 7 }) });
+  const result = await f.run(input(0, 'local'));
+  assert.equal(result.profilePending, true); assert.equal(result.profileRetryAfter, 30); assert.equal(f.calls.length, 0);
+});
+test('a profile without photo is retried after a day and never erases a stored one', async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const old = new Date(now - day).toISOString();
+  const photo = 'https://i.scdn.co/image/old';
+  const missing = fixture({ stored: { ...row, fetched_at: old }, fetcher: async () => response({ id: artistId, name: 'Artist', images: [{ url: 'https://i.scdn.co/image/new' }] }) });
+  assert.equal((await missing.run(input(0, 'local'))).artist.imageUrl, 'https://i.scdn.co/image/new');
+  const recent = fixture({ stored: { ...row, fetched_at: new Date(now - day + 1000).toISOString() } });
+  await recent.run(input(0, 'local')); assert.equal(recent.calls.length, 0);
+  const kept = fixture({ stored: { ...row, image_url: photo, fetched_at: new Date(now - ARTIST_TTL_MS).toISOString() } });
+  assert.equal((await kept.run(input(0, 'local'))).artist.imageUrl, photo);
+  assert.equal(kept.writes[0].image_url, photo);
 });

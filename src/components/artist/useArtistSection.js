@@ -1,14 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyShelf, mergeReleasePage, needsRemoteSync, nextReleaseRequest, retryPlan } from '@/lib/artistDiscography.mjs';
+import { emptyShelf, mergeReleasePage, nextAutoRequest, waitSeconds } from '@/lib/artistDiscography.mjs';
 
-// Saved pages are cheap database reads; the full listing drains a few at once.
-const MAX_LOCAL_DRAIN = 5;
 // Kept only in this tab's memory, so "back" returns to the same releases and
-// scroll position without reloading them.
+// scroll position. Loading resumes from the saved cursors.
 const MEMORY_MS = 5 * 60 * 1000;
 const MEMORY_ENTRIES = 20;
+const REQUEST_TIMEOUT_MS = 20000;
 const memory = new Map();
 
 function recall(key) {
@@ -22,108 +21,124 @@ function remember(key, value) {
   if (memory.size > MEMORY_ENTRIES) memory.delete(memory.keys().next().value);
 }
 
+const sleep = (ms, signal) => new Promise(resolve => {
+  const timer = setTimeout(resolve, ms);
+  signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+});
+
 async function fetchPage(id, offset, source, group, signal) {
-  const response = await fetch(`/api/artists/${encodeURIComponent(id)}?offset=${offset}&source=${source}&group=${group}`, { cache: 'no-store', signal });
-  if (!response.ok) {
-    const error = new Error('Artist information is unavailable');
-    error.status = response.status;
-    const retryAfter = Number(response.headers.get('Retry-After'));
-    error.retryAfter = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
-    throw error;
+  const request = new AbortController();
+  const cancel = () => request.abort();
+  signal.addEventListener('abort', cancel);
+  const timer = setTimeout(cancel, REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`/api/artists/${encodeURIComponent(id)}?offset=${offset}&source=${source}&group=${group}`, { cache: 'no-store', signal: request.signal });
+    if (!response.ok) {
+      const error = new Error('Artist information is unavailable');
+      error.status = response.status;
+      error.retryAfter = Number(response.headers.get('Retry-After')) || null;
+      throw error;
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
   }
-  return response.json();
 }
 
-// Each filter owns its releases and cursors. A short quota wait is absorbed
-// silently with a single retry; there are no retry loops.
-export function useArtistSection(id, group, { enabled = true, drainLocal = false } = {}) {
-  const key = `${id}:${group}:${drainLocal ? 'all' : 'preview'}`;
+// Loads a filter on its own: saved releases first, then Spotify, waiting out
+// short quota pauses. `stopped` is the only state that asks for a click.
+export function useArtistSection(id, group, { enabled = true, mode = 'preview' } = {}) {
+  const key = `${id}:${group}:${mode}`;
   const [saved] = useState(() => recall(key));
   const [shelf, setShelf] = useState(() => saved?.shelf || emptyShelf());
   const [artist, setArtist] = useState(saved?.artist || null);
-  const [stale, setStale] = useState(saved ? saved.stale : true);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(null); // null | 'queue' | 'block'
-  const [emptyPage, setEmptyPage] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const shelfRef = useRef(shelf);
+  const artistRef = useRef(artist);
   const requestRef = useRef(null);
-  const timerRef = useRef(null);
 
-  const load = useCallback(async function run(isRetry = false) {
+  const load = useCallback(async () => {
     if (requestRef.current) return;
-    let request = nextReleaseRequest(shelfRef.current);
-    if (!request) return;
-    const initial = !shelfRef.current.loaded;
     const controller = new AbortController();
+    const { signal } = controller;
     requestRef.current = controller;
-    clearTimeout(timerRef.current);
-    setWait(null);
     setBusy(true);
     setError(null);
-    setEmptyPage(false);
-    const pause = seconds => {
-      const plan = retryPlan(seconds, isRetry);
-      setWait(plan.kind);
-      timerRef.current = setTimeout(() => {
-        setWait(null);
-        if (plan.kind === 'queue') run(true);
-      }, plan.seconds * 1000);
+    setStopped(false);
+    const pages = { local: 0, spotify: 0 };
+    let waits = 0;
+    let failures = 0;
+    let profile = null;
+
+    // A later answer may bring the photo; a stale one never removes it.
+    const keepArtist = result => {
+      const current = artistRef.current;
+      const next = !current || !result.metadataStale ? result.artist : current;
+      artistRef.current = { ...next, imageUrl: next.imageUrl || current?.imageUrl || null };
+      setArtist(artistRef.current);
+      profile = result.profilePending ? result.profileRetryAfter : result.metadataStale ? profile : null;
     };
+
     try {
-      let sync = false;
-      let drained = 0;
-      while (request) {
-        const result = await fetchPage(id, request.offset, request.source, group, controller.signal);
-        if (controller.signal.aborted) return;
-        const before = shelfRef.current.albums.length;
-        const updated = mergeReleasePage(shelfRef.current, result);
-        shelfRef.current = updated;
-        setShelf(updated);
-        // A fallback with stale metadata must not replace a fresh header.
-        if (!result.metadataStale) { setArtist(result.artist); setStale(false); }
-        else setArtist(old => old || result.artist);
-        if (result.limited) pause(result.retryAfter);
-        else if (!initial) setEmptyPage(updated.albums.length === before && request.source === 'spotify');
-        if (request.source === 'local' && result.offset === 0) sync = needsRemoteSync(result);
-        if (initial && drainLocal && request.source === 'local' && updated.localNext != null && ++drained < MAX_LOCAL_DRAIN) {
-          request = nextReleaseRequest(updated);
-        } else if (initial && sync && request.source === 'local') {
-          request = nextReleaseRequest(updated);
-        } else request = null;
+      let request = nextAutoRequest(shelfRef.current, mode, pages);
+      while (request && !signal.aborted) {
+        try {
+          const result = await fetchPage(id, request.offset, request.source, group, signal);
+          if (signal.aborted) return;
+          shelfRef.current = mergeReleasePage(shelfRef.current, result);
+          setShelf(shelfRef.current);
+          keepArtist(result);
+          failures = 0;
+          if (result.limited) {
+            const seconds = waitSeconds(result.retryAfter, waits++);
+            if (seconds === null) { setStopped(true); return; }
+            await sleep(seconds * 1000, signal);
+          } else {
+            waits = 0;
+            pages[request.source]++;
+          }
+        } catch (err) {
+          if (signal.aborted) return;
+          if (err.status === 400 || err.status === 404) { setError(err); return; }
+          const seconds = err.status === 429 ? waitSeconds(err.retryAfter, waits++) : failures++ < 1 ? 2 : null;
+          if (seconds === null) { setError(err); setStopped(true); return; }
+          await sleep(seconds * 1000, signal);
+        }
+        request = nextAutoRequest(shelfRef.current, mode, pages);
       }
-    } catch (err) {
-      if (!controller.signal.aborted) {
-        if (err.status === 429) pause(err.retryAfter);
-        else setError(err);
+      // The photo lookup was postponed: ask again, at most twice.
+      for (let attempt = 0; group === 'album' && profile && !artistRef.current?.imageUrl && attempt < 2; attempt++) {
+        const seconds = waitSeconds(profile, 0);
+        if (seconds === null) break;
+        await sleep(seconds * 1000, signal);
+        if (signal.aborted) return;
+        try { keepArtist(await fetchPage(id, 0, 'local', group, signal)); } catch { break; }
       }
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
-        if (!controller.signal.aborted) setBusy(false);
+        if (!signal.aborted) setBusy(false);
       }
     }
-  }, [id, group, drainLocal]);
+  }, [id, group, mode]);
 
-  // A limited answer is not remembered, so the next visit asks again.
   useEffect(() => {
-    if (shelf.loaded && artist && !busy && !wait && !error) remember(key, { shelf, artist, stale });
-  }, [key, shelf, artist, stale, busy, wait, error]);
+    if (shelf.loaded && artist) remember(key, { shelf, artist });
+  }, [key, shelf, artist]);
 
   useEffect(() => {
     if (!enabled) return;
-    if (!shelfRef.current.loaded) load();
+    load();
     return () => {
-      clearTimeout(timerRef.current);
       requestRef.current?.abort();
       requestRef.current = null;
     };
   }, [enabled, load]);
 
-  return { shelf, artist, stale, error, wait, emptyPage,
-    busy: busy || wait === 'queue',
-    next: nextReleaseRequest(shelf),
-    more: () => { if (!wait) load(); } };
+  return { shelf, artist, error, busy, stopped, retry: load };
 }
 
 export function sectionAlbums(shelf) {
