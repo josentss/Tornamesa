@@ -96,17 +96,76 @@ export async function holdSpotifyRequests(seconds) {
   }
 }
 
-export async function reserveSpotifyRequest() {
+const WINDOW_MS = 30000;
+const BUDGET_KEY = 'tornamesa:spotify:budget-v2';
+// Default 4 calls per rolling 30 s (SPOTIFY_CALLS_PER_30S, 1-12): conservative on
+// purpose, because one real Spotify 429 pauses everything for a long time.
+// Capacity kept free for higher tiers: user-requested search and tracklists
+// (high) can always use the whole allowance; first artist pages and missing
+// photos (medium) leave one call; speculative or continued discovery (low)
+// leaves two. One shared counter, so the tiers cannot add up beyond the limit.
+const TIER_RESERVE = { high: 0, medium: 1, low: 2 };
+
+export function spotifyGlobalLimit() {
+  const requested = Number(process.env.SPOTIFY_CALLS_PER_30S);
+  return Number.isFinite(requested) && requested > 0
+    ? Math.min(12, Math.max(1, Math.floor(requested)))
+    : 4;
+}
+
+export function priorityLimit(priority) {
+  const reserve = TIER_RESERVE[priority] ?? TIER_RESERVE.low;
+  return Math.max(1, spotifyGlobalLimit() - reserve);
+}
+
+/** Artist allowance: never more than `max`, and always leaves two calls for search/tracklists. */
+export function artistCallBudget(max = 3) {
+  return Math.max(1, Math.min(max, spotifyGlobalLimit() - 2));
+}
+
+// Atomic across instances: trim the window, compare with this tier's cap and
+// record the call in one step. Returns {1, 0} or {0, msUntilAllowed}.
+export const SPOTIFY_BUDGET_LUA = `
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local cap = tonumber(ARGV[3])
+redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+local count = redis.call('ZCARD', key)
+if count >= cap then
+  local idx = count - cap
+  local oldest = redis.call('ZRANGE', key, idx, idx, 'WITHSCORES')
+  local retry = window
+  if oldest[2] then retry = tonumber(oldest[2]) + window - now end
+  if retry < 1 then retry = 1 end
+  return {0, retry}
+end
+redis.call('ZADD', key, now, ARGV[4])
+redis.call('PEXPIRE', key, window)
+return {1, 0}`;
+
+export async function reserveSpotifyRequest(priority = 'high') {
   const paused = await readSpotifyCooldown();
   if (paused) return { allowed: false, retryAfter: paused, reason: 'COOLDOWN' };
 
-  const requested = Number(process.env.SPOTIFY_CALLS_PER_30S);
-  const limit = Number.isFinite(requested) && requested > 0
-    ? Math.min(12, Math.max(1, Math.floor(requested)))
-    : 5;
+  const cap = priorityLimit(priority);
+  const client = getRedis();
+  if (client) {
+    try {
+      const now = Date.now();
+      const member = now + '-' + Math.random().toString(36).slice(2, 10);
+      const res = await client.eval(SPOTIFY_BUDGET_LUA, [BUDGET_KEY], [String(now), String(WINDOW_MS), String(cap), member]);
+      const [ok, retryMs] = Array.isArray(res) ? res.map(Number) : [NaN, NaN];
+      if (ok === 1) return { allowed: true };
+      if (ok === 0) return { allowed: false, retryAfter: Math.max(1, Math.ceil(retryMs / 1000)), reason: 'LOCAL_BUDGET' };
+    } catch (e) {
+      console.warn('Spotify budget Redis:', e.message);
+    }
+  }
+  // Redis unavailable: best-effort per instance, still honoring the tier cap.
   const result = await rateLimit('spotify:shared-outbound', {
-    limit,
-    windowMs: 30000,
+    limit: cap,
+    windowMs: WINDOW_MS,
     name: 'spotify-outbound-v1',
   });
   return result.ok
@@ -147,6 +206,7 @@ export function logSpotifyCall(fields) {
   try {
     console.info('[spotify]', JSON.stringify({
       endpoint: fields.endpoint,
+      priority: fields.priority ?? null,
       source: fields.source,
       reason: fields.reason ?? null,
       status: fields.status ?? null,

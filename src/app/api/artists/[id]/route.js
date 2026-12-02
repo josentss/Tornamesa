@@ -3,7 +3,7 @@ import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
-import { readSpotifyCooldown } from '@/lib/spotifyQuota';
+import { readSpotifyCooldown, artistCallBudget } from '@/lib/spotifyQuota';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { upsertAlbumsMapped } from '@/lib/albumResolve';
 import { createArtistRemote, loadArtistPage, parseArtistRequest, RELEASE_CACHE_SECONDS, ARTIST_CALLS_PER_30S } from '@/lib/artistPage.mjs';
@@ -37,7 +37,7 @@ export async function GET(request, { params }) {
       const cooldown = await readSpotifyCooldown();
       if (cooldown > 0) return { allowed: false, retryAfter: cooldown };
       if (!artistLimiter) artistLimiter = new Ratelimit({ redis: client,
-        limiter: Ratelimit.slidingWindow(ARTIST_CALLS_PER_30S, '30 s'), prefix: 'tornamesa:rl:artist-outbound-v2', analytics: false });
+        limiter: Ratelimit.slidingWindow(artistCallBudget(ARTIST_CALLS_PER_30S), '30 s'), prefix: 'tornamesa:rl:artist-outbound-v2', analytics: false });
       const result = await artistLimiter.limit('shared');
       if (result.success && result.reason !== 'timeout') return { allowed: true };
       const resetSeconds = Math.ceil((Number(result.reset) - Date.now()) / 1000);
