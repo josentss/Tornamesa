@@ -246,3 +246,13 @@ Evidencia (30 min de logs de Vercel, búsqueda + dos artistas largos + tracklist
 - El ritmo total de llamadas de un catálogo es el mismo (cada página se pide una vez); solo cambia lo rápido que se completa. El riesgo que no se ve en estos logs es la cuota de largo plazo del modo desarrollo (`QUOTA_EXCEEDED`, contada por cuenta de desarrollador y no publicada): se vigila con los logs; si aparece `QUOTA_EXCEEDED` se vuelve a bajar `SPOTIFY_CALLS_PER_30S`.
 
 Vigilar en logs tras desplegar: líneas `source:"spotify"` con `reason` `SPOTIFY_429`/`QUOTA_EXCEEDED` (deben seguir ausentes) y la frecuencia de `LOCAL_BUDGET` y `WAITED`.
+
+## A3.11 · Tracklists que se reintentan solos (base PR #52)
+
+Problema: con un artista cargando en segundo plano (Héctor Lavoe) y dos discos largos de otro (Willy Colón, hasta 3 llamadas cada uno: disco + 2 páginas de pistas), el cupo propio podía estar lleno más de 8 s y el tracklist mostraba "Tracklist temporarily unavailable" hasta recargar a mano. Una pausa de cuota no es un error.
+
+- `/api/albums/[id]`: si Spotify no pudo consultarse por una pausa (429 propio o de Spotify), por un fallo 5xx o por un timeout, la respuesta básica incluye `retryAfter` (segundos; el valor de `Retry-After` de Spotify, acotado a 120 s). Un 404 o el modo `?local=1` siguen siendo respaldos sin pista de reintento.
+- Página del álbum: con `retryAfter` conserva los datos básicos, muestra "Loading tracklist…" y vuelve a pedir el tracklist sola, a la hora anunciada (2–20 s, con jitter), hasta 5 veces. Solo si se agotan aparece el mensaje anterior. Nada de bucles ni temporizadores permanentes; se cancela al salir de la página.
+- Cada reintento pasa por la misma puerta de cuota (prioridad alta), así que no se salta ningún límite; un cooldown real solo cuesta una lectura de Redis.
+
+QA: abrir un disco largo de un artista prolífico mientras otro artista carga en otra pestaña; si el cupo está lleno debe aparecer "Loading tracklist…" y luego las pistas, sin recargar. En logs, el `albums/:id` fallido aparece con `source:"gate"` y su `retryAfter`, seguido de una llamada `source:"spotify"` con 200.

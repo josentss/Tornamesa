@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { isTracklistPaused, tracklistRetryDelay } from "@/lib/tracklistRetry.mjs";
 import { useAuth } from "@/context/AuthContext";
 import { Header, Footer } from "@/components/shared";
 import { AlbumSkeleton } from "@/components/Skeletons";
@@ -69,6 +70,7 @@ export default function AlbumPage({ params }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const [tracklistWaiting, setTracklistWaiting] = useState(false);
 
   const [reviews, setReviews] = useState([]);
   const [userReview, setUserReview] = useState(null);
@@ -98,13 +100,32 @@ export default function AlbumPage({ params }) {
       try {
         setLoading(true);
         setError(null);
-        const data = await api.getAlbumDetails(id);
+        let data = await api.getAlbumDetails(id);
         if (!cancelled) setAlbum(data);
+        if (!cancelled) setLoading(false);
+        // A quota pause is not an error: keep the basic details on screen and
+        // ask for the tracklist again by itself, a bounded number of times.
+        for (let n = 0; !cancelled && isTracklistPaused(data); n++) {
+          const seconds = tracklistRetryDelay(data.retryAfter, n);
+          if (seconds === null) break;
+          setTracklistWaiting(true);
+          await new Promise((resolve) => setTimeout(resolve, (seconds + Math.random() * 2) * 1000));
+          if (cancelled) return;
+          try {
+            data = await api.getAlbumDetails(id);
+            if (!cancelled) setAlbum(data);
+          } catch {
+            break;
+          }
+        }
       } catch (err) {
         console.error("Error loading album:", err);
         if (!cancelled) setError({ status: err.status });
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setTracklistWaiting(false);
+        }
       }
     };
 
@@ -524,7 +545,9 @@ export default function AlbumPage({ params }) {
               </h3>
               {(!album.tracks || album.tracks.length === 0) && (
                 <p className="text-xs text-stone-500 py-3">
-                  Tracklist temporarily unavailable. Basic album details are shown.
+                  {tracklistWaiting && isTracklistPaused(album)
+                    ? "Loading tracklist…"
+                    : "Tracklist temporarily unavailable. Basic album details are shown."}
                 </p>
               )}
               {album.metadataStatus === "partial" && (

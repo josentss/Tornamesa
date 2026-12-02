@@ -57,9 +57,18 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: 'Album lookup failed' }, { status: 503 });
   }
 
-  const fallback = () => local
-    ? respond(fallbackAlbum(local))
-    : NextResponse.json({ error: 'Album details are temporarily unavailable' }, { status: 503 });
+  // `retryAfter` tells the page the tracklist is only paused (quota, timeout)
+  // and will be retried by itself; plain fallbacks (e.g. 404) carry none.
+  const fallback = (retryAfter = null) => local
+    ? respond({ ...fallbackAlbum(local), ...(retryAfter ? { retryAfter } : {}) })
+    : NextResponse.json({ error: 'Album details are temporarily unavailable' }, {
+        status: 503,
+        headers: retryAfter ? { 'Retry-After': String(retryAfter) } : {},
+      });
+  const pauseSeconds = (value, fallbackSeconds) => {
+    const n = Math.ceil(Number(value));
+    return Number.isFinite(n) && n > 0 ? Math.min(n, 120) : fallbackSeconds;
+  };
 
   // Explicitly offline (for testing and degraded operation): 0 Spotify calls.
   const url = new URL(request.url);
@@ -73,7 +82,8 @@ export async function GET(request, { params }) {
       if (res.status !== 429 && res.status !== 404) {
         console.warn('Spotify album request failed:', res.status);
       }
-      return fallback();
+      if (res.status === 429) return fallback(pauseSeconds(res.headers.get('Retry-After'), 15));
+      return fallback(res.status >= 500 ? 5 : null);
     }
 
     const album = await res.json();
@@ -130,6 +140,6 @@ export async function GET(request, { params }) {
     return respond(details);
   } catch (e) {
     console.warn('album detail fallback:', e.message);
-    return fallback();
+    return fallback(5);
   }
 }
