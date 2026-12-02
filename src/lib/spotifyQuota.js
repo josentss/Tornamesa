@@ -98,8 +98,10 @@ export async function holdSpotifyRequests(seconds) {
 
 const WINDOW_MS = 30000;
 const BUDGET_KEY = 'tornamesa:spotify:budget-v2';
-// Default 4 calls per rolling 30 s (SPOTIFY_CALLS_PER_30S, 1-12): conservative on
-// purpose, because one real Spotify 429 pauses everything for a long time.
+// Default 6 calls per rolling 30 s (SPOTIFY_CALLS_PER_30S, 1-12). Production logs
+// showed every rejection came from this own cap (never from Spotify) with 4, so
+// interactive use was being throttled for no protective gain. Spotify publishes
+// no number, so it stays well below the ~180 requests/min seen in community tests.
 // Capacity kept free for higher tiers: user-requested search and tracklists
 // (high) can always use the whole allowance; first artist pages and missing
 // photos (medium) leave one call; speculative or continued discovery (low)
@@ -110,7 +112,7 @@ export function spotifyGlobalLimit() {
   const requested = Number(process.env.SPOTIFY_CALLS_PER_30S);
   return Number.isFinite(requested) && requested > 0
     ? Math.min(12, Math.max(1, Math.floor(requested)))
-    : 4;
+    : 6;
 }
 
 export function priorityLimit(priority) {

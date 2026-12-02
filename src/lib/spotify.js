@@ -70,6 +70,20 @@ export function clearSpotifyToken() {
   tokenExpiry = 0;
 }
 
+// A person who just asked for something (search, tracklist) should wait a few
+// seconds rather than see an error: when our own budget is momentarily full and
+// frees up soon, wait once and try again. Never for cooldowns or background work.
+const USER_WAIT_SECONDS = 8;
+async function reserveWithGrace(priority, endpoint) {
+  let gate = await reserveSpotifyRequest(priority);
+  if (!gate.allowed && priority === 'high' && gate.reason === 'LOCAL_BUDGET' && gate.retryAfter <= USER_WAIT_SECONDS) {
+    logSpotifyCall({ endpoint, priority, source: 'gate', reason: 'WAITED', retryAfter: gate.retryAfter });
+    await new Promise(resolve => setTimeout(resolve, gate.retryAfter * 1000 + 100));
+    gate = await reserveSpotifyRequest(priority);
+  }
+  return gate;
+}
+
 function gateDenied(gate, endpoint, priority) {
   logSpotifyCall({ endpoint, priority, source: 'gate', reason: gate.reason, status: 429, retryAfter: gate.retryAfter });
   return new Response(JSON.stringify({
@@ -91,7 +105,7 @@ export async function spotifyFetch(url, options = {}) {
   // 'medium' (first artist page, missing photo) or 'low' (continued discovery).
   const { priority = 'high', ...fetchOptions } = options;
   const endpoint = logicalSpotifyEndpoint(url);
-  const gate = await reserveSpotifyRequest(priority);
+  const gate = await reserveWithGrace(priority, endpoint);
   if (!gate.allowed) return gateDenied(gate, endpoint, priority);
 
   const started = Date.now();
@@ -106,7 +120,7 @@ export async function spotifyFetch(url, options = {}) {
   let response = await doFetch(token);
   if (response.status === 401) {
     clearSpotifyToken();
-    const retryGate = await reserveSpotifyRequest(priority);
+    const retryGate = await reserveWithGrace(priority, endpoint);
     if (!retryGate.allowed) return gateDenied(retryGate, endpoint, priority);
     token = await getSpotifyToken(true);
     response = await doFetch(token);
