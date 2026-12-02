@@ -51,5 +51,5 @@ test('429 preserves results and cursor, empty filtered page advances and retry b
   const page = normalizeArtistAlbums({ items: [{ ...remoteAlbum(3), album_type: 'compilation', total_tracks: 12 }], next: 'next' }, 10, artistId, 'single');
   assert.deepEqual(page.albums, []); assert.equal(page.nextOffset, 20);
   assert.equal(mergeReleasePage(a, remotePage(10, page.albums, page.nextOffset)).remoteNext, 20);
-  assert.equal(waitSeconds(30, 2), null); assert.equal(ARTIST_CALLS_PER_30S, 3);
+  assert.equal(waitSeconds(30, 2), null); assert.equal(ARTIST_CALLS_PER_30S, 4);
 });

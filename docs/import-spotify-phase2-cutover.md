@@ -15,7 +15,7 @@
 - Redis allows at most 3 searches per user/source file per hour (2 per chunk).
 - Each unresolved line uses one Spotify search, maximum 10 results, not three searches.
 - 429, QUOTA_EXCEEDED and Retry-After activate a shared cooldown; no retry loop.
-- The Spotify outbound budget defaults to 4 calls per rolling 30 seconds and can be configured via SPOTIFY_CALLS_PER_30S (1–12). This is an application safety cap, not Spotify's published quota.
+- The Spotify outbound budget defaults to 6 calls per rolling 30 seconds and can be configured via SPOTIFY_CALLS_PER_30S (1–12). This is an application safety cap, not Spotify's published quota.
 - Normal search reads Supabase first. With 8 or more local results it skips Spotify; a small link offers explicit additional Spotify discovery.
 - Remote search results are persisted in one awaited batch, without overwriting existing positive durations.
 - Album pages have a one-hour temporary metadata cache (Upstash when available, otherwise per-instance memory). At most two additional pages of tracks are requested. The artist/genres request has been removed.

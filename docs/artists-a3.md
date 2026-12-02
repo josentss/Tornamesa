@@ -236,3 +236,13 @@ Con las etapas 1–4 el PDF queda cubierto en código: cuota/429, cobertura y cu
 Descartado a propósito: unir Albums y Singles en una sola primera llamada (`include_groups=album,single`). Los offsets son por grupo; compartir una página desalinearía los cursores y reintroduciría el "fin falso" que A3.9 corrige.
 
 Seguimiento (no bloquea A3): medir tiempos y rechazos con los logs `[spotify]` (`priority`, `reason`); paginación local por cursor de clave y marcador de truncado al tope de 990; precalentado de artistas populares con prioridad baja (requiere un proceso programado, p. ej. Vercel Cron).
+
+## A3.10 · Ajuste con logs reales de producción (base PR #51)
+
+Evidencia (30 min de logs de Vercel, búsqueda + dos artistas largos + tracklists a la vez): todas las llamadas que sí llegaron a Spotify devolvieron 200 (100–500 ms) y **ningún rechazo vino de Spotify**: todos fueron del límite propio (`source:"gate"`, `LOCAL_BUDGET`). Con 4 llamadas/30 s, búsqueda + tracklist + foto del artista + otra búsqueda ya agotaban el cupo: una búsqueda recibió 429 propio y un tracklist de 21 Savage mostró "Tracklist temporarily unavailable" aunque Spotify estaba sana (al recargar 5 s después cargó). Bajar el límite a 4 en la etapa 4 empeoró la experiencia sin proteger de nada observado.
+
+- **Límite global por defecto 6/30 s** (alta 6, media 5, baja 4) y **artistas hasta 4/30 s** (`min(4, global − 2)`). Spotify no publica el número; sigue muy por debajo de los ~180/min citados por la comunidad. Se puede ajustar o revertir sin parche con `SPOTIFY_CALLS_PER_30S` en Vercel.
+- **Espera acotada para acciones del usuario:** una llamada de prioridad alta (búsqueda, tracklist) que encuentra el presupuesto propio lleno y libre en ≤ 8 s espera una vez y reintenta, en lugar de devolver un error. No se espera por cooldowns, pausas largas ni trabajo en segundo plano; nunca hay bucle (un segundo rechazo se devuelve). El log registra `reason:"WAITED"`.
+- El ritmo total de llamadas de un catálogo es el mismo (cada página se pide una vez); solo cambia lo rápido que se completa. El riesgo que no se ve en estos logs es la cuota de largo plazo del modo desarrollo (`QUOTA_EXCEEDED`, contada por cuenta de desarrollador y no publicada): se vigila con los logs; si aparece `QUOTA_EXCEEDED` se vuelve a bajar `SPOTIFY_CALLS_PER_30S`.
+
+Vigilar en logs tras desplegar: líneas `source:"spotify"` con `reason` `SPOTIFY_429`/`QUOTA_EXCEEDED` (deben seguir ausentes) y la frecuencia de `LOCAL_BUDGET` y `WAITED`.

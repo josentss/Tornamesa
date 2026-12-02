@@ -38,18 +38,18 @@ delete process.env.SPOTIFY_CALLS_PER_30S;
 const quota = await load(quotaSrc);
 const reset = () => { shared.zset = []; shared.cooldown.clear(); };
 
-test('default allowance is 4 per 30 s; tiers leave capacity for search and tracklists (high 4, medium 3, low 2)', () => {
-  assert.equal(quota.spotifyGlobalLimit(), 4);
-  assert.deepEqual(['high', 'medium', 'low'].map(quota.priorityLimit), [4, 3, 2]);
-  assert.equal(quota.priorityLimit('unknown'), 2); // unrecognized priorities are treated as low
+test('default allowance is 6 per 30 s; tiers leave capacity for search and tracklists (high 6, medium 5, low 4)', () => {
+  assert.equal(quota.spotifyGlobalLimit(), 6);
+  assert.deepEqual(['high', 'medium', 'low'].map(quota.priorityLimit), [6, 5, 4]);
+  assert.equal(quota.priorityLimit('unknown'), 4); // unrecognized priorities are treated as low
 });
 
-test('artist budget never exceeds 3 and always leaves two calls for search/tracklists', () => {
+test('artist budget never exceeds its max (4) and always leaves two calls for search/tracklists', () => {
   const saved = process.env.SPOTIFY_CALLS_PER_30S;
   try {
-    for (const [global, expected] of [[undefined, 2], [12, 3], [5, 3], [4, 2], [3, 1], [2, 1], [1, 1]]) {
+    for (const [global, expected] of [[undefined, 4], [12, 4], [5, 3], [4, 2], [3, 1], [2, 1], [1, 1]]) {
       if (global === undefined) delete process.env.SPOTIFY_CALLS_PER_30S; else process.env.SPOTIFY_CALLS_PER_30S = String(global);
-      assert.equal(quota.artistCallBudget(3), expected, 'global ' + global);
+      assert.equal(quota.artistCallBudget(4), expected, 'global ' + global);
     }
   } finally { if (saved === undefined) delete process.env.SPOTIFY_CALLS_PER_30S; else process.env.SPOTIFY_CALLS_PER_30S = saved; }
 });
@@ -57,18 +57,18 @@ test('artist budget never exceeds 3 and always leaves two calls for search/track
 test('concurrent low-priority calls from many instances cannot use the reserved capacity', async () => {
   reset();
   const lows = await Promise.all(Array.from({ length: 40 }, () => quota.reserveSpotifyRequest('low')));
-  assert.equal(lows.filter(r => r.allowed).length, 2);
+  assert.equal(lows.filter(r => r.allowed).length, 4);
   // A search arriving right after still has its two calls.
   const highs = await Promise.all(Array.from({ length: 10 }, () => quota.reserveSpotifyRequest('high')));
   assert.equal(highs.filter(r => r.allowed).length, 2);
-  assert.equal(shared.zset.length, 4); // never above the global allowance
+  assert.equal(shared.zset.length, 6); // never above the global allowance
 });
 
 test('mixed concurrent traffic never exceeds the global limit and denials carry a real wait', async () => {
   reset();
   const tiers = ['high', 'medium', 'low'];
   const results = await Promise.all(Array.from({ length: 60 }, (_, i) => quota.reserveSpotifyRequest(tiers[i % 3])));
-  assert.ok(results.filter(r => r.allowed).length <= 4);
+  assert.ok(results.filter(r => r.allowed).length <= 6);
   const denied = results.find(r => !r.allowed);
   assert.equal(denied.reason, 'LOCAL_BUDGET');
   assert.ok(denied.retryAfter >= 1 && denied.retryAfter <= 30);

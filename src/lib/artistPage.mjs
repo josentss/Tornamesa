@@ -18,7 +18,7 @@ const COVERAGE_COMPLETE_SECONDS = 7 * 24 * 60 * 60;
 const coverageKey = (group, market, id) => `tornamesa:spotify:artist-coverage:v2:${group}:${market}:${id}`;
 const validOffset = value => Number.isInteger(value) && value >= 0 && value <= MAX_OFFSET && value % PAGE_SIZE === 0;
 // A cold artist needs three calls: profile, albums and singles.
-export const ARTIST_CALLS_PER_30S = 3;
+export const ARTIST_CALLS_PER_30S = 4;
 export const SPOTIFY_TIMEOUT_MS = 8000;
 // A profile saved without a photo is asked again after a day, not a month.
 const NO_PHOTO_TTL_MS = 24 * 60 * 60 * 1000;
