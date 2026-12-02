@@ -70,8 +70,8 @@ export function clearSpotifyToken() {
   tokenExpiry = 0;
 }
 
-function gateDenied(gate, endpoint) {
-  logSpotifyCall({ endpoint, source: 'gate', reason: gate.reason, status: 429, retryAfter: gate.retryAfter });
+function gateDenied(gate, endpoint, priority) {
+  logSpotifyCall({ endpoint, priority, source: 'gate', reason: gate.reason, status: 429, retryAfter: gate.retryAfter });
   return new Response(JSON.stringify({
     error: { status: 429, reason: gate.reason, message: 'Spotify temporarily unavailable' },
   }), {
@@ -87,33 +87,36 @@ function gateDenied(gate, endpoint) {
  * budget again instead of bypassing the gate.
  */
 export async function spotifyFetch(url, options = {}) {
+  // priority: 'high' (default; user-requested search and tracklists),
+  // 'medium' (first artist page, missing photo) or 'low' (continued discovery).
+  const { priority = 'high', ...fetchOptions } = options;
   const endpoint = logicalSpotifyEndpoint(url);
-  const gate = await reserveSpotifyRequest();
-  if (!gate.allowed) return gateDenied(gate, endpoint);
+  const gate = await reserveSpotifyRequest(priority);
+  if (!gate.allowed) return gateDenied(gate, endpoint, priority);
 
   const started = Date.now();
   let token = await getSpotifyToken();
   const doFetch = (accessToken) =>
     fetch(url, {
-      ...options,
+      ...fetchOptions,
       cache: 'no-store',
-      headers: { ...(options.headers || {}), Authorization: `Bearer ${accessToken}` },
+      headers: { ...(fetchOptions.headers || {}), Authorization: `Bearer ${accessToken}` },
     });
 
   let response = await doFetch(token);
   if (response.status === 401) {
     clearSpotifyToken();
-    const retryGate = await reserveSpotifyRequest();
-    if (!retryGate.allowed) return gateDenied(retryGate, endpoint);
+    const retryGate = await reserveSpotifyRequest(priority);
+    if (!retryGate.allowed) return gateDenied(retryGate, endpoint, priority);
     token = await getSpotifyToken(true);
     response = await doFetch(token);
   }
 
   if (response.status === 429) {
     const info = await recordSpotify429(response);
-    logSpotifyCall({ endpoint, source: 'spotify', reason: info.reason, status: 429, retryAfter: info.retryAfter, durationMs: Date.now() - started });
+    logSpotifyCall({ endpoint, priority, source: 'spotify', reason: info.reason, status: 429, retryAfter: info.retryAfter, durationMs: Date.now() - started });
   } else {
-    logSpotifyCall({ endpoint, source: 'spotify', status: response.status, durationMs: Date.now() - started });
+    logSpotifyCall({ endpoint, priority, source: 'spotify', status: response.status, durationMs: Date.now() - started });
   }
   return response;
 }

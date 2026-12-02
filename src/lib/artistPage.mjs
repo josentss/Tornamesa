@@ -158,7 +158,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
     let profileWait = 0;
     // v2: do not reuse a cached answer that had no photo.
     const fresh = await remote(`profile:v2:${id}`, async () => {
-      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}`, { signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS) });
+      const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}`, { signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS), priority: 'medium' });
       if (!res.ok) return null;
       const data = await res.json();
       if (data?.id !== id || !validName(data.name) || !Array.isArray(data.images)) return null;
@@ -185,7 +185,8 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   const page = await remote(releaseKey(group, market, id, offset), async () => {
     const includeGroups = group === 'all' ? 'album,single' : group;
     const res = await spotifyFetch(`https://api.spotify.com/v1/artists/${id}/albums?include_groups=${includeGroups}&market=${market}&limit=${PAGE_SIZE}&offset=${offset}`,
-      { signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS) });
+      // The first page of a section is medium priority; continued discovery is low.
+      { signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS), priority: offset === 0 ? 'medium' : 'low' });
     if (!res.ok) {
       if (res.status === 429) {
         const value = res.headers?.get('Retry-After');

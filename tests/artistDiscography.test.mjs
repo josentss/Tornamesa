@@ -152,7 +152,7 @@ test('two five-release previews and a full grid; no countdown or blurred artwork
   assert.match(page, /SpotifyAttribution/); assert.match(grid, /SpotifyAttribution/);
   assert.match(header, /w-full h-full object-cover rounded-full/); assert.match(header, /href=\{artist\.spotifyUrl\}/);
   assert.doesNotMatch(header, /blur|url\(|filter:/);
-  assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(ARTIST_CALLS_PER_30S, '30 s'\)/);
+  assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(artistCallBudget\(ARTIST_CALLS_PER_30S\), '30 s'\)/);
 });
 
 const loaded = (extra = {}) => ({ ...emptyShelf(), loaded: true, ...extra });

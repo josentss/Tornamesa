@@ -217,3 +217,22 @@ QA: abrir `/artist/<id>/singles` de un artista con muchos singles (Drake, Björk
 - **Presupuesto por visita (corrección de la etapa 3).** La vista previa tiene un tope de 2 páginas **por sección**; el listado completo, 20 por artista. Antes el contador era compartido y Albums podía agotar las páginas de la vista previa de Singles. Las reanudaciones automáticas también cuentan por sección.
 
 QA: Boris → *Flood* aparece en Singles & EPs tras recorrer sus páginas; Drake y Björk muestran ahora también sus singles de una pista (listas más largas); en un artista nuevo, la vista previa de Singles se llena sin abrir el listado completo.
+
+## A3.9 · Etapa 4 — Prioridades de cuota, tracklists y límite más prudente (base PR #50)
+
+- **Límite global más bajo:** por defecto 4 llamadas por 30 s (antes 5), configurable con `SPOTIFY_CALLS_PER_30S` (1–12) en Vercel sin tocar código. Un 429 real de Spotify pausa todo durante mucho más tiempo que unos segundos de espera propia, así que se prefiere ir por debajo.
+- **Prioridades sobre un único contador atómico** (script Lua en Redis, ventana deslizante exacta, válido entre instancias): *alta* (búsqueda, tracklists, importaciones; es el valor por defecto) usa todo el límite; *media* (primera página de una sección y foto del artista) deja 1 libre; *baja* (descubrimiento continuado, offset > 0) deja 2 libres. Con 4: alta 4, media 3, baja 2. Los niveles comparten contador, así que nunca suman más que el límite.
+- **Artistas:** su tope (3 por 30 s) ahora se reduce solo si el global baja: `min(3, global − 2)`, mínimo 1. Con el valor por defecto son 2 y siempre quedan 2 llamadas para búsqueda y tracklists.
+- Una llamada pausada por cooldown no consume presupuesto; el reintento tras 401 conserva la prioridad. Sin Redis: fallback por instancia respetando el tope del nivel. Los logs `[spotify]` incluyen `priority`.
+- **Tracklists:** mostrar una discografía nunca pide detalles de álbum (verificado por prueba). Un tracklist **parcial** se guarda solo 5 min (antes 1 h) para poder completarse en cuanto haya cuota; el completo sigue 1 h. Los datos básicos de respaldo no se guardan como tracklist.
+- **Efecto esperado:** ritmo de descubrimiento de artistas algo más lento (2 llamadas por 30 s), a cambio de menos 429 reales y de que búsqueda y tracklists no queden bloqueados por el recorrido de catálogos. Si siguen apareciendo 429, revisar los logs `[spotify]` y filtrar por `reason`: `SPOTIFY_429`/`QUOTA_EXCEEDED` (Spotify) frente a `LOCAL_BUDGET`/`COOLDOWN` (límite propio).
+
+Pruebas: `tests/spotifyPriorities.test.mjs` (incluye el script Lua contra un Redis real cuando `redis-server` está instalado; se omite si no) y `tests/albumDetailPartialTtl.test.mjs`.
+
+### Cierre A3.9 y seguimiento
+
+Con las etapas 1–4 el PDF queda cubierto en código: cuota/429, cobertura y cursor reanudable, carga silenciosa, clasificación (singles de una pista incluidos), prioridades de cuota y tracklists parciales. Verificación pendiente en Preview: caso "tres artistas nuevos en un minuto" (búsqueda siempre disponible; las páginas de artista se llenan solas en uno o dos minutos).
+
+Descartado a propósito: unir Albums y Singles en una sola primera llamada (`include_groups=album,single`). Los offsets son por grupo; compartir una página desalinearía los cursores y reintroduciría el "fin falso" que A3.9 corrige.
+
+Seguimiento (no bloquea A3): medir tiempos y rechazos con los logs `[spotify]` (`priority`, `reason`); paginación local por cursor de clave y marcador de truncado al tope de 990; precalentado de artistas populares con prioridad baja (requiere un proceso programado, p. ej. Vercel Cron).
