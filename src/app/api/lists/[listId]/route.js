@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
-import { persistArtistCredits } from '@/lib/artistCredits.mjs';
+import { upsertAlbumFromSpotify } from '@/lib/albumResolve';
 import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
 import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 import { canViewWithFollows } from '@/lib/visibilityAccess';
@@ -22,26 +22,7 @@ async function ensureAlbum(supabase, albumId) {
     );
     if (!res.ok) return null;
     const albumData = await res.json();
-    const totalDuration = (albumData.tracks?.items || []).reduce(
-      (acc, t) => acc + (t.duration_ms || 0),
-      0
-    );
-    const row = {
-      spotify_id: albumData.id,
-      title: albumData.name,
-      artist: albumData.artists?.[0]?.name || 'Unknown',
-      cover_url: albumData.images?.[0]?.url || null,
-      duration_ms: totalDuration,
-    };
-    const { error } = await supabase.from('albums').upsert([row], { onConflict: 'spotify_id' });
-    if (error) throw error;
-    await persistArtistCredits(supabase, [albumData]);
-    return {
-      spotify_id: row.spotify_id,
-      title: row.title,
-      artist: row.artist,
-      cover_url: row.cover_url,
-    };
+    return await upsertAlbumFromSpotify(albumData);
   } catch (e) {
     console.error('ensureAlbum failed:', albumId, e);
     return null;

@@ -17,7 +17,7 @@ function fallbackAlbum(row) {
     artist: row.artist || 'Unknown',
     coverUrl: row.cover_url || null,
     genres: [],
-    releaseDate: 'N/A',
+    releaseDate: row.release_date ? String(row.release_date).split('-')[0] : 'N/A',
     totalDuration: mins > 0 ? `${mins} min` : 'N/A',
     tracks: [],
     spotifyUrl: `https://open.spotify.com/album/${row.spotify_id}`,
@@ -53,7 +53,7 @@ export async function GET(request, { params }) {
   if (detail) return respond(detail);
 
   const { data: local, error: localError } = await supabase.from('albums')
-    .select('spotify_id, title, artist, cover_url, duration_ms')
+    .select('spotify_id, title, artist, cover_url, duration_ms, release_date')
     .eq('spotify_id', id).maybeSingle();
   if (localError) {
     console.error('album catalog read:', localError);

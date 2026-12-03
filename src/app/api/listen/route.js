@@ -4,7 +4,7 @@ import { spotifyFetch } from '@/lib/spotify';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { getRequestUser, unauthorized } from '@/lib/apiAuth';
 import { normalizeTimeZone } from '@/lib/timezone';
-import { persistArtistCredits } from '@/lib/artistCredits.mjs';
+import { upsertAlbumFromSpotify } from '@/lib/albumResolve';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,22 +57,7 @@ export async function POST(request) {
         );
       }
       const albumData = await spotifyResponse.json();
-      const totalDuration = (albumData.tracks?.items || []).reduce(
-        (acc, t) => acc + (t.duration_ms || 0),
-        0
-      );
-      const { error: albumError } = await supabase.from('albums').upsert(
-        {
-          spotify_id: albumData.id,
-          title: albumData.name,
-          artist: albumData.artists?.[0]?.name || 'Unknown',
-          cover_url: albumData.images?.[0]?.url || null,
-          duration_ms: totalDuration,
-        },
-        { onConflict: 'spotify_id' }
-      );
-      if (albumError) throw albumError;
-      await persistArtistCredits(supabase, [albumData]);
+      await upsertAlbumFromSpotify(albumData);
     }
 
     // Do not silently overwrite an established profile timezone when the

@@ -151,3 +151,13 @@ Copiar este bloque al plan o descripción de cada PR y actualizar esta guía **e
 | A7 | Artistas favoritos con RLS | Pendiente |
 
 Entregas mediante parches Git locales; el propietario aplica migraciones y abre PR. Ver [A1](artists-a1.md). No cambiar los Wrapped aprobados ni las estadísticas en A1.
+
+## Fase R — respaldos de metadata en Supabase
+
+| Etapa | Alcance | Estado |
+|---|---|---|
+| R1 | Tracklists respaldados (A3.12) y por disco (A3.14) | Hecho; verificado por el propietario el 3-12-2026 |
+| R2 | Escritura única y «solo mejora», UPC ([detalle](backups-r.md)) | Verificar: aplicar SQL y QA |
+| R3 | Géneros de artista, discografía y cobertura en Supabase | Pendiente |
+| R4 | Vista de salud del respaldo | Pendiente |
+| R5 | Imágenes en Storage | Opcional; requiere decisión |
