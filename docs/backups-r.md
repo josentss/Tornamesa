@@ -92,3 +92,27 @@ drop function public.advance_artist_coverage(text,text,text,integer,integer);
 drop table public.artist_discography_coverage;
 commit;
 ```
+
+## R4 · Mantenimiento con las visitas y salud del respaldo
+
+**Regla:** se muestra al instante lo guardado; Spotify solo se consulta cuando alguien entra y el dato ya venció. No hay tareas programadas. Spotify no avisa de los cambios, así que un cambio se ve en la primera visita posterior al plazo.
+
+| Dato | Cuándo se revisa |
+|---|---|
+| Foto y nombre de artista | Al visitar el artista, pasados 15 días (`TORNAMESA_ARTIST_REFRESH_DAYS`, 1–90) |
+| Artista sin foto, o enlace que no carga | Como máximo una vez al día por artista |
+| Discografía completa | A los 7 días vence la cobertura y la visita vuelve a preguntar |
+| Portada de álbum | Gratis, cuando llega en cualquier respuesta (búsqueda, discografía, álbum) |
+| Tracklist | Al abrir el álbum, pasados 30 días |
+
+Las imágenes se guardan solo como enlace (R5 descartada). Un enlace que no carga muestra una imagen neutra.
+
+**Aplicar:** `supabase/migrations/20261205_01_backup_health.sql` (requiere R2 y R3).
+
+**Consultar**
+```sql
+select * from public.backup_health order by orden;
+```
+Si cambias `TORNAMESA_ARTIST_REFRESH_DAYS`, la vista sigue contando con 15 días.
+
+**Revertir:** `drop view public.backup_health;`

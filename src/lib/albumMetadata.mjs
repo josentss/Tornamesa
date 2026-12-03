@@ -5,6 +5,7 @@ const ALBUM_TYPES = ['album', 'single', 'compilation'];
 export const RELEASE_DATE = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
 
 const UPC = /^\d{8,14}$/;
+const COVER = /^https:\/\/(?:i\.scdn\.co|mosaic\.scdn\.co|wrapped-images\.spotifycdn\.com)\//;
 
 // Basic catalog row from a full Spotify album object. The embedded track page
 // holds at most 50 tracks, so duration_ms is only summed when the list is whole;
@@ -49,6 +50,9 @@ export function collectAlbumMetadata(rawAlbums, now = Date.now()) {
     if (typeof album.release_date === 'string' && RELEASE_DATE.test(album.release_date)) {
       fields.release_date = album.release_date;
     }
+    // A cover link that arrives with any response refreshes the saved one for free.
+    const cover = album.images?.[0]?.url;
+    if (typeof cover === 'string' && COVER.test(cover)) fields.cover_url = cover;
     if (!Object.keys(fields).length) continue;
     fields.metadata_fetched_at = new Date(now).toISOString();
     result.set(album.id, { id: album.id, fields });

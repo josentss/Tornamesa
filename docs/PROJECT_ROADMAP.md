@@ -158,6 +158,6 @@ Entregas mediante parches Git locales; el propietario aplica migraciones y abre 
 |---|---|---|
 | R1 | Tracklists respaldados (A3.12) y por disco (A3.14) | Hecho; verificado por el propietario el 3-12-2026 |
 | R2 | Escritura única y «solo mejora», UPC ([detalle](backups-r.md)) | Hecho (PR #57); SQL aplicado y verificado por el propietario el 3-12-2026 |
-| R3 | Cobertura de discografía en Supabase y protección de datos de artista ([detalle](backups-r.md)) | Verificar: aplicar SQL y QA |
-| R4 | Vista de salud del respaldo | Pendiente |
-| R5 | Imágenes en Storage | Opcional; requiere decisión |
+| R3 | Cobertura de discografía en Supabase y protección de datos de artista ([detalle](backups-r.md)) | Hecho (PR #58); verificado por el propietario el 3-12-2026, incluida la recarga sin claves en Redis |
+| R4 | Revisión de enlaces al visitar, enlaces rotos y vista `backup_health` ([detalle](backups-r.md)) | Verificar: aplicar SQL y QA |
+| R5 | Imágenes en Storage | Descartada por el propietario: acumularía archivos que quedarían obsoletos; se guardan solo enlaces |
