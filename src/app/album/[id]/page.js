@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { isTracklistPaused, tracklistRetryDelay } from "@/lib/tracklistRetry.mjs";
+import { isTracklistPaused, tracklistRetryDelay, tracklistRetryJitter } from "@/lib/tracklistRetry.mjs";
 import { useAuth } from "@/context/AuthContext";
 import { Header, Footer } from "@/components/shared";
 import { AlbumSkeleton } from "@/components/Skeletons";
@@ -109,13 +109,14 @@ export default function AlbumPage({ params }) {
           const seconds = tracklistRetryDelay(data.retryAfter, n);
           if (seconds === null) break;
           setTracklistWaiting(true);
-          await new Promise((resolve) => setTimeout(resolve, (seconds + Math.random() * 2) * 1000));
+          await new Promise((resolve) => setTimeout(resolve, (seconds + tracklistRetryJitter(seconds)) * 1000));
           if (cancelled) return;
           try {
             data = await api.getAlbumDetails(id);
             if (!cancelled) setAlbum(data);
           } catch {
-            break;
+            // A transient network/server error must not end the wait: keep the
+            // basic details and ask again on the next round.
           }
         }
       } catch (err) {
@@ -548,6 +549,11 @@ export default function AlbumPage({ params }) {
                   {tracklistWaiting && isTracklistPaused(album)
                     ? "Loading tracklist…"
                     : "Tracklist temporarily unavailable. Basic album details are shown."}
+                  {!tracklistWaiting && isTracklistPaused(album) && (
+                    <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 underline hover:text-stone-300">
+                      Try again
+                    </button>
+                  )}
                 </p>
               )}
               {album.metadataStatus === "partial" && (

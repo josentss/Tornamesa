@@ -256,3 +256,14 @@ Problema: con un artista cargando en segundo plano (Héctor Lavoe) y dos discos 
 - Cada reintento pasa por la misma puerta de cuota (prioridad alta), así que no se salta ningún límite; un cooldown real solo cuesta una lectura de Redis.
 
 QA: abrir un disco largo de un artista prolífico mientras otro artista carga en otra pestaña; si el cupo está lleno debe aparecer "Loading tracklist…" y luego las pistas, sin recargar. En logs, el `albums/:id` fallido aparece con `source:"gate"` y su `retryAfter`, seguido de una llamada `source:"spotify"` con 200.
+
+## A3.13 – Tracklist retry that actually arrives
+
+Opening several albums in a row left "Loading tracklist…" on screen until F5.
+Causes addressed: the retry allowance (5 tries, ≤20 s) ran out while the shared
+Spotify budget was busy, one failed request ended the wait, and the request had
+no `cache: 'no-store'`. Now: up to 12 tries (3–30 s, announced `retryAfter`
+honored) with random spread so simultaneous pages do not collide, transient
+errors keep waiting, requests bypass HTTP caches, and when the allowance is
+spent a "Try again" link replaces the dead end. A3.12 (Supabase backup) still
+removes most of these waits for already-loaded albums.
