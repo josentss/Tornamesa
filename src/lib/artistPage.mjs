@@ -13,8 +13,8 @@ const MAX_CACHED_PAGES = 20;
 // not yet confirmed as read AND saved. COVERAGE_COMPLETE means Spotify
 // confirmed the end. Partial progress outlives the 24 h page cache.
 export const COVERAGE_COMPLETE = 1_000_000;
-const COVERAGE_PARTIAL_SECONDS = 30 * 24 * 60 * 60;
-const COVERAGE_COMPLETE_SECONDS = 7 * 24 * 60 * 60;
+export const COVERAGE_PARTIAL_SECONDS = 30 * 24 * 60 * 60;
+export const COVERAGE_COMPLETE_SECONDS = 7 * 24 * 60 * 60;
 const coverageKey = (group, market, id) => `tornamesa:spotify:artist-coverage:v2:${group}:${market}:${id}`;
 const validOffset = value => Number.isInteger(value) && value >= 0 && value <= MAX_OFFSET && value % PAGE_SIZE === 0;
 // A cold artist needs three calls: profile, albums and singles.

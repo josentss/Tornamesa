@@ -55,3 +55,40 @@ commit;
 ## Línea base (3-12-2026)
 
 5.057 álbumes; 3.854 sin tipo, fecha ni número de pistas; 4.821 sin duración; 3.630 sin créditos; 7 con tracklist respaldado; 675 artistas, 644 sin foto; 0 huérfanos en reseñas, listas y tops mensuales.
+
+## R3 · Cobertura de discografía durable
+
+**Qué había ya:** la página de artista sirve los lanzamientos guardados desde `albums` y `album_artists`. Lo único que vivía solo en Redis era hasta dónde se había verificado la discografía; al vaciarse, se volvía a pedir a Spotify.
+
+**Nuevo**
+- `artist_discography_coverage`: copia de esa frontera, con las mismas reglas (solo avanza con páginas leídas y guardadas; completa dura 7 días, parcial 30).
+- La cobertura que hoy está en Redis se copia sola cuando alguien visita el artista. Sin carga masiva ni peticiones extra.
+- Trigger `artists_keep_best`: un UPDATE no puede vaciar nombre, foto ni `fetched_at`.
+
+**Descartado de la guía:** `artist_releases` (duplicaba `album_artists`) y géneros (Spotify marca `genres` como obsoleto en el objeto artista).
+
+**Aplicar:** `supabase/migrations/20261204_01_artist_discography_coverage.sql`. El código funciona antes y después.
+
+**Verificar**
+```sql
+select to_regclass('public.artist_discography_coverage') is not null as tabla,
+       to_regprocedure('public.advance_artist_coverage(text,text,text,integer,integer)') is not null as funcion,
+       exists (select 1 from pg_trigger
+         where tgrelid='public.artists'::regclass and tgname='artists_keep_best') as trigger;
+-- Tras visitar un par de artistas:
+select a.name, c.release_group, c.market, c.next_offset, c.complete, c.updated_at
+from public.artist_discography_coverage c join public.artists a on a.spotify_id = c.artist_id
+order by c.updated_at desc limit 10;
+```
+
+**Apagar sin parche:** `TORNAMESA_DISCOGRAPHY_BACKUP=off` en Vercel y redeploy.
+
+**Revertir** (primero el código):
+```sql
+begin;
+drop trigger artists_keep_best on public.artists;
+drop function public.artists_keep_best();
+drop function public.advance_artist_coverage(text,text,text,integer,integer);
+drop table public.artist_discography_coverage;
+commit;
+```
