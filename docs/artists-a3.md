@@ -309,3 +309,12 @@ COMMIT;
 ```
 
 **Nota de cumplimiento (decisión del propietario del proyecto).** Los Términos de Desarrollador de Spotify limitan almacenar y compilar su contenido más allá de lo estrictamente necesario para operar la aplicación, y Spotify indica en su foro que la caché debe ser temporal. Que Tornamesa sea sin fines de lucro y de código abierto no elimina por sí solo esa restricción tal como está escrita. Este respaldo se acota para reducir el riesgo: solo discos abiertos por personas, renovación a los 30 días, enlace de vuelta a Spotify en cada disco, sin API ni servicio independiente de metadatos, interruptor de apagado y purga. La retención de 30 días y el catálogo persistente ya existente conviene revisarlos con Spotify (foro de desarrolladores o solicitud de cuota extendida). Una fuente abierta como MusicBrainz sería la alternativa sin esa restricción, como proyecto aparte.
+
+## A3.14 · Álbumes de varios discos
+
+Sin cambios de SQL: `album_tracks.disc_number` ya se guardaba desde A3.12. La ruta
+del álbum y la lectura del respaldo ahora devuelven `disc` por pista, y la página
+agrupa con `src/lib/trackDiscs.mjs`: si hay más de un disco muestra «Disc N» y la
+numeración reinicia en cada uno; los discos únicos se ven igual que antes. Los
+detalles que ya estaban en caché Redis (máx. 1 h) no traen `disc` y se muestran
+planos hasta que expiran. Verificar: abrir un álbum de 2 discos (p. ej. `5DFy4n6tGVadO1bqkEQw1I`).

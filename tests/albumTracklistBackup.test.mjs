@@ -79,7 +79,7 @@ test('read returns the stored list in order, and null when there is nothing trus
   const db = fakeSupabase({ albums: { data: { tracks_fetched_at: stamp, release_date: '1973-03-09' }, error: null },
     tracks: { data: [{ name: 'Calle Luna', duration_ms: 215000 }, { name: 'Che Che Colé', duration_ms: 185000 }], error: null } });
   const got = await readAlbumTracks(db, ID, {});
-  assert.deepEqual(got.tracks, [{ name: 'Calle Luna', duration: '3:35' }, { name: 'Che Che Colé', duration: '3:05' }]);
+  assert.deepEqual(got.tracks, [{ name: 'Calle Luna', disc: 1, duration: '3:35' }, { name: 'Che Che Colé', disc: 1, duration: '3:05' }]);
   assert.equal(got.durationMs, 400000);
   assert.equal(got.fetchedAt, stamp);
 

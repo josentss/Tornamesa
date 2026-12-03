@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { groupTracksByDisc } from "@/lib/trackDiscs.mjs";
 import { isTracklistPaused, tracklistRetryDelay, tracklistRetryJitter } from "@/lib/tracklistRetry.mjs";
 import { useAuth } from "@/context/AuthContext";
 import { Header, Footer } from "@/components/shared";
@@ -562,22 +563,31 @@ export default function AlbumPage({ params }) {
                 </p>
               )}
               <div className="space-y-0.5">
-                {album.tracks?.map((track, index) => (
-                  <div
-                    key={index}
-                    className="flex justify-between items-center py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg hover:bg-white/5 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <span className="text-stone-600 text-xs w-5 text-right font-mono flex-shrink-0">
-                        {index + 1}
-                      </span>
-                      <span className="text-sm text-stone-200 truncate">
-                        {track.name}
-                      </span>
-                    </div>
-                    <span className="text-stone-500 text-xs flex-shrink-0 ml-2 sm:ml-3">
-                      {track.duration}
-                    </span>
+                {groupTracksByDisc(album.tracks).discs.map(({ disc, tracks: discTracks }) => (
+                  <div key={disc}>
+                    {groupTracksByDisc(album.tracks).multi && (
+                      <p className="text-[10px] font-bold text-stone-500 uppercase tracking-widest pt-4 pb-1 px-2 sm:px-3">
+                        Disc {disc}
+                      </p>
+                    )}
+                    {discTracks.map((track, index) => (
+                      <div
+                        key={index}
+                        className="flex justify-between items-center py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg hover:bg-white/5 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                          <span className="text-stone-600 text-xs w-5 text-right font-mono flex-shrink-0">
+                            {index + 1}
+                          </span>
+                          <span className="text-sm text-stone-200 truncate">
+                            {track.name}
+                          </span>
+                        </div>
+                        <span className="text-stone-500 text-xs flex-shrink-0 ml-2 sm:ml-3">
+                          {track.duration}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>

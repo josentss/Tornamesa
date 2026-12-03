@@ -62,13 +62,13 @@ export async function readAlbumTracks(supabase, albumId, env = process.env) {
       .select('tracks_fetched_at, release_date').eq('spotify_id', albumId).maybeSingle();
     if (error || !album?.tracks_fetched_at) return null;
     const { data: rows, error: rowsError } = await supabase.from('album_tracks')
-      .select('name, duration_ms').eq('album_id', albumId).order('position').limit(MAX_TRACKS);
+      .select('name, duration_ms, disc_number').eq('album_id', albumId).order('position').limit(MAX_TRACKS);
     if (rowsError || !Array.isArray(rows) || rows.length === 0) return null;
     return {
       fetchedAt: album.tracks_fetched_at,
       releaseDate: album.release_date || null,
       durationMs: rows.reduce((sum, row) => sum + (Number(row.duration_ms) || 0), 0),
-      tracks: rows.map(row => ({ name: row.name, duration: formatDuration(row.duration_ms) })),
+      tracks: rows.map(row => ({ name: row.name, disc: Number(row.disc_number) || 1, duration: formatDuration(row.duration_ms) })),
     };
   } catch (e) {
     console.warn('album tracklist read:', e?.message);
