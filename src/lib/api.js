@@ -56,7 +56,7 @@ export const api = {
       { cache: 'no-store' }
     ),
 
-  getAlbumDetails: (id) => fetchApi(`/api/albums/${id}`),
+  getAlbumDetails: (id) => fetchApi(`/api/albums/${id}`, { cache: 'no-store' }),
 
   registerListen: async (albumId, userId, rating, review) =>
     fetchApi('/api/listen', {
