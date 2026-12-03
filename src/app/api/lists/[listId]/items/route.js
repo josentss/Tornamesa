@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
-import { persistArtistCredits } from '@/lib/artistCredits.mjs';
+import { upsertAlbumFromSpotify } from '@/lib/albumResolve';
 import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 
 export const dynamic = 'force-dynamic';
@@ -19,23 +19,7 @@ async function ensureAlbum(supabase, albumId) {
   if (!res.ok) return false;
 
   const albumData = await res.json();
-  const totalDuration = (albumData.tracks?.items || []).reduce(
-    (acc, t) => acc + (t.duration_ms || 0),
-    0
-  );
-
-  const { error } = await supabase.from('albums').upsert(
-    {
-      spotify_id: albumData.id,
-      title: albumData.name,
-      artist: albumData.artists?.[0]?.name || 'Unknown',
-      cover_url: albumData.images?.[0]?.url || null,
-      duration_ms: totalDuration,
-    },
-    { onConflict: 'spotify_id' }
-  );
-  if (error) throw error;
-  await persistArtistCredits(supabase, [albumData]);
+  await upsertAlbumFromSpotify(albumData);
   return true;
 }
 

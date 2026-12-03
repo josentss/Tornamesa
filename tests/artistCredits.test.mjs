@@ -39,7 +39,7 @@ test('integrates search, complete/partial album details and direct listen', () =
   assert.match(resolve,/await upsertAlbumsMapped\(mapped\.map\(\(\{ _noise, \.\.\.m \}\) => m\), items\)/);
   assert.match(resolve,/ignoreDuplicates: true/);
   assert.match(read('../src/app/api/albums/[id]/route.js'),/await upsertAlbumBasicFromSpotify\(album\)/);
-  assert.match(read('../src/app/api/listen/route.js'),/await persistArtistCredits\(supabase, \[albumData\]\)/);
+  assert.match(read('../src/app/api/listen/route.js'),/await upsertAlbumFromSpotify\(albumData\)/);
   assert.doesNotMatch(read('../src/lib/artistCredits.mjs'),/\bfetch\(|spotifyFetch\(/);
 });
 test('migration grants write/read only to service role and guards route names', () => {

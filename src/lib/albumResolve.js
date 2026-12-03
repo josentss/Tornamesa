@@ -1,6 +1,7 @@
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
 import { persistArtistCredits } from '@/lib/artistCredits.mjs';
+import { albumRowFromSpotify } from '@/lib/albumMetadata.mjs';
 
 // text helpers
 export function normalizeText(s) {
@@ -158,32 +159,28 @@ export async function upsertAlbumBasicFromSpotify(albumData) {
   if (mapped) await upsertAlbumsMapped([mapped], [albumData]);
 }
 
+// The only path that writes a full Spotify album into the catalog.
 export async function upsertAlbumFromSpotify(albumData) {
-  if (!albumData?.id) return;
+  const row = albumRowFromSpotify(albumData);
+  if (!row) return null;
   const supabase = createSupabaseServer();
   const { data: existing, error: readError } = await supabase
     .from('albums')
-    .select('duration_ms')
-    .eq('spotify_id', albumData.id)
+    .select('duration_ms, cover_url')
+    .eq('spotify_id', row.spotify_id)
     .maybeSingle();
   if (readError) throw readError;
 
-  const page = albumData.tracks;
-  const tracks = Array.isArray(page?.items) ? page.items : [];
-  const complete = page && !page.next &&
-    (!Number.isFinite(page.total) || tracks.length >= page.total);
-  const duration = complete
-    ? tracks.reduce((acc, t) => acc + (Number(t.duration_ms) || 0), 0)
-    : 0;
-  const { error } = await supabase.from('albums').upsert({
-    spotify_id: albumData.id,
-    title: albumData.name || 'Unknown',
-    artist: albumData.artists?.[0]?.name || 'Unknown',
-    cover_url: albumData.images?.[0]?.url || null,
-    duration_ms: duration > 0 ? duration : (existing?.duration_ms || 0),
-  }, { onConflict: 'spotify_id' });
+  if (!row.duration_ms) row.duration_ms = existing?.duration_ms || 0;
+  const { error } = await supabase.from('albums').upsert(row, { onConflict: 'spotify_id' });
   if (error) throw error;
   await persistArtistCredits(supabase, [albumData]);
+  return {
+    spotify_id: row.spotify_id,
+    title: row.title,
+    artist: row.artist,
+    cover_url: row.cover_url || existing?.cover_url || null,
+  };
 }
 
 // resolve por id
