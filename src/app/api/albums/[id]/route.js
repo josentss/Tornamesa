@@ -28,8 +28,10 @@ function fallbackAlbum(row) {
 
 function formatTrack(track) {
   const ms = Math.max(0, Number(track?.duration_ms) || 0);
+  const disc = Number(track?.disc_number);
   return {
     name: track?.name || 'Unknown track',
+    disc: Number.isInteger(disc) && disc >= 1 ? disc : 1,
     duration: `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')}`,
   };
 }
