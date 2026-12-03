@@ -267,3 +267,45 @@ honored) with random spread so simultaneous pages do not collide, transient
 errors keep waiting, requests bypass HTTP caches, and when the allowance is
 spent a "Try again" link replaces the dead end. A3.12 (Supabase backup) still
 removes most of these waits for already-loaded albums.
+
+## A3.12 · Respaldo de tracklists en Supabase
+
+Objetivo: depender menos de Spotify para datos que ya recibimos al abrir un disco. Cuando el tracklist llega **completo** se guarda; después se sirve desde Supabase sin llamar a Spotify mientras la copia sea reciente, y como última copia conocida si Spotify no responde. Las reviews, ratings, listas y el diario ya eran propios y no cambian.
+
+**Qué se guarda y cuándo**
+- Tabla `album_tracks` (posición, disco, nombre, duración en ms) y columna `albums.tracks_fetched_at`. Solo desde el servidor (RLS activa, sin acceso para `anon`/`authenticated`), con borrado en cascada al eliminar el disco.
+- Solo tracklists completos de discos que una persona abrió; nunca parciales ni datos dudosos (validación en JS y en la función SQL). No hay rastreo masivo: no se piden tracklists por adelantado.
+- Escritura atómica con `replace_album_tracklist(album, pistas)`; si falla, el usuario no lo nota.
+- Fecha (`release_date`) y duración total ya se guardaban; el tracklist completo es lo nuevo.
+
+**Cómo se usa** (`/api/albums/[id]`): caché Redis (1 h) → copia en Supabase si tiene menos de 30 días → Spotify. Si Spotify falla (cupo, 5xx, timeout) y existe copia, aunque sea antigua, se devuelve esa copia como `complete` (`source:"backup"`) en lugar de datos básicos. Cada vez que Spotify devuelve el tracklist completo, la copia se renueva. Mientras el SQL no esté aplicado, el código se comporta como antes.
+
+**Aplicar en Supabase** (no lo hace el código): ejecutar `supabase/migrations/20261202_01_album_tracklist_backup.sql` en el editor SQL. Es aditivo y breve (bloqueo máx. 5 s). Probada en Postgres 16: inserción, reemplazo completo, rechazo de datos inválidos sin tocar lo guardado, cascada, permisos y reversión.
+
+Verificación:
+```sql
+SELECT to_regclass('public.album_tracks') IS NOT NULL AS tabla,
+       EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_name='albums' AND column_name='tracks_fetched_at') AS columna,
+       to_regprocedure('public.replace_album_tracklist(text,jsonb)') IS NOT NULL AS funcion;
+-- Tras abrir un par de discos en la app:
+SELECT a.title, a.tracks_fetched_at, count(t.*) AS pistas
+FROM public.albums a JOIN public.album_tracks t ON t.album_id = a.spotify_id
+GROUP BY a.spotify_id ORDER BY a.tracks_fetched_at DESC LIMIT 10;
+```
+
+**Apagar sin parche:** variable `TORNAMESA_TRACKLIST_BACKUP=off` en Vercel (y redeploy); deja de leer y escribir. **Purgar lo guardado:**
+```sql
+TRUNCATE public.album_tracks;
+UPDATE public.albums SET tracks_fetched_at = NULL WHERE tracks_fetched_at IS NOT NULL;
+```
+**Revertir por completo:**
+```sql
+BEGIN;
+DROP FUNCTION public.replace_album_tracklist(text, jsonb);
+DROP TABLE public.album_tracks;
+ALTER TABLE public.albums DROP COLUMN tracks_fetched_at;
+COMMIT;
+```
+
+**Nota de cumplimiento (decisión del propietario del proyecto).** Los Términos de Desarrollador de Spotify limitan almacenar y compilar su contenido más allá de lo estrictamente necesario para operar la aplicación, y Spotify indica en su foro que la caché debe ser temporal. Que Tornamesa sea sin fines de lucro y de código abierto no elimina por sí solo esa restricción tal como está escrita. Este respaldo se acota para reducir el riesgo: solo discos abiertos por personas, renovación a los 30 días, enlace de vuelta a Spotify en cada disco, sin API ni servicio independiente de metadatos, interruptor de apagado y purga. La retención de 30 días y el catálogo persistente ya existente conviene revisarlos con Spotify (foro de desarrolladores o solicitud de cuota extendida). Una fuente abierta como MusicBrainz sería la alternativa sin esa restricción, como proyecto aparte.

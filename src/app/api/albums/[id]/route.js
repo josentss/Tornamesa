@@ -4,6 +4,7 @@ import { spotifyFetch } from '@/lib/spotify';
 import { upsertAlbumFromSpotify, upsertAlbumBasicFromSpotify } from '@/lib/albumResolve';
 import { readCachedAlbumDetails, storeCachedAlbumDetails } from '@/lib/albumDetailCache';
 import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
+import { readAlbumTracks, saveAlbumTracks, backupDetails, isFresh, trackBackupEnabled } from '@/lib/albumTracks.mjs';
 
 export const dynamic = 'force-dynamic';
 const ID = /^[a-zA-Z0-9]{22}$/;
@@ -57,9 +58,16 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: 'Album lookup failed' }, { status: 503 });
   }
 
+  // Backed-up complete tracklist (A3.12): served without calling Spotify while
+  // it is recent, and as the last known copy whenever Spotify cannot be asked.
+  const backup = local ? await readAlbumTracks(supabase, id) : null;
+  if (backup && isFresh(backup.fetchedAt)) return respond(backupDetails(local, id, backup));
+
   // `retryAfter` tells the page the tracklist is only paused (quota, timeout)
   // and will be retried by itself; plain fallbacks (e.g. 404) carry none.
-  const fallback = (retryAfter = null) => local
+  const fallback = (retryAfter = null) => backup
+    ? respond(backupDetails(local, id, backup))
+    : local
     ? respond({ ...fallbackAlbum(local), ...(retryAfter ? { retryAfter } : {}) })
     : NextResponse.json({ error: 'Album details are temporarily unavailable' }, {
         status: 503,
@@ -132,6 +140,8 @@ export async function GET(request, { params }) {
     if (complete) {
       await upsertAlbumFromSpotify({ ...album, tracks: { ...trackPage, items: tracks, next: null } })
         .catch((e) => console.warn('album duration upsert:', e.message));
+      // Back the complete tracklist up (refreshes the 30-day copy). Never blocks the response on failure.
+      if (trackBackupEnabled()) await saveAlbumTracks(supabase, id, tracks);
     } else {
       await upsertAlbumBasicFromSpotify(album)
         .catch((e) => console.warn('album basic upsert:', e.message));
