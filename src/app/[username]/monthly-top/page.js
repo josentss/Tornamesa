@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, Suspense, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, Suspense, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
 import { Header, Footer, LoadingSpinner, ErrorMessage } from "@/components/shared";
@@ -67,6 +67,9 @@ function MonthlyTopContent({ username: usernameProp }) {
   const [wrappedUrl, setWrappedUrl] = useState(null);
   const [wrappedLoading, setWrappedLoading] = useState(false);
   const [wrappedTheme, setWrappedTheme] = useState("night");
+  const [wrappedKind, setWrappedKind] = useState("albums");
+  // Fetched once per period, so changing the color does not ask again.
+  const artistsRef = useRef({ key: null, list: null });
   const [shareBusy, setShareBusy] = useState(false);
   const [shareMsg, setShareMsg] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -187,12 +190,24 @@ function MonthlyTopContent({ username: usernameProp }) {
     week != null ? `${weekRangeLabel(week, month, year)}, ${year}` : String(year);
 
   const runGenerate = useCallback(
-    async (themeId) => {
+    async (themeId, kind) => {
       if (!data || !isOwner) return;
       setWrappedLoading(true);
       setWrappedUrl(null);
       try {
+        let artists;
+        if ((kind || wrappedKind) === "artists") {
+          const key = `${usernameProp}:${year}:${month}:${week}:${data.generatedAt}`;
+          if (artistsRef.current.key !== key) {
+            const res = await api.getMonthlyTopArtists(usernameProp, { year, month, week });
+            // Keep asking on the next open while a photo is still missing.
+            const complete = res.artists.every((a) => a.imageUrl);
+            artistsRef.current = { key: complete ? key : null, list: res.artists };
+          }
+          artists = artistsRef.current.list;
+        }
         const url = await generateMonthlyWrappedPng({
+          artists,
           username: usernameProp,
           title: wrappedTitle,
           subtitle: wrappedSubtitle,
@@ -219,28 +234,34 @@ function MonthlyTopContent({ username: usernameProp }) {
       wrappedStats.uniqueAlbums,
       wrappedStats.uniqueArtists,
       wrappedTheme,
+      wrappedKind,
+      year,
+      month,
+      week,
     ]
   );
 
   const openWrapped = async () => {
     if (!data || !isOwner) return;
     setWrappedOpen(true);
-    await runGenerate(wrappedTheme);
+    await runGenerate(wrappedTheme, wrappedKind);
   };
 
   const onPickTheme = async (themeId) => {
     setWrappedTheme(themeId);
-    if (wrappedOpen) await runGenerate(themeId);
+    if (wrappedOpen) await runGenerate(themeId, wrappedKind);
+  };
+
+  const onPickKind = async (kind) => {
+    setWrappedKind(kind);
+    if (wrappedOpen) await runGenerate(wrappedTheme, kind);
   };
 
   const downloadWrapped = () => {
     if (!wrappedUrl) return;
     const a = document.createElement("a");
     a.href = wrappedUrl;
-    a.download =
-      week != null
-        ? `tornamesa-wrapped-${year}-${String(month).padStart(2, "0")}-w${week}.png`
-        : `tornamesa-wrapped-${year}-${String(month).padStart(2, "0")}.png`;
+    a.download = wrappedFileName();
     a.click();
   };
 
@@ -250,9 +271,8 @@ function MonthlyTopContent({ username: usernameProp }) {
   };
 
   const wrappedFileName = () =>
-    week != null
-      ? `tornamesa-wrapped-${year}-${String(month).padStart(2, "0")}-w${week}.png`
-      : `tornamesa-wrapped-${year}-${String(month).padStart(2, "0")}.png`;
+    `tornamesa-wrapped-${year}-${String(month).padStart(2, "0")}` +
+    `${week != null ? `-w${week}` : ""}${wrappedKind === "artists" ? "-artists" : ""}.png`;
 
   const dataUrlToBlob = async (dataUrl) => {
     const res = await fetch(dataUrl);
@@ -622,6 +642,25 @@ function MonthlyTopContent({ username: usernameProp }) {
               >
                 ✕
               </button>
+            </div>
+
+            <div className="px-4 pt-3 flex gap-2" role="group" aria-label="Flyer">
+              {[["albums", "Albums"], ["artists", "Artists"]].map(([kind, label]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => onPickKind(kind)}
+                  disabled={wrappedLoading}
+                  aria-pressed={wrappedKind === kind}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors disabled:opacity-60 ${
+                    wrappedKind === kind
+                      ? "bg-[#7cc7e8]/15 border-[#7cc7e8]/50 text-[#7cc7e8]"
+                      : "bg-[#1f2b3a] border-[#2a3645] text-stone-400 hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             <div className="px-4 py-3 border-b border-[#2a3645]">

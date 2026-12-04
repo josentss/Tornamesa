@@ -8,7 +8,6 @@ import StatusScreen, { primaryAction, secondaryAction } from '@/components/Statu
 import ArtistSkeleton from '@/components/artist/ArtistSkeleton';
 import ArtistHeader from '@/components/artist/ArtistHeader';
 import AlbumCard from '@/components/artist/AlbumCard';
-import SpotifyAttribution from '@/components/artist/SpotifyAttribution';
 import { useArtistSection, sectionAlbums } from '@/components/artist/useArtistSection';
 import { PREVIEW_SIZE, SECTIONS, hasMoreReleases } from '@/lib/artistDiscography.mjs';
 
@@ -79,13 +78,12 @@ export default function ArtistPageClient({ id }) {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-w-0">
             <ArtistHeader artist={artist} />
           </div>
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 sm:mt-7 min-w-0" aria-label="Discography">
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 sm:mt-9 min-w-0" aria-label="Discography">
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">Discography</h2>
-            <div className="mt-5 space-y-8 sm:space-y-10">
+            <div className="mt-5 sm:mt-6 space-y-8 sm:space-y-12">
               <ReleasePreview id={id} section={albumsSection} state={albums} />
               <ReleasePreview id={id} section={singlesSection} state={singles} />
             </div>
-            <SpotifyAttribution href={artist.spotifyUrl} />
           </section>
         </main>
       )}

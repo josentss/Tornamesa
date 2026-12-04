@@ -149,10 +149,10 @@ test('two five-release previews and a full grid; no countdown or blurred artwork
   assert.match(grid, /lg:grid-cols-5/); assert.match(grid, /mode: 'all'/); assert.match(grid, /incomplete &&/);
   assert.doesNotMatch(page + grid, /Spotify is busy|in \$\{|spotify\.pocapay/);
   assert.doesNotMatch(card, /album\.spotifyUrl/); assert.doesNotMatch(hook, /setInterval/);
-  assert.match(page, /SpotifyAttribution/); assert.match(grid, /SpotifyAttribution/);
+  assert.doesNotMatch(page, /SpotifyAttribution/); assert.doesNotMatch(grid, /SpotifyAttribution/);
   assert.match(header, /w-full h-full object-cover rounded-full/); assert.match(header, /href=\{artist\.spotifyUrl\}/);
   assert.doesNotMatch(header, /blur|url\(|filter:/);
-  assert.match(read('../src/app/api/artists/[id]/route.js'), /Ratelimit\.slidingWindow\(artistCallBudget\(ARTIST_CALLS_PER_30S\), '30 s'\)/);
+  assert.match(read('../src/lib/artistRemote.js'), /Ratelimit\.slidingWindow\(artistCallBudget\(ARTIST_CALLS_PER_30S\), '30 s'\)/);
 });
 
 const loaded = (extra = {}) => ({ ...emptyShelf(), loaded: true, ...extra });

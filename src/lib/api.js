@@ -315,6 +315,15 @@ export const api = {
     );
   },
 
+  getMonthlyTopArtists: async (username, { year, month, week } = {}) => {
+    const params = new URLSearchParams({ year: String(year), month: String(month) });
+    if (week != null) params.set('week', String(week));
+    return fetchApi(
+      `/api/profiles/username/${encodeURIComponent(username)}/monthly-top/artists?${params}`,
+      { cache: 'no-store', headers: await authHeadersOptional() }
+    );
+  },
+
   getYearlyTop: async (username, { year } = {}) => {
     const params = new URLSearchParams();
     if (year != null) params.set('year', String(year));

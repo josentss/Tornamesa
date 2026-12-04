@@ -6,11 +6,13 @@ import { localDateKey, normalizeTimeZone } from '@/lib/timezone';
 import { buildYearTopRanges, toTopRpcRanges } from '@/lib/topRanges';
 import { clientKey, rateLimit, rateLimitResponse } from '@/lib/rateLimit';
 import { loadWrappedFonts } from '@/lib/wrappedFonts';
+import { topArtistPhotos } from '@/lib/topArtistPhotos';
 import { YEARLY_CARDS, YEARLY_THEMES, YearlyWrappedCard } from '@/components/yearly/YearlyWrappedCards';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+export const maxDuration = 30;
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 const clipped = (value, max = 34) => {
@@ -26,7 +28,7 @@ function allowedCover(url) {
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'https:' &&
-      ['i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com', 'res.cloudinary.com']
+      ['i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com', 'wrapped-images.spotifycdn.com', 'res.cloudinary.com']
         .includes(parsed.hostname) && !parsed.username && !parsed.password;
   } catch {
     return false;
@@ -173,11 +175,28 @@ export async function GET(request) {
 
     const summary = stats.data;
     const monthly = Array.isArray(summary.monthly) ? summary.monthly : [];
+    let topArtists = Array.isArray(summary.topArtists) ? summary.topArtists : [];
+    if (card === 'artists' && topArtists.length) {
+      // The albums behind each name, with the same filter and year as the ranking.
+      const withAlbums = await Promise.all(topArtists.slice(0, 5).map(async (artist) => {
+        const { data, error } = await supabase.rpc('top_albums', {
+          p_user_id: profile.id, p_ranges: ranges, p_sort: 'listens', p_min_listens: 1,
+          p_min_rating: null, p_limit: 100, p_artist: String(artist.name).slice(0, 120),
+        });
+        if (error) console.warn('yearly artist albums:', error.code || 'failed');
+        return { ...artist, albumIds: (data || []).map((row) => row.album_id) };
+      }));
+      // Only the owner's own request may ask Spotify for a missing photo.
+      const photos = await topArtistPhotos(supabase, withAlbums, { allowSpotify: viewer?.id === profile.id });
+      const embedded = await Promise.all(photos.map(coverToDataUrl));
+      topArtists = withAlbums.map(({ name, listens, albums }, i) =>
+        ({ name, listens, albums, photo: embedded[i] }));
+    }
     // Materialize every card through the same protected renderer.
     const image = new ImageResponse(
       <YearlyWrappedCard card={card} theme={themeName} username={profile.username} year={year}
         summary={summary} items={items}
-        topArtists={Array.isArray(summary.topArtists) ? summary.topArtists : []} monthly={monthly} />,
+        topArtists={topArtists} monthly={monthly} />,
       { width: 1080, height: 1920, headers: NO_STORE, fonts: await loadWrappedFonts() }
     );
     const png = await image.arrayBuffer();

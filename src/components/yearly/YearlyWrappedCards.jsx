@@ -250,6 +250,18 @@ function Collage({ summary, items, theme }) {
     </Text>
   </div>;
 }
+// Square artist photo. 'contain' so a non-square picture is never cropped, and
+// nothing is drawn on top of it. Without a photo, the artist's initial.
+function Photo({ artist, size, theme, background, radius = 16 }) {
+  const box = { display: 'flex', flexShrink: 0, width: size, height: size, borderRadius: radius };
+  if (artist?.photo) {
+    return <img src={artist.photo} alt="" width={size} height={size}
+      style={{ ...box, objectFit: 'contain' }} />;
+  }
+  return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center',
+    background: background || theme.shade, color: theme.accent, fontWeight: 800,
+    fontSize: Math.round(size * 0.4) }}>{Array.from(String(artist?.name || '?').trim())[0]?.toUpperCase() || '?'}</div>;
+}
 function ArtistsRanking({ artists, theme }) {
   const leaders = artists.slice(0, 5);
   if (!leaders.length) return <Empty theme={theme} title="Your top artists" />;
@@ -258,25 +270,29 @@ function ArtistsRanking({ artists, theme }) {
   const name = shorten(first.name, 36);
   return <div style={{ display: 'flex', flexDirection: 'column', height: STORY_LAYOUT.body, gap: 20 }}>
     <Heading title="Your top artists" note="Who you kept coming back to" theme={theme} />
-    <div style={{ display: 'flex', flexDirection: 'column', padding: '48px 56px', marginTop: 20,
+    <div style={{ display: 'flex', alignItems: 'center', gap: 36, padding: 32, marginTop: 20,
       borderRadius: 48, background: theme.accent, color: theme.bg, flexShrink: 0 }}>
-      <Display size={130}>1</Display>
-      <Display size={fit(name, 110, 13)} width={808} lines={2}>{name}</Display>
-      <Text size={40} weight={600}>{plural(first.listens, 'album listen') +
-        (first.albums != null ? ' across ' + plural(first.albums, 'album') : '')}</Text>
+      <Photo artist={first} size={400} theme={theme} background={theme.bg} />
+      <div style={{ display: 'flex', flexDirection: 'column', width: 420, gap: 8 }}>
+        <Display size={110}>1</Display>
+        <Display size={fit(name, 68, 11)} width={420} lines={3}>{name}</Display>
+        <Text size={34} weight={800}>{plural(first.listens, 'album listen')}</Text>
+        {first.albums != null && <Text size={30} weight={600}>{'across ' + plural(first.albums, 'album')}</Text>}
+      </div>
     </div>
     {rest.map((artist, i) => (
-      <div key={i} style={{ display: 'flex', alignItems: 'center', height: 190, flexShrink: 0,
-        gap: 28, padding: '0 36px', background: theme.surface, borderRadius: 32 }}>
+      <div key={i} style={{ display: 'flex', alignItems: 'center', height: 200, flexShrink: 0,
+        gap: 28, padding: '0 32px', background: theme.surface, borderRadius: 32 }}>
         <Text size={48} weight={800} width={44} color={theme.accent}>{String(i + 2)}</Text>
-        <div style={{ display: 'flex', flexDirection: 'column', width: 776, gap: 8 }}>
+        <Photo artist={artist} size={152} theme={theme} />
+        <div style={{ display: 'flex', flexDirection: 'column', width: 604, gap: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text size={42} weight={800} width={590}>{shorten(artist.name, 24)}</Text>
-            <Text size={42} weight={800}>{fmt(artist.listens)}</Text>
+            <Text size={40} weight={800} width={470}>{shorten(artist.name, 20)}</Text>
+            <Text size={fit(fmt(artist.listens), 42, 4)} weight={800}>{fmt(artist.listens)}</Text>
           </div>
-          <div style={{ display: 'flex', width: 776, height: 10, borderRadius: 5, background: theme.shade }}>
+          <div style={{ display: 'flex', width: 604, height: 10, borderRadius: 5, background: theme.shade }}>
             <div style={{ display: 'flex', height: 10, borderRadius: 5, background: theme.accent,
-              width: Math.round(776 * Math.min(1, (Number(artist.listens) || 0) / max)) }} />
+              width: Math.round(604 * Math.min(1, (Number(artist.listens) || 0) / max)) }} />
           </div>
           <Text size={26} color={theme.muted}>{artist.albums != null ? plural(artist.albums, 'album') : 'album listens'}</Text>
         </div>

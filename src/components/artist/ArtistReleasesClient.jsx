@@ -6,7 +6,6 @@ import { Header, Footer } from '@/components/shared';
 import StatusScreen, { primaryAction, secondaryAction } from '@/components/StatusScreen';
 import ReleasesSkeleton from '@/components/artist/ReleasesSkeleton';
 import AlbumCard from '@/components/artist/AlbumCard';
-import SpotifyAttribution from '@/components/artist/SpotifyAttribution';
 import { useArtistSection, sectionAlbums } from '@/components/artist/useArtistSection';
 import { SECTIONS } from '@/lib/artistDiscography.mjs';
 
@@ -53,7 +52,6 @@ export default function ArtistReleasesClient({ id, group }) {
               <button type="button" onClick={retry} className={secondaryAction}>{stopped || error ? 'Try again' : 'Load more'}</button>
             </div>
           )}
-          <SpotifyAttribution href={artist.spotifyUrl} />
         </main>
       )}
       <Footer />
