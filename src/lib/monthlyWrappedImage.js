@@ -118,22 +118,24 @@ function vinyl(ctx, x, y, radius, theme) {
   circle(ctx, x, y, radius * 0.05, theme.bg);
 }
 
-// Square artist photo, fitted whole (never cropped). Without one, the initial.
-function photo(ctx, image, x, y, size, radius, theme, name) {
-  box(ctx, x, y, size, size, radius, theme.shade);
+// Round artist photo (albums stay square). It fills the circle without
+// stretching; tall pictures keep their upper part, where the face usually is.
+function photo(ctx, image, x, y, size, theme, name) {
+  const r = size / 2;
+  circle(ctx, x + r, y + r, r, theme.shade);
   if (!image) {
     const initial = Array.from(String(name || '?').trim())[0]?.toUpperCase() || '?';
-    write(ctx, initial, x + size / 2, y + size * 0.64,
+    write(ctx, initial, x + r, y + size * 0.64,
       { size: Math.round(size * 0.4), weight: 800, color: theme.accent, align: 'center' });
     return;
   }
-  const scale = Math.min(size / image.width, size / image.height);
-  const width = image.width * scale;
-  const height = image.height * scale;
+  const side = Math.min(image.width, image.height);
   ctx.save();
-  box(ctx, x, y, size, size, radius);
+  ctx.beginPath();
+  ctx.arc(x + r, y + r, r, 0, Math.PI * 2);
   ctx.clip();
-  ctx.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height);
+  ctx.drawImage(image, (image.width - side) / 2, (image.height - side) * 0.2, side, side,
+    x, y, size, size);
   ctx.restore();
 }
 
@@ -164,11 +166,14 @@ export async function generateMonthlyWrappedPng({
       artist: `${fmt(a.albums)} ${word(a.albums, 'album')}`, count: a.listens, cover: a.imageUrl }))
     : (albums || []).slice(0, 5);
   const picture = isArtists
-    ? (image, x, y, size, radius, item) => photo(ctx, image, x, y, size, radius, theme, item.title)
+    ? (image, x, y, size, radius, item) => photo(ctx, image, x, y, size, theme, item.title)
     : (image, x, y, size, radius) => cover(ctx, image, x, y, size, radius, theme);
   const logo = shareLogo(theme.text);
-  const [covers, logoImage] = await Promise.all([
+  const [covers, albumCovers, logoImage] = await Promise.all([
     Promise.all(list.map((item) => loadImage(item.cover))),
+    // The number one artist's albums; one that fails to load is simply left out.
+    Promise.all((isArtists ? artists[0]?.covers || [] : []).slice(0, 4).map(loadImage))
+      .then((images) => images.filter(Boolean)),
     loadImage(logo.src),
     loadFonts(),
   ]);
@@ -232,18 +237,36 @@ export async function generateMonthlyWrappedPng({
 
     const textX = PAD + 444;
     const textW = INNER - 444 - 32;
-    write(ctx, String(first.rank ?? 1), textX, heroY + 128,
-      { size: 110, weight: 800, color: theme.accent });
-    font(ctx, 52, 800, -1);
-    const lines = wrap(ctx, first.title || 'Unknown album', textW, 2);
-    let y = heroY + 208;
-    for (const line of lines) {
-      write(ctx, line, textX, y, { size: 52, weight: 800, color: theme.text, tracking: -1 });
-      y += 60;
+    if (isArtists) {
+      // Rank, name and totals above; the covers sit level with the foot of the photo.
+      write(ctx, String(first.rank ?? 1), textX, heroY + 112,
+        { size: 96, weight: 800, color: theme.accent });
+      font(ctx, 52, 800, -1);
+      let y = heroY + 188;
+      for (const line of wrap(ctx, first.title, textW, 2)) {
+        write(ctx, line, textX, y, { size: 52, weight: 800, color: theme.text, tracking: -1 });
+        y += 56;
+      }
+      const total = `${fmt(first.count)} ${word(first.count, 'listen')}`;
+      write(ctx, total, textX, y - 6, { size: 32, weight: 800, color: theme.accent });
+      const used = ctx.measureText(total).width;
+      write(ctx, ` · ${first.artist}`, textX + used, y - 6,
+        { size: 30, color: theme.muted, max: textW - used });
+      albumCovers.forEach((image, i) => cover(ctx, image, textX + i * 112, heroY + 312, 96, 8, theme));
+    } else {
+      write(ctx, String(first.rank ?? 1), textX, heroY + 128,
+        { size: 110, weight: 800, color: theme.accent });
+      font(ctx, 52, 800, -1);
+      const lines = wrap(ctx, first.title || 'Unknown album', textW, 2);
+      let y = heroY + 208;
+      for (const line of lines) {
+        write(ctx, line, textX, y, { size: 52, weight: 800, color: theme.text, tracking: -1 });
+        y += 60;
+      }
+      write(ctx, first.artist || '', textX, y - 8, { size: 30, color: theme.muted, max: textW });
+      write(ctx, `${fmt(first.count)} ${word(first.count, 'listen')}`, textX, heroY + 396,
+        { size: 34, weight: 800, color: theme.accent, max: textW });
     }
-    write(ctx, first.artist || '', textX, y - 8, { size: 30, color: theme.muted, max: textW });
-    write(ctx, `${fmt(first.count)} ${word(first.count, 'listen')}`, textX, heroY + 396,
-      { size: 34, weight: 800, color: theme.accent, max: textW });
 
     // Two to five
     list.slice(1).forEach((item, i) => {
