@@ -31,8 +31,29 @@ function useAmbientColor(imageUrl) {
   return color;
 }
 
+// If the saved photo link no longer loads, ask once for a newer one. The server
+// decides whether Spotify is actually consulted (at most once a day).
+function usePhoto(artist) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  const [replacement, setReplacement] = useState(null);
+  const url = replacement?.id === artist.id ? replacement.url : artist.imageUrl;
+  const onError = () => {
+    setFailedUrl(url);
+    if (replacement?.id === artist.id) return;
+    fetch(`/api/artists/${encodeURIComponent(artist.id)}?offset=0&source=profile&broken=1`, { cache: 'no-store' })
+      .then(response => (response.ok ? response.json() : null))
+      .then(result => {
+        const next = result?.artist?.imageUrl;
+        if (next && next !== url) setReplacement({ id: artist.id, url: next });
+      })
+      .catch(() => {});
+  };
+  return { url: url && url !== failedUrl ? url : null, onError };
+}
+
 export default function ArtistHeader({ artist }) {
-  const color = useAmbientColor(artist.imageUrl).join(',');
+  const photo = usePhoto(artist);
+  const color = useAmbientColor(photo.url).join(',');
   return (
     <>
       {/* A soft accent over the app background, not a colour block. */}
@@ -40,8 +61,8 @@ export default function ArtistHeader({ artist }) {
         style={{ backgroundImage: `radial-gradient(75% 100% at 28% 0%, rgba(${color},0.5) 0%, rgba(${color},0.18) 50%, transparent 100%)` }} />
       <section className="flex items-center gap-4 sm:gap-8 py-4 sm:py-8">
         <div className="w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 shrink-0 rounded-full overflow-hidden bg-[#131e2c] shadow-2xl shadow-black/50 flex items-center justify-center">
-          {artist.imageUrl ? (
-            <Image src={artist.imageUrl} alt={artist.name} width={400} height={400} unoptimized priority
+          {photo.url ? (
+            <Image src={photo.url} onError={photo.onError} alt={artist.name} width={400} height={400} unoptimized priority
               sizes="(max-width: 640px) 112px, (max-width: 1024px) 160px, 192px" className="w-full h-full object-cover rounded-full" />
           ) : <div className="text-3xl sm:text-5xl font-semibold text-[#7cc7e8]" aria-hidden="true">{artist.name.slice(0, 1)}</div>}
         </div>

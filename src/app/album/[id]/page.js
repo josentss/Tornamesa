@@ -68,6 +68,8 @@ export default function AlbumPage({ params }) {
   const [id, setId] = useState(rawId);
 
   const [album, setAlbum] = useState(null);
+  // A saved cover link that no longer loads shows the neutral placeholder.
+  const [failedCover, setFailedCover] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -356,8 +358,9 @@ export default function AlbumPage({ params }) {
           {/* left */}
           <div className="w-full md:w-72 flex-shrink-0 flex flex-col gap-4 sm:gap-5 md:sticky md:top-24 self-start">
             <div className="w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#1f2b3a] shadow-2xl shadow-black/50">
-              {album.coverUrl ? (
+              {album.coverUrl && album.coverUrl !== failedCover ? (
                 <Image
+                  onError={() => setFailedCover(album.coverUrl)}
                   src={album.coverUrl}
                   alt={album.title}
                   width={400}

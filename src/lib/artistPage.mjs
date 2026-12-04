@@ -5,7 +5,14 @@ export const ARTIST_ID = /^[A-Za-z0-9]{22}$/;
 export const PAGE_SIZE = 10;
 export const MAX_OFFSET = 990;
 export const ARTIST_ATTEMPT_SECONDS = 30;
-export const ARTIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// How long a saved photo and name are trusted before a visit asks Spotify again.
+// Override without a patch: TORNAMESA_ARTIST_REFRESH_DAYS (1 to 90).
+export const ARTIST_REFRESH_DAYS = 15;
+export const ARTIST_TTL_MS = ARTIST_REFRESH_DAYS * 24 * 60 * 60 * 1000;
+export function artistTtlMs(env = process.env) {
+  const days = Number(env.TORNAMESA_ARTIST_REFRESH_DAYS);
+  return Number.isInteger(days) && days >= 1 && days <= 90 ? days * 24 * 60 * 60 * 1000 : ARTIST_TTL_MS;
+}
 export const RELEASE_CACHE_SECONDS = 24 * 60 * 60;
 const MAX_CACHED_PAGES = 20;
 // v2 keys: earlier coverage and cached pages excluded single-track singles.
@@ -31,7 +38,8 @@ export function parseArtistRequest(id, params) {
   if (group !== null && !['album', 'single', 'all'].includes(group)) return null;
   if (!ARTIST_ID.test(id || '') || !/^\d{1,3}$/.test(rawOffset) || !['spotify', 'local', 'profile'].includes(source)) return null;
   const offset = Number(rawOffset);
-  return offset <= MAX_OFFSET && offset % PAGE_SIZE === 0 && (source !== 'profile' || offset === 0) ? { id, offset, source, ...(group === null ? {} : { group }) } : null;
+  const broken = source === 'profile' && params.get('broken') === '1';
+  return offset <= MAX_OFFSET && offset % PAGE_SIZE === 0 && (source !== 'profile' || offset === 0) ? { id, offset, source, ...(group === null ? {} : { group }), ...(broken ? { broken } : {}) } : null;
 }
 
 export function safeImage(value) {
@@ -49,12 +57,14 @@ function validName(value) {
 
 export function isArtistFresh(row, now = Date.now()) {
   const at = Date.parse(row.fetched_at || '');
-  return Number.isFinite(at) && at <= now && now - at < ARTIST_TTL_MS;
+  return Number.isFinite(at) && at <= now && now - at < artistTtlMs();
 }
 
-export function needsProfile(row, now = Date.now()) {
+// A missing photo, or a link a browser could not load, is asked again after a
+// day at most, so neither can be used to spend the Spotify budget.
+export function needsProfile(row, now = Date.now(), broken = false) {
   if (!isArtistFresh(row, now)) return true;
-  return !safeImage(row.image_url) && now - Date.parse(row.fetched_at) >= NO_PHOTO_TTL_MS;
+  return (broken || !safeImage(row.image_url)) && now - Date.parse(row.fetched_at) >= NO_PHOTO_TTL_MS;
 }
 
 const artistDto = row => ({ id: row.spotify_id, name: row.name, imageUrl: safeImage(row.image_url),
@@ -154,7 +164,7 @@ export async function loadArtistPage({ db, remote, spotifyFetch, persistAlbums, 
   let metadataStale = !isArtistFresh(stored, now());
   // Release requests never wait for the photo or use its Spotify budget.
   let profile = {};
-  if (source === 'profile' && needsProfile(stored, now())) {
+  if (source === 'profile' && needsProfile(stored, now(), request.broken === true)) {
     let profileWait = 0;
     // v2: do not reuse a cached answer that had no photo.
     const fresh = await remote(`profile:v2:${id}`, async () => {
