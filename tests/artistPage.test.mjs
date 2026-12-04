@@ -119,7 +119,8 @@ test('enrichment paginates past PostgREST row cap instead of silently omitting c
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 test('artist links and remote requests use existing server gate; no statistics or private data exposed',()=>{
   const route=read('../src/app/api/artists/[id]/route.js');
-  assert.match(route,/Ratelimit\.slidingWindow\(artistCallBudget\(ARTIST_CALLS_PER_30S\), '30 s'\)/);
+  assert.match(read('../src/lib/artistRemote.js'),/Ratelimit\.slidingWindow\(artistCallBudget\(ARTIST_CALLS_PER_30S\), '30 s'\)/);
+  assert.match(route,/const remote = sharedArtistRemote\(\);/);
   assert.match(route,/spotifyFetch/);
   assert.doesNotMatch(route,/from\(['"](?:profiles|listens|reviews|lists)['"]\)/);
   assert.match(read('../src/components/ArtistLinks.jsx'),/prefetch=\{false\}/);

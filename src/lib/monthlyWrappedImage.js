@@ -118,6 +118,25 @@ function vinyl(ctx, x, y, radius, theme) {
   circle(ctx, x, y, radius * 0.05, theme.bg);
 }
 
+// Square artist photo, fitted whole (never cropped). Without one, the initial.
+function photo(ctx, image, x, y, size, radius, theme, name) {
+  box(ctx, x, y, size, size, radius, theme.shade);
+  if (!image) {
+    const initial = Array.from(String(name || '?').trim())[0]?.toUpperCase() || '?';
+    write(ctx, initial, x + size / 2, y + size * 0.64,
+      { size: Math.round(size * 0.4), weight: 800, color: theme.accent, align: 'center' });
+    return;
+  }
+  const scale = Math.min(size / image.width, size / image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  ctx.save();
+  box(ctx, x, y, size, size, radius);
+  ctx.clip();
+  ctx.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height);
+  ctx.restore();
+}
+
 function cover(ctx, image, x, y, size, radius, theme) {
   box(ctx, x, y, size, size, radius, theme.shade);
   if (!image) {
@@ -136,9 +155,17 @@ function cover(ctx, image, x, y, size, radius, theme) {
 }
 
 export async function generateMonthlyWrappedPng({
-  username, title, subtitle, totalListens, uniqueAlbums, uniqueArtists, albums, theme,
+  username, title, subtitle, totalListens, uniqueAlbums, uniqueArtists, albums, artists, theme,
 }) {
-  const list = (albums || []).slice(0, 5);
+  // Passing `artists` draws the second flyer: same layout, artists instead of albums.
+  const isArtists = Array.isArray(artists);
+  const list = isArtists
+    ? artists.slice(0, 5).map((a) => ({ rank: a.rank, title: a.name,
+      artist: `${fmt(a.albums)} ${word(a.albums, 'album')}`, count: a.listens, cover: a.imageUrl }))
+    : (albums || []).slice(0, 5);
+  const picture = isArtists
+    ? (image, x, y, size, radius, item) => photo(ctx, image, x, y, size, radius, theme, item.title)
+    : (image, x, y, size, radius) => cover(ctx, image, x, y, size, radius, theme);
   const logo = shareLogo(theme.text);
   const [covers, logoImage] = await Promise.all([
     Promise.all(list.map((item) => loadImage(item.cover))),
@@ -157,13 +184,14 @@ export async function generateMonthlyWrappedPng({
   // Centered on the same line as the pill. Falls back to the name if it cannot load.
   if (logoImage) ctx.drawImage(logoImage, PAD, 128 - logo.height / 2, logo.width, logo.height);
   else write(ctx, 'Tornamesa', PAD, 142, { size: 40, weight: 800, color: theme.text, tracking: -1 });
+  const pill = isArtists ? 'TOP ARTISTS' : 'MONTHLY TOP';
   font(ctx, 22, 800, 3);
-  const pillWidth = ctx.measureText('MONTHLY TOP').width + 56;
+  const pillWidth = ctx.measureText(pill).width + 56;
   box(ctx, W - PAD - pillWidth, 98, pillWidth, 60, 30);
   ctx.strokeStyle = theme.border;
   ctx.lineWidth = 2;
   ctx.stroke();
-  write(ctx, 'MONTHLY TOP', W - PAD - pillWidth + 28, 136,
+  write(ctx, pill, W - PAD - pillWidth + 28, 136,
     { size: 22, weight: 800, color: theme.accent, tracking: 3 });
 
   write(ctx, title, PAD, 300,
@@ -200,7 +228,7 @@ export async function generateMonthlyWrappedPng({
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 3;
     ctx.stroke();
-    cover(ctx, covers[0], PAD + 32, heroY + 32, 376, 24, theme);
+    picture(covers[0], PAD + 32, heroY + 32, 376, 24, first);
 
     const textX = PAD + 444;
     const textW = INNER - 444 - 32;
@@ -224,7 +252,7 @@ export async function generateMonthlyWrappedPng({
       box(ctx, PAD, rowY, INNER, 168, 32, theme.surface);
       write(ctx, String(item.rank ?? i + 2), PAD + 32, mid + 17,
         { size: 48, weight: 800, color: theme.accent });
-      cover(ctx, covers[i + 1], PAD + 104, rowY + 16, 136, 16, theme);
+      picture(covers[i + 1], PAD + 104, rowY + 16, 136, 16, item);
       const x = PAD + 268;
       write(ctx, item.title || 'Unknown album', x, mid - 4,
         { size: 36, weight: 800, color: theme.text, max: 480 });

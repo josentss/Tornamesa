@@ -57,13 +57,13 @@ export default function ArtistHeader({ artist }) {
   return (
     <>
       {/* A soft accent over the app background, not a colour block. */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[340px] sm:h-[420px] -z-10 pointer-events-none"
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[340px] sm:h-[460px] -z-10 pointer-events-none"
         style={{ backgroundImage: `radial-gradient(75% 100% at 28% 0%, rgba(${color},0.5) 0%, rgba(${color},0.18) 50%, transparent 100%)` }} />
       <section className="flex items-center gap-4 sm:gap-8 py-4 sm:py-8">
-        <div className="w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 shrink-0 rounded-full overflow-hidden bg-[#131e2c] shadow-2xl shadow-black/50 flex items-center justify-center">
+        <div className="w-28 h-28 sm:w-44 sm:h-44 lg:w-56 lg:h-56 shrink-0 rounded-full overflow-hidden bg-[#131e2c] shadow-2xl shadow-black/50 flex items-center justify-center">
           {photo.url ? (
             <Image src={photo.url} onError={photo.onError} alt={artist.name} width={400} height={400} unoptimized priority
-              sizes="(max-width: 640px) 112px, (max-width: 1024px) 160px, 192px" className="w-full h-full object-cover rounded-full" />
+              sizes="(max-width: 640px) 112px, (max-width: 1024px) 176px, 224px" className="w-full h-full object-cover rounded-full" />
           ) : <div className="text-3xl sm:text-5xl font-semibold text-[#7cc7e8]" aria-hidden="true">{artist.name.slice(0, 1)}</div>}
         </div>
         <div className="min-w-0">
