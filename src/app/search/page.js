@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import Image from "next/image";
 import { Header, Footer } from "@/components/shared";
 import ArtistLinks from "@/components/ArtistLinks";
+import ArtistResults from "@/components/artist/ArtistResults";
 
 function AlbumCard({ album }) {
   return (
@@ -53,6 +54,10 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState(null);
+  const [artists, setArtists] = useState([]);
+  const [artistsLoading, setArtistsLoading] = useState(false);
+  // Only the latest search may write its results.
+  const searchRef = useRef(0);
 
   const performSearch = useCallback(async (q) => {
     const trimmed = q.trim();
@@ -61,19 +66,30 @@ export default function SearchPage() {
       return;
     }
 
+    const search = ++searchRef.current;
+    const current = () => searchRef.current === search;
     setLoading(true);
     setError(null);
     setSearched(true);
+    setArtists([]);
+    setArtistsLoading(true);
+
+    // Independent from albums: if it fails, the albums are still shown.
+    api.searchArtists(trimmed)
+      .then((found) => current() && setArtists(Array.isArray(found) ? found : []))
+      .catch((err) => console.error("Artist search error:", err))
+      .finally(() => current() && setArtistsLoading(false));
 
     try {
       const albums = await api.searchAlbums(trimmed, "album");
-      setResults(Array.isArray(albums) ? albums : []);
+      if (current()) setResults(Array.isArray(albums) ? albums : []);
     } catch (err) {
+      if (!current()) return;
       console.error("Search error:", err);
       setError(err.message || "Search failed");
       setResults([]);
-      } finally {
-      setLoading(false);
+    } finally {
+      if (current()) setLoading(false);
     }
   }, []);
 
@@ -89,7 +105,7 @@ export default function SearchPage() {
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="max-w-lg mx-auto mb-7 sm:mb-9 text-center">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#f0f9ff] mb-5">
-            Search albums
+            Search
           </h1>
 
           <form onSubmit={handleSubmit}>
@@ -111,6 +127,8 @@ export default function SearchPage() {
           )}
         </div>
 
+        <ArtistResults artists={artists} />
+
         {loading && (
           <div className={GRID}>
             {Array.from({ length: 20 }).map((_, i) => (
@@ -125,7 +143,10 @@ export default function SearchPage() {
 
         {!loading && searched && results.length > 0 && (
           <>
-            <p className="text-[11px] text-stone-500 mb-4 text-center sm:text-left">
+            {artists.length > 0 && (
+              <h2 className="text-sm font-semibold text-[#f0f9ff] mb-1">Albums</h2>
+            )}
+            <p className={`text-[11px] text-stone-500 mb-4 sm:text-left ${artists.length > 0 ? "" : "text-center"}`}>
               {results.length} result{results.length === 1 ? "" : "s"}
             </p>
             <div className={GRID}>
@@ -136,9 +157,9 @@ export default function SearchPage() {
           </>
         )}
 
-        {!loading && searched && results.length === 0 && !error && (
+        {!loading && !artistsLoading && searched && results.length === 0 && artists.length === 0 && !error && (
           <p className="text-center text-stone-500 text-sm py-12">
-            No albums found
+            No results found
           </p>
         )}
       </main>

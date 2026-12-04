@@ -56,6 +56,9 @@ export const api = {
       { cache: 'no-store' }
     ),
 
+  searchArtists: (query) =>
+    fetchApi(`/api/search/artists?q=${encodeURIComponent(query)}`, { cache: 'no-store' }),
+
   getAlbumDetails: (id) => fetchApi(`/api/albums/${id}`, { cache: 'no-store' }),
 
   registerListen: async (albumId, userId, rating, review) =>
