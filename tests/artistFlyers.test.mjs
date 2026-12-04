@@ -15,6 +15,15 @@ test('artists accumulate the listens of their albums, case-insensitively', () =>
   assert.equal(rankArtists(Array.from({ length: 9 }, (_, i) => ({ artist: 'x' + i, count: 1 }))).length, 5);
 });
 
+test('the number one keeps up to four covers, in ranking order', () => {
+  const ranked = rankArtists(Array.from({ length: 6 }, (_, i) => ({ artist: 'x', count: 6 - i, cover: i === 1 ? null : 'c' + i })));
+  assert.deepEqual(ranked[0].covers, ['c0', 'c2', 'c3', 'c4']);
+});
+
+test('the yearly summary asks for one face and the ranking for five', () => {
+  assert.match(read('../src/app/api/og/yearly/route.js'), /card === 'artists' \? 5 : card === 'summary' \? 1 : 0/);
+});
+
 test('a photo is matched through listened albums only, never by name alone', () => {
   const credit = (album_id, spotify_id, name) => ({ album_id, artist: { spotify_id, name } });
   const credits = [credit('other', 'wrong', 'Nirvana'), credit('mine', 'right', 'Nirvana'), credit('mine2', 'else', 'Otro')];

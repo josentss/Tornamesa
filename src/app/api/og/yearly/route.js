@@ -176,9 +176,11 @@ export async function GET(request) {
     const summary = stats.data;
     const monthly = Array.isArray(summary.monthly) ? summary.monthly : [];
     let topArtists = Array.isArray(summary.topArtists) ? summary.topArtists : [];
-    if (card === 'artists' && topArtists.length) {
+    // Faces shown by each card: the ranking needs five, the summary only the first.
+    const photoCount = card === 'artists' ? 5 : card === 'summary' ? 1 : 0;
+    if (photoCount && topArtists.length) {
       // The albums behind each name, with the same filter and year as the ranking.
-      const withAlbums = await Promise.all(topArtists.slice(0, 5).map(async (artist) => {
+      const withAlbums = await Promise.all(topArtists.slice(0, photoCount).map(async (artist) => {
         const { data, error } = await supabase.rpc('top_albums', {
           p_user_id: profile.id, p_ranges: ranges, p_sort: 'listens', p_min_listens: 1,
           p_min_rating: null, p_limit: 100, p_artist: String(artist.name).slice(0, 120),

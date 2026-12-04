@@ -161,11 +161,14 @@ function Summary({ summary, items, artists, theme }) {
     </div> : <div style={{ display: 'flex', padding: 48, background: theme.surface, borderRadius: 40 }}>
       <Text size={34} color={theme.muted}>No albums logged this year</Text>
     </div>}
-    {topArtist && <div style={{ display: 'flex', flexDirection: 'column', padding: '36px 40px', gap: 8,
+    {topArtist && <div style={{ display: 'flex', alignItems: 'center', padding: 36, gap: 36,
       background: theme.surface, borderRadius: 40, flexShrink: 0 }}>
-      <Label theme={theme}>TOP ARTIST</Label>
-      <Display size={fit(shorten(topArtist.name, 36), 68, 22)} width={840} lines={2}>{shorten(topArtist.name, 36)}</Display>
-      <Text size={32} color={theme.muted}>{plural(topArtist.listens, 'album listen')}</Text>
+      <Photo artist={topArtist} size={176} theme={theme} />
+      <div style={{ display: 'flex', flexDirection: 'column', width: 636, gap: 8 }}>
+        <Label theme={theme}>TOP ARTIST</Label>
+        <Display size={fit(shorten(topArtist.name, 36), 68, 16)} width={636} lines={2}>{shorten(topArtist.name, 36)}</Display>
+        <Text size={32} color={theme.muted}>{plural(topArtist.listens, 'album listen')}</Text>
+      </div>
     </div>}
   </div>;
 }
@@ -250,18 +253,47 @@ function Collage({ summary, items, theme }) {
     </Text>
   </div>;
 }
-// Square artist photo. 'contain' so a non-square picture is never cropped, and
-// nothing is drawn on top of it. Without a photo, the artist's initial.
-function Photo({ artist, size, theme, background, radius = 16 }) {
-  const box = { display: 'flex', flexShrink: 0, width: size, height: size, borderRadius: radius };
+// Width and height of a JPEG or PNG data URL, or null.
+function imageSize(dataUrl) {
+  try {
+    const bytes = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+    const at = (i) => bytes.charCodeAt(i);
+    const u16 = (i) => at(i) * 256 + at(i + 1);
+    if (at(0) === 0x89) return { width: u16(16) * 65536 + u16(18), height: u16(20) * 65536 + u16(22) };
+    for (let i = 2; at(0) === 0xff && i + 8 < bytes.length && at(i) === 0xff; i += 2 + u16(i + 2)) {
+      const marker = at(i + 1);
+      // Start of frame, except the table markers that share the same range.
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { width: u16(i + 7), height: u16(i + 5) };
+      }
+    }
+  } catch {}
+  return null;
+}
+
+// Round artist photo (albums stay square). It fills the circle without
+// stretching; tall pictures keep their upper part, where the face usually is.
+function Photo({ artist, size, theme, background }) {
+  const box = { display: 'flex', flexShrink: 0, width: size, height: size, borderRadius: size / 2 };
   if (artist?.photo) {
-    return <img src={artist.photo} alt="" width={size} height={size}
-      style={{ ...box, objectFit: 'contain' }} />;
+    // The image engine ignores objectPosition, so the crop is placed by hand.
+    const real = imageSize(artist.photo);
+    const scale = real?.width && real?.height ? size / Math.min(real.width, real.height) : null;
+    const width = scale ? Math.ceil(real.width * scale) : size;
+    const height = scale ? Math.ceil(real.height * scale) : size;
+    return (
+      <div style={{ ...box, display: 'flex', alignItems: 'flex-start', overflow: 'hidden' }}>
+        <img src={artist.photo} alt="" width={width} height={height}
+          style={{ width, height, flexShrink: 0, objectFit: scale ? 'fill' : 'cover',
+            marginLeft: -Math.round((width - size) / 2), marginTop: -Math.round((height - size) * 0.2) }} />
+      </div>
+    );
   }
   return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center',
     background: background || theme.shade, color: theme.accent, fontWeight: 800,
     fontSize: Math.round(size * 0.4) }}>{Array.from(String(artist?.name || '?').trim())[0]?.toUpperCase() || '?'}</div>;
 }
+
 function ArtistsRanking({ artists, theme }) {
   const leaders = artists.slice(0, 5);
   if (!leaders.length) return <Empty theme={theme} title="Your top artists" />;

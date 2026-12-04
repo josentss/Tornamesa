@@ -8,11 +8,13 @@ export function rankArtists(albums, limit = 5) {
     const name = String(album?.artist || '');
     if (!name.trim()) continue;
     const key = name.toLowerCase();
-    const entry = byKey.get(key) || { name, listens: 0, albums: 0, albumIds: [] };
+    const entry = byKey.get(key) || { name, listens: 0, albums: 0, albumIds: [], covers: [] };
     if (name < entry.name) entry.name = name;
     entry.listens += Number(album.count) || 0;
     entry.albums += 1;
     if (album.albumId) entry.albumIds.push(album.albumId);
+    // Albums arrive ranked, so these are the artist's most played ones.
+    if (album.cover && entry.covers.length < 4) entry.covers.push(album.cover);
     byKey.set(key, entry);
   }
   return [...byKey.values()]
