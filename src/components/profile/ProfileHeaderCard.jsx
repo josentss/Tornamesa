@@ -57,8 +57,7 @@ export default function ProfileHeaderCard({
   );
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-4 md:pt-10 animate-in fade-in duration-500">
-      {isOwner && <div className="flex justify-end md:hidden">{gear}</div>}
+    <div className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-6 md:pt-10 animate-in fade-in duration-500">
 
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-8">
         <div className="flex min-w-0 items-center gap-4 md:gap-6">
@@ -80,8 +79,8 @@ export default function ProfileHeaderCard({
             )}
           </div>
 
-          <div className="min-w-0">
-            <h1 className="truncate text-[26px] font-extrabold leading-tight tracking-tight md:text-4xl">
+          <div className="min-w-0 flex-1">
+            <h1 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight md:text-[32px]">
               {displayName}
             </h1>
             <p className="truncate text-sm text-stone-400">
@@ -107,6 +106,7 @@ export default function ProfileHeaderCard({
               {followLink("following", profileData.following, "Following")}
             </div>
           </div>
+          {isOwner && <div className="self-start md:hidden">{gear}</div>}
         </div>
 
         <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0 md:items-center">
@@ -148,28 +148,32 @@ export default function ProfileHeaderCard({
       </div>
 
       {!isPrivateLocked && (
-          <div className="mt-4 max-w-xl">
+          <div className="mt-3 max-w-xl">
             {profileData.bio && (
-              <p className="text-[15px] leading-relaxed text-stone-300">
+              <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-300">
                 {profileData.bio}
               </p>
             )}
-            {profileData.website && (
-              <a
-                href={profileData.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`mt-2 inline-flex min-h-[44px] items-center text-sm text-[#7cc7e8] hover:underline ${focusRing}`}
-              >
-                {profileData.website.replace(/^https?:\/\//, "")}
-              </a>
-            )}
-            <ProfileSocialLinks profile={profileData} />
+            <div className="-ml-2.5 mt-1 flex flex-wrap items-center gap-x-1">
+              {profileData.website && (
+                <a
+                  href={profileData.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-[44px] max-w-full items-center rounded-full px-2.5 text-sm font-medium text-[#7cc7e8] hover:underline ${focusRing}`}
+                >
+                  <span className="truncate">
+                    {profileData.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                  </span>
+                </a>
+              )}
+              <ProfileSocialLinks profile={profileData} />
+            </div>
           </div>
         )}
 
       {!isPrivateLocked && (
-        <div className="mt-5 flex flex-col gap-3 md:flex-row">
+        <div className="mt-4 flex flex-col gap-3 md:flex-row">
           <div className={`${panel} grid grid-cols-3 px-2 py-3 md:w-[320px] md:shrink-0`}>
             {profileStats.map((s) => {
               const clickable = typeof s.go === "function";

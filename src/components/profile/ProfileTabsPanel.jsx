@@ -45,7 +45,7 @@ export default function ProfileTabsPanel({
   return (
     <>
       {profileData.favorite_albums?.length > 0 && (
-        <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-7 md:mt-9">
+        <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 md:mt-10">
           <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff] mb-3.5">
             Favorite Albums
           </h2>
@@ -85,10 +85,10 @@ export default function ProfileTabsPanel({
       <ProfileShortcuts
         username={profileData.username}
         isOwner={isOwner}
-        className="max-w-5xl mx-auto w-full px-5 mt-7 md:hidden"
+        className="max-w-5xl mx-auto w-full px-5 mt-8 md:hidden"
       />
 
-      <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-7 md:mt-9 flex-1 pb-8 md:pb-12">
+      <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 md:mt-10 flex-1 pb-8 md:pb-12">
         <Segmented
           label="Profile sections"
           items={tabs}
@@ -257,8 +257,8 @@ export default function ProfileTabsPanel({
                         ))}
                       </div>
                     ) : (
-                      <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <p className="text-stone-400 text-sm font-medium">
+                      <div className="flex flex-col items-center justify-center py-14 text-center">
+                        <p className="text-[#f0f9ff] text-base font-semibold">
                           No lists yet
                         </p>
                         <p className="text-stone-400 text-sm mt-1">

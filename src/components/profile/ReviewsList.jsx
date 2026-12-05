@@ -91,7 +91,7 @@ function ReviewText({ text, href }) {
 
   if (!isLong) {
     return (
-      <p className="text-sm text-stone-300 mt-2 leading-relaxed whitespace-pre-wrap break-words">
+      <p className="text-[15px] text-stone-300 mt-2 leading-relaxed whitespace-pre-wrap break-words">
         {text}
       </p>
     );
@@ -104,13 +104,13 @@ function ReviewText({ text, href }) {
 
   return (
     <div className="mt-2">
-      <p className="text-sm text-stone-300 leading-relaxed whitespace-pre-wrap break-words">
+      <p className="text-[15px] text-stone-300 leading-relaxed whitespace-pre-wrap break-words">
         {preview}
       </p>
       <Link
         href={href}
         onClick={(e) => e.stopPropagation()}
-        className="text-xs text-[#7cc7e8] hover:underline mt-1 inline-block"
+        className="text-sm font-semibold text-[#7cc7e8] hover:underline mt-1 inline-flex min-h-[44px] items-center"
       >
         Read more
       </Link>
@@ -183,8 +183,8 @@ export default function ReviewsList({
             <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
           </svg>
         </div>
-        <p className="text-stone-400 text-sm font-medium">No reviews yet</p>
-        <p className="text-stone-400 text-xs mt-1 max-w-[240px]">
+        <p className="text-[#f0f9ff] text-base font-semibold">No reviews yet</p>
+        <p className="text-stone-400 text-sm mt-1 max-w-[260px]">
           {emptyMessage || "Reviews will appear here."}
         </p>
       </div>
@@ -200,7 +200,7 @@ export default function ReviewsList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search album, artist or text..."
-            className="w-full min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
+            className="w-full min-w-0 min-h-[44px] bg-[#0a121c] border border-[#2a3645] rounded-[15px] px-4 text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
           />
           <StarRatingFilter
             value={String(ratingFilter)}
@@ -210,7 +210,7 @@ export default function ReviewsList({
       )}
 
       {filtered.length === 0 ? (
-        <div className="bg-[#131e2c] border border-[#2a3645] rounded-xl p-8 text-center">
+        <div className="bg-[#131e2c] rounded-[20px] p-8 text-center">
           <p className="text-stone-400 text-sm">
             {reviews?.length
               ? "No reviews match your filters"
@@ -225,17 +225,17 @@ export default function ReviewsList({
               <Link
                 key={review.id}
                 href={href}
-                className="block bg-[#131e2c]/60 border border-[#2a3645] rounded-xl p-3 sm:p-4 hover:border-[#3d5068] transition-colors group"
+                className="block bg-[#131e2c] rounded-[20px] p-4 hover:bg-[#1f2b3a] transition-colors group"
               >
                 <div className="flex gap-3 sm:gap-4">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden bg-[#1f2b3a] flex-shrink-0">
+                  <div className="w-[52px] h-[52px] rounded-[10px] overflow-hidden bg-[#1f2b3a] flex-shrink-0">
                     {review.album?.cover ? (
                       <Image
                         src={review.album.cover}
                         alt={review.album.title || ""}
-                        width={56}
-                        height={56}
-                        sizes="56"
+                        width={52}
+                        height={52}
+                        sizes="52px"
                         className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
@@ -248,10 +248,10 @@ export default function ReviewsList({
                   <div className="flex-1 min-w-0 overflow-hidden">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate group-hover:text-[#7cc7e8] transition-colors">
+                        <p className="text-base font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors">
                           {review.album?.title || "Unknown album"}
                         </p>
-                        <p className="text-xs text-stone-400 truncate">
+                        <p className="text-[13px] text-stone-400 truncate">
                           {review.album?.artist || ""}
                         </p>
                       </div>
@@ -262,7 +262,7 @@ export default function ReviewsList({
 
                     <ReviewText text={review.reviewText} href={href} />
 
-                    <p className="text-xs text-stone-400 mt-2">
+                    <p className="text-[13px] text-stone-400 mt-2">
                       {formatDate(review.createdAt)}
                     </p>
                   </div>

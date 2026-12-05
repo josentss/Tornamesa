@@ -265,9 +265,9 @@ export function EmptyState({
 }) {
   return (
     <div className={`py-12 sm:py-14 px-4 text-center ${panel}`}>
-      <p className="text-stone-300 text-sm font-medium">{title}</p>
+      <p className="text-[#f0f9ff] text-base font-semibold">{title}</p>
       {description && (
-        <p className="text-stone-400 text-xs mt-1.5 max-w-sm mx-auto leading-relaxed">
+        <p className="text-stone-400 text-sm mt-1.5 max-w-sm mx-auto leading-relaxed">
           {description}
         </p>
       )}

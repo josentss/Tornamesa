@@ -26,12 +26,12 @@ export default function RatingChart({ distribution, username }) {
   const yTicks = useMemo(() => buildYTicks(maxCount), [maxCount]);
   const [hovered, setHovered] = useState(null);
 
-  const chartHeight = 156;
-  const chartWidth = 280;
-  const paddingLeft = 26;
-  const paddingBottom = 26;
-  const paddingTop = 18;
-  const paddingRight = 12;
+  const chartHeight = 176;
+  const chartWidth = 260;
+  const paddingLeft = 30;
+  const paddingBottom = 30;
+  const paddingTop = 20;
+  const paddingRight = 10;
 
   const plotWidth = chartWidth - paddingLeft - paddingRight;
   const plotHeight = chartHeight - paddingTop - paddingBottom;
@@ -39,7 +39,7 @@ export default function RatingChart({ distribution, username }) {
   const xScale = (x) => paddingLeft + ((x - 1) / 9) * plotWidth;
   const yScale = (y) =>
     paddingTop + plotHeight - (y / maxCount) * plotHeight;
-  const barWidth = Math.min(16, plotWidth / 11);
+  const barWidth = Math.min(18, plotWidth / 11);
 
   const totalRated = ratings.reduce(
     (s, r) => s + (distribution[r] || 0),
@@ -53,7 +53,7 @@ export default function RatingChart({ distribution, username }) {
 
   if (totalRated === 0) {
     return (
-      <p className="text-xs text-stone-400 text-center py-6">No ratings yet</p>
+      <p className="text-sm text-stone-400 text-center py-6">No ratings yet</p>
     );
   }
 
@@ -100,10 +100,10 @@ export default function RatingChart({ distribution, username }) {
           <text
             key={`yl-${t}`}
             x={paddingLeft - 6}
-            y={yScale(t) + 3}
+            y={yScale(t) + 4}
             textAnchor="end"
-            fontSize={9}
-            fill="#64748b"
+            fontSize={12}
+            fill="#a8a29e"
           >
             {t}
           </text>
@@ -113,10 +113,10 @@ export default function RatingChart({ distribution, username }) {
           <text
             key={`xl-${r}`}
             x={xScale(r)}
-            y={chartHeight - paddingBottom + 14}
+            y={chartHeight - paddingBottom + 18}
             textAnchor="middle"
-            fontSize={9}
-            fill="#64748b"
+            fontSize={12}
+            fill="#a8a29e"
           >
             {r}
           </text>
@@ -157,14 +157,14 @@ export default function RatingChart({ distribution, username }) {
                   className="transition-colors duration-150"
                 />
               )}
-              {count > 0 && (isHot || height > 18) && (
+              {count > 0 && (isHot || height > 22) && (
                 <text
                   x={x}
                   y={y - 5}
                   textAnchor="middle"
-                  fontSize={9}
+                  fontSize={12}
                   fontWeight={600}
-                  fill={isHot ? "#e2e8f0" : "#94a3b8"}
+                  fill={isHot ? "#f0f9ff" : "#a8a29e"}
                 >
                   {count}
                 </text>
@@ -175,7 +175,7 @@ export default function RatingChart({ distribution, username }) {
       </svg>
 
       {hovered !== null && (
-        <div className="absolute left-1/2 -translate-x-1/2 top-0 bg-[#0a121c] border border-[#2a3645] text-xs text-stone-200 px-3 py-1.5 rounded-lg shadow-lg pointer-events-none z-10 whitespace-nowrap">
+        <div className="absolute left-1/2 -translate-x-1/2 top-0 bg-[#0a121c] border border-[#2a3645] text-[13px] text-[#f0f9ff] px-3 py-1.5 rounded-[10px] shadow-lg pointer-events-none z-10 whitespace-nowrap">
           <span className="font-semibold text-[#7cc7e8]">
             {distribution[hovered] || 0}
           </span>{" "}
