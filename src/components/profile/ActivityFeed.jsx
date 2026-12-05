@@ -23,8 +23,8 @@ export default function ActivityFeed({ activities }) {
             <circle cx="18" cy="16" r="3" />
           </svg>
         </div>
-        <p className="text-stone-400 text-sm font-medium">No recent activity</p>
-        <p className="text-stone-400 text-xs mt-1 max-w-[220px]">
+        <p className="text-[#f0f9ff] text-base font-semibold">No recent activity</p>
+        <p className="text-stone-400 text-sm mt-1 max-w-[240px]">
           Albums you log will appear here.
         </p>
       </div>

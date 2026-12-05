@@ -263,9 +263,9 @@ export default function DashboardView({
   );
 
   return (
-    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-6 md:py-10 space-y-7 md:space-y-9 overflow-x-hidden">
+    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-6 md:py-10 space-y-8 md:space-y-10 overflow-x-hidden">
       <div className="pt-1">
-        <h1 className="text-[32px] md:text-4xl font-extrabold tracking-tight text-[#f0f9ff] leading-tight">
+        <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-[#f0f9ff] leading-snug break-words">
           {username ? (
             <>
               Welcome back,{" "}
@@ -276,7 +276,7 @@ export default function DashboardView({
           )}
         </h1>
         {(stats?.monthlyListens != null || stats?.yearlyListens != null) && (
-          <p className="text-[15px] text-stone-400 mt-1.5">
+          <p className="text-sm text-stone-400 mt-1">
             <span className="font-medium tabular-nums">
               {stats?.monthlyListens ?? 0}
             </span>{" "}
