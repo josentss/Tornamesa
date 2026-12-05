@@ -9,9 +9,9 @@ module.exports = {
     extend: {
       colors: {
         'dark-bg': '#0a0f16',
-        'dark-surface': '#131b26',
-        'dark-border': '#1e293b',
-        'accent-cyan': '#87ceeb',
+        'dark-surface': '#131e2c',
+        'dark-border': '#2a3645',
+        'accent-cyan': '#7cc7e8',
         'accent-yellow': '#FFF096',
         'accent-green': '#00e054',
       },

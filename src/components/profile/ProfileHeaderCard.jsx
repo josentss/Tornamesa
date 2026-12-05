@@ -74,7 +74,7 @@ export default function ProfileHeaderCard({
                             >
                               {s.value}
                             </p>
-                            <p className="text-[9px] lg:text-[10px] text-stone-500 uppercase tracking-wider mt-1">
+                            <p className="text-xs text-stone-400 uppercase tracking-wider mt-1">
                               {s.label}
                               {s.showPrivateHint && (
                                 <span className="ml-1 normal-case tracking-normal text-stone-600">
@@ -99,12 +99,12 @@ export default function ProfileHeaderCard({
                     (profileData.is_private && !isPrivateLocked)) && (
                     <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
                       {profileData.pronouns && (
-                        <span className="text-[10px] uppercase tracking-wider bg-[#1f2b3a] text-[#7cc7e8] px-2 py-0.5 rounded-md border border-[#2a3645]">
+                        <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-[#7cc7e8] px-2 py-0.5 rounded-md border border-[#2a3645]">
                           {profileData.pronouns}
                         </span>
                       )}
                       {profileData.is_private && !isPrivateLocked && (
-                        <span className="text-[10px] uppercase tracking-wider bg-[#1f2b3a] text-stone-400 px-2 py-0.5 rounded-md border border-[#2a3645]">
+                        <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-stone-400 px-2 py-0.5 rounded-md border border-[#2a3645]">
                           Private
                         </span>
                       )}
@@ -217,12 +217,12 @@ export default function ProfileHeaderCard({
                   (profileData.is_private && !isPrivateLocked)) && (
                   <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
                     {profileData.pronouns && (
-                      <span className="text-[10px] uppercase tracking-wider bg-[#1f2b3a] text-[#7cc7e8] px-2 py-0.5 rounded-md border border-[#2a3645]">
+                      <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-[#7cc7e8] px-2 py-0.5 rounded-md border border-[#2a3645]">
                         {profileData.pronouns}
                       </span>
                     )}
                     {profileData.is_private && !isPrivateLocked && (
-                      <span className="text-[10px] uppercase tracking-wider bg-[#1f2b3a] text-stone-400 px-2 py-0.5 rounded-md border border-[#2a3645]">
+                      <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-stone-400 px-2 py-0.5 rounded-md border border-[#2a3645]">
                         Private
                       </span>
                     )}
@@ -344,10 +344,10 @@ export default function ProfileHeaderCard({
                         >
                           {s.value}
                         </p>
-                        <p className="text-[10px] text-stone-400 uppercase tracking-wider mt-0.5">
+                        <p className="text-xs text-stone-400 uppercase tracking-wider mt-0.5">
                           {s.label}
                           {s.showPrivateHint && (
-                            <span className="block text-[8px] normal-case tracking-normal text-stone-600 mt-0.5">
+                            <span className="block text-xs normal-case tracking-normal text-stone-600 mt-0.5">
                               private
                             </span>
                           )}

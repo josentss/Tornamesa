@@ -20,7 +20,7 @@ function AlbumRow({ album, featured = false, numbered = true }) {
         (featured ? "border-[#7cc7e8]/40 bg-[#131e2c]" :
           "border-[#2a3645] bg-[#131e2c]/60 hover:border-[#3d5068]")}>
       {numbered && <span className={"w-6 shrink-0 text-center font-semibold tabular-nums " +
-        (featured ? "text-lg text-[#7cc7e8]" : "text-sm text-stone-500")}>{album.rank}</span>}
+        (featured ? "text-lg text-[#7cc7e8]" : "text-sm text-stone-400")}>{album.rank}</span>}
       <div className={"relative shrink-0 overflow-hidden rounded-lg bg-[#1f2b3a] " +
         (featured ? "h-14 w-14" : "h-12 w-12")}>
         {album.cover && <Image src={album.cover} alt="" fill
@@ -28,11 +28,11 @@ function AlbumRow({ album, featured = false, numbered = true }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-white group-hover:text-[#7cc7e8]">{album.title}</p>
-        <p className="mt-0.5 truncate text-xs text-stone-500">{album.artist}</p>
+        <p className="mt-0.5 truncate text-xs text-stone-400">{album.artist}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end">
         <span className="text-xs font-bold tabular-nums text-[#7cc7e8]">×{fmt(album.count)}</span>
-        {album.rating != null && <span className="text-[11px] text-stone-400">
+        {album.rating != null && <span className="text-xs text-stone-400">
           ★ {Number(album.rating).toFixed(1)}
         </span>}
       </div>
@@ -50,11 +50,11 @@ function Activity({ monthly }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-white">Listening through the year</h2>
-          <p className="mt-1 text-xs text-stone-500">Album listens by month</p>
+          <p className="mt-1 text-xs text-stone-400">Album listens by month</p>
         </div>
         {peak && <p className="text-xs text-stone-400">Most active: {MONTHS[peak.month - 1]} · {fmt(peak.listens)} listens</p>}
       </div>
-      <div className="mt-5 grid grid-cols-12 items-end gap-1 sm:gap-3" aria-hidden="true">
+      <div className="mt-5 grid grid-cols-12 items-end gap-0.5 sm:gap-3" aria-hidden="true">
         {months.map((m) => (
           <div key={m.month} title={MONTH_NAMES[m.month - 1] + ": " + fmt(m.listens) + " album listens"}
             className="flex min-w-0 flex-col items-center gap-2">
@@ -63,7 +63,7 @@ function Activity({ monthly }) {
                 (m.listens === max && m.listens > 0 ? "bg-[#7cc7e8]" : "bg-[#3a6078]")}
                 style={{ height: m.listens ? Math.max(5, m.listens / max * 100) + "%" : "2px" }} />
             </div>
-            <span className="text-[9px] text-stone-500 sm:text-[10px]">{MONTHS[m.month - 1]}</span>
+            <span className="text-xs text-stone-400">{MONTHS[m.month - 1]}</span>
           </div>
         ))}
       </div>
@@ -153,7 +153,7 @@ function YearlyContent() {
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12">
-      <Link href={root(data.username)} className="text-xs text-stone-500 hover:text-[#7cc7e8]">
+      <Link href={root(data.username)} className="text-xs text-stone-400 hover:text-[#7cc7e8]">
         ← @{data.username}
       </Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
@@ -182,7 +182,7 @@ function YearlyContent() {
       </nav>
 
       <section aria-label="Year in review" className="mt-6 rounded-xl border border-[#2a3645] bg-[#131e2c] p-5 sm:p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#7cc7e8]">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#7cc7e8]">
           {data.year} in albums
         </p>
         <div className="mt-3 flex items-baseline gap-3">
@@ -192,7 +192,7 @@ function YearlyContent() {
         <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#2a3645] pt-5 sm:grid-cols-4">
           {countItems.map(([label, count]) => <div key={label}>
             <p className="text-xl font-bold tabular-nums text-white sm:text-2xl">{fmt(count)}</p>
-            <p className="mt-0.5 text-xs text-stone-500">{label}</p>
+            <p className="mt-0.5 text-xs text-stone-400">{label}</p>
           </div>)}
         </div>
       </section>
@@ -212,7 +212,7 @@ function YearlyContent() {
           <section className="min-w-0" aria-labelledby="yearly-albums">
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 id="yearly-albums" className="text-base font-semibold">Most listened albums</h2>
-              <span className="text-xs text-stone-500">Top {albums.length} of {fmt(s?.uniqueAlbums)} albums</span>
+              <span className="text-xs text-stone-400">Top {albums.length} of {fmt(s?.uniqueAlbums)} albums</span>
             </div>
             <div id="yearly-album-list" className="space-y-2">
               {(allAlbums ? albums : albums.slice(0, 10)).map((album) =>
@@ -227,7 +227,7 @@ function YearlyContent() {
           <div className="min-w-0 space-y-7">
             <section aria-labelledby="yearly-artists">
               <h2 id="yearly-artists" className="text-base font-semibold">Top artists</h2>
-              <p className="mb-3 mt-1 text-xs text-stone-500">Based on each album&apos;s main artist</p>
+              <p className="mb-3 mt-1 text-xs text-stone-400">Based on each album&apos;s main artist</p>
               {artists.length ? <div className="overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]/60">
                 {artists.map((artist, index) => <div key={artist.name}
                   className={"flex min-w-0 items-center gap-3 px-4 py-3 " +
@@ -235,18 +235,18 @@ function YearlyContent() {
                   <span className="w-5 text-center text-xs font-bold text-[#7cc7e8]">{index + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-white">{artist.name}</p>
-                    <p className="text-[11px] text-stone-500">{fmt(artist.albums)} albums</p>
+                    <p className="text-xs text-stone-400">{fmt(artist.albums)} albums</p>
                   </div>
                   <span className="text-xs font-semibold tabular-nums text-stone-300">×{fmt(artist.listens)}</span>
                 </div>)}
-              </div> : <p className="text-sm text-stone-500">No artist data available.</p>}
+              </div> : <p className="text-sm text-stone-400">No artist data available.</p>}
             </section>
             <section aria-labelledby="yearly-rated">
               <h2 id="yearly-rated" className="text-base font-semibold">Highest rated</h2>
-              <p className="mb-3 mt-1 text-xs text-stone-500">Your general album ratings</p>
+              <p className="mb-3 mt-1 text-xs text-stone-400">Your general album ratings</p>
               {rated.length ? <div className="space-y-2">
                 {rated.map((album) => <AlbumRow key={album.albumId} album={album} numbered={false} />)}
-              </div> : <p className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 text-sm text-stone-500">
+              </div> : <p className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 text-sm text-stone-400">
                 No rated albums in this year.
               </p>}
             </section>
@@ -254,10 +254,10 @@ function YearlyContent() {
         </div>
       </> : <div className="mt-7 rounded-xl border border-[#2a3645] bg-[#131e2c]/50 px-5 py-14 text-center">
         <p className="text-sm text-stone-300">No albums logged in {data.year}.</p>
-        <p className="mt-1 text-xs text-stone-500">Choose another year to explore its listening history.</p>
+        <p className="mt-1 text-xs text-stone-400">Choose another year to explore its listening history.</p>
       </div>}
 
-      <p className="mt-9 text-xs leading-5 text-stone-500">
+      <p className="mt-9 text-xs leading-5 text-stone-400">
         First-time albums are albums you first logged during {data.year}.
         Imported listens count in their assigned months. Shared links respect privacy settings.
       </p>

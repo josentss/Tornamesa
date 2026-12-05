@@ -44,7 +44,7 @@ test('invalid lines appear as a collapsed, neutral details section', () => {
   const ui = read('../src/components/monthly-top/ImportLogsModal.jsx');
   assert.match(preview, /offset === 0\s*\?\s*parsed\.parseErrors/);
   assert.match(ui, /parseErrors: \[\.\.\.\(chunk\.parseErrors \|\| \[\]\)\]/);
-  assert.match(ui, /<details className="text-sm">\s*<summary className="text-stone-500 cursor-pointer">\s*Invalid lines/);
+  assert.match(ui, /<details className="text-sm">\s*<summary className="text-stone-400 cursor-pointer">\s*Invalid lines/);
   assert.match(ui, /describeImportParseError\(entry\.reason\)/);
   assert.doesNotMatch(ui, /confirmedInvalidLines|setConfirmedInvalidLines|checkbox|amber-400\/5/);
 });

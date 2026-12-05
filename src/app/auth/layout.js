@@ -4,7 +4,7 @@ import Link from 'next/link';
 export default function AuthLayout({ children }) {
   return (
     <div className="min-h-screen bg-[#0a0f16] text-[#f0f9ff] flex flex-col">
-      <header className="w-full border-b border-[#1e293b]">
+      <header className="w-full border-b border-[#2a3645]">
         <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-center">
           <Link
             href="/"

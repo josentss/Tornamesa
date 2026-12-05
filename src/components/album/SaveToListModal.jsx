@@ -128,7 +128,7 @@ export default function SaveToListModal({
           </h3>
           <button
             onClick={onClose}
-            className="text-stone-500 hover:text-white text-lg leading-none"
+            className="text-stone-400 hover:text-white text-lg leading-none"
             type="button"
           >
             ✕
@@ -137,7 +137,7 @@ export default function SaveToListModal({
 
         <div className="overflow-y-auto flex-1 px-3 py-2">
           {loading ? (
-            <p className="text-stone-500 text-sm text-center py-8">Loading...</p>
+            <p className="text-stone-400 text-sm text-center py-8">Loading...</p>
           ) : (
             <ul className="space-y-1">
               {lists.map((list) => (
@@ -161,7 +161,7 @@ export default function SaveToListModal({
                       <span className="block text-sm text-white truncate">
                         {list.name}
                       </span>
-                      <span className="text-[11px] text-stone-500">
+                      <span className="text-xs text-stone-400">
                         {list.count} album{list.count !== 1 ? "s" : ""}
                       </span>
                     </span>
@@ -180,7 +180,7 @@ export default function SaveToListModal({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="List name"
-                className="flex-1 min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]"
+                className="flex-1 min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
               />
               <button
                 type="submit"

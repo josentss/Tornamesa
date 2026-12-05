@@ -33,7 +33,7 @@ export default function ProfileTabsPanel({
     <>
                 {profileData.favorite_albums?.length > 0 && (
                   <section className="max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-8 mt-10 sm:mt-14">
-                    <h2 className="text-xs font-bold text-stone-500 uppercase tracking-widest mb-5 text-center">
+                    <h2 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-5 text-center">
                       Favorite Albums
                     </h2>
                     <div className="grid grid-cols-3 gap-3 sm:gap-5 max-w-xs sm:max-w-md mx-auto">
@@ -57,10 +57,10 @@ export default function ProfileTabsPanel({
                               <div className="w-full h-full bg-[#1f2b3a]" />
                             )}
                           </div>
-                          <p className="text-[11px] sm:text-xs font-semibold truncate text-center group-hover:text-[#7cc7e8]">
+                          <p className="text-xs font-semibold truncate text-center group-hover:text-[#7cc7e8]">
                             {fav.title}
                           </p>
-                          <p className="text-[10px] text-stone-500 truncate text-center">
+                          <p className="text-xs text-stone-400 truncate text-center">
                             {fav.artist}
                           </p>
                         </a>
@@ -107,7 +107,7 @@ export default function ProfileTabsPanel({
                       )}
 
                       {activeTab === "activity" && !canShowActivity && (
-                        <p className="text-sm text-stone-500 py-8 text-center">
+                        <p className="text-sm text-stone-400 py-8 text-center">
                           Recent activity is hidden.
                         </p>
                       )}
@@ -207,7 +207,7 @@ export default function ProfileTabsPanel({
                                       {list.name}
                                     </h4>
                                     {list.description && (
-                                      <p className="text-xs text-stone-500 mt-1 line-clamp-2">
+                                      <p className="text-xs text-stone-400 mt-1 line-clamp-2">
                                         {list.description}
                                       </p>
                                     )}
@@ -250,7 +250,7 @@ export default function ProfileTabsPanel({
                               <p className="text-stone-400 text-sm font-medium">
                                 No lists yet
                               </p>
-                              <p className="text-stone-500 text-xs mt-1">
+                              <p className="text-stone-400 text-xs mt-1">
                                 Lists created by this user will appear here.
                               </p>
                             </div>
@@ -261,7 +261,7 @@ export default function ProfileTabsPanel({
 
                     <div className="w-full lg:w-72 space-y-5 sm:space-y-6 flex-shrink-0">
                       <div className="bg-[#131e2c] border border-[#2a3645] rounded-xl p-4 sm:p-5">
-                        <h3 className="text-[11px] font-bold text-stone-400 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
+                        <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
                           Monthly Top
                         </h3>
                         <MonthlyTopWidget
@@ -270,7 +270,7 @@ export default function ProfileTabsPanel({
                         />
                       </div>
                       <div className="bg-[#131e2c] border border-[#2a3645] rounded-xl p-4 sm:p-5">
-                        <h3 className="text-[11px] font-bold text-stone-400 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
+                        <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
                           Rating Chart
                         </h3>
                         <div className="overflow-x-auto">

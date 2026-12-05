@@ -82,7 +82,7 @@ function ConnectionsContent() {
   };
 
   return (
-    <div className="bg-[#131b26] p-6 rounded-lg border border-[#1e293b]">
+    <div className="bg-[#131e2c] p-6 rounded-lg border border-[#2a3645]">
       <h2 className="text-lg font-bold mb-4 text-[#f0f9ff]">
         Service Connections
       </h2>
@@ -99,7 +99,7 @@ function ConnectionsContent() {
         </div>
       )}
 
-      <div className="p-5 bg-[#0a0f16] border border-[#1e293b] rounded-lg space-y-4">
+      <div className="p-5 bg-[#0a0f16] border border-[#2a3645] rounded-lg space-y-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 bg-[#d51007] rounded-full flex items-center justify-center shrink-0 text-white font-bold text-sm">
             FM
@@ -122,7 +122,7 @@ function ConnectionsContent() {
                 href={`https://www.last.fm/user/${connectedAs}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#87ceeb] font-bold hover:underline"
+                className="text-[#7cc7e8] font-bold hover:underline"
               >
                 @{connectedAs}
               </a>
@@ -146,7 +146,7 @@ function ConnectionsContent() {
               value={lastfmUsername}
               onChange={(e) => setLastfmUsername(e.target.value)}
               placeholder="Your Last.fm username"
-              className="flex-1 bg-[#131b26] border border-[#1e293b] rounded p-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-[#87ceeb] transition-colors"
+              className="flex-1 bg-[#131e2c] border border-[#2a3645] rounded p-2.5 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               disabled={loading || !user?.id}
               autoComplete="off"
             />

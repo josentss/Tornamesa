@@ -1,8 +1,8 @@
+import { primaryButton, secondaryButton } from './ui';
+
 // One screen for "not found" and "something failed": what happened, and a way out.
-export const primaryAction =
-  'inline-flex items-center justify-center rounded-lg bg-[#7cc7e8] px-5 py-2.5 text-sm font-semibold text-[#0a121c] hover:bg-[#a5d8f0] transition-colors';
-export const secondaryAction =
-  'inline-flex items-center justify-center rounded-lg border border-[#2a3645] bg-[#131e2c] px-5 py-2.5 text-sm font-semibold text-[#f0f9ff] hover:border-[#7cc7e8] transition-colors';
+export const primaryAction = primaryButton;
+export const secondaryAction = secondaryButton;
 
 export default function StatusScreen({ title, description, children }) {
   return (

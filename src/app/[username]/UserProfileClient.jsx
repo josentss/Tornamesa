@@ -306,7 +306,7 @@ export default function UserProfileClient({ params }) {
             <p className="text-stone-300 text-sm font-medium">
               This profile is private
             </p>
-            <p className="text-stone-500 text-xs mt-2">
+            <p className="text-stone-400 text-xs mt-2">
               Only the account owner and mutual followers can see this content.
             </p>
           </div>

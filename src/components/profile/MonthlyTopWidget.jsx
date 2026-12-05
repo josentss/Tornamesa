@@ -5,7 +5,7 @@ export default function MonthlyTopWidget({ albums, username }) {
   if (!albums || albums.length === 0) {
     return (
       <div className="text-center py-6">
-        <p className="text-xs text-stone-500">No data this month</p>
+        <p className="text-xs text-stone-400">No data this month</p>
         {username && (
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Link href={`/${encodeURIComponent(username)}/monthly-top`}
@@ -47,7 +47,7 @@ export default function MonthlyTopWidget({ albums, username }) {
             <p className="text-xs font-medium text-white truncate group-hover:text-[#7cc7e8] transition-colors">
               {album.title}
             </p>
-            <p className="text-[10px] text-stone-400">
+            <p className="text-xs text-stone-400">
               {album.count} play{album.count > 1 ? "s" : ""}
             </p>
           </div>

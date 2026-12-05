@@ -34,10 +34,10 @@ function StarRatingFilter({ value, onChange, size = "sm" }) {
       <button
         type="button"
         onClick={() => onChange("all")}
-        className={`text-[11px] px-2 py-1 rounded-md border transition-colors ${
+        className={`text-xs px-2 py-1 rounded-md border transition-colors ${
           selected === 0
             ? "bg-[#7cc7e8]/15 border-[#7cc7e8]/50 text-[#7cc7e8]"
-            : "border-[#2a3645] text-stone-500 hover:text-stone-300"
+            : "border-[#2a3645] text-stone-400 hover:text-stone-300"
         }`}
       >
         All
@@ -352,7 +352,7 @@ function EditLogModal({ entry, onClose, onSaved, onDeleted }) {
 
           <form onSubmit={handleSave} className="space-y-4">
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-stone-500 mb-1.5">
+              <label className="block text-xs uppercase tracking-wider text-stone-400 mb-1.5">
                 Listened on
               </label>
               <input
@@ -365,17 +365,17 @@ function EditLogModal({ entry, onClose, onSaved, onDeleted }) {
             </div>
 
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-stone-500 mb-2 text-center sm:text-left">
+              <label className="block text-xs uppercase tracking-wider text-stone-400 mb-2 text-center sm:text-left">
                 Album rating
               </label>
               <StarRating value={rating} onChange={setRating} size="sm" />
-              <p className="mt-2 text-[11px] text-stone-500">
+              <p className="mt-2 text-xs text-stone-400">
                 Shared across every listen of this album, your album page and Monthly Top.
               </p>
             </div>
 
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-stone-500 mb-1.5">
+              <label className="block text-xs uppercase tracking-wider text-stone-400 mb-1.5">
                 Album review
               </label>
               <textarea
@@ -383,12 +383,12 @@ function EditLogModal({ entry, onClose, onSaved, onDeleted }) {
                 onChange={(e) => setReview(e.target.value)}
                 rows={3}
                 placeholder="Optional notes..."
-                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] resize-y min-h-[80px]"
+                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] resize-y min-h-[80px]"
               />
             </div>
 
             {entry.legacyNote && (
-              <p className="text-[11px] text-stone-500">
+              <p className="text-xs text-stone-400">
                 Older listen note (kept in your history): {entry.legacyNote}
               </p>
             )}
@@ -544,7 +544,7 @@ export default function DiaryView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search album or artist..."
-            className="w-full min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]"
+            className="w-full min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
           />
           <StarRatingFilter
             value={ratingFilter}
@@ -557,7 +557,7 @@ export default function DiaryView({
       {entryCount === 0 ? (
         <div className="bg-[#131e2c] border border-[#2a3645] rounded-xl p-8 sm:p-10 text-center">
           <p className="text-stone-400 text-sm font-medium">No entries found</p>
-          <p className="text-stone-500 text-xs mt-1 px-2">
+          <p className="text-stone-400 text-xs mt-1 px-2">
             {isOwner
               ? "Try another filter or log an album."
               : "This user has no listens in this period."}
@@ -567,7 +567,7 @@ export default function DiaryView({
         <div className="space-y-6 sm:space-y-8 w-full min-w-0">
           {processed.map(([day, entries]) => (
             <section key={day} className="w-full min-w-0">
-              <h2 className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-3 pb-2 border-b border-[#2a3645]">
+              <h2 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-3 pb-2 border-b border-[#2a3645]">
                 {formatDate(day)}
               </h2>
               <div className="space-y-2">
@@ -591,7 +591,7 @@ export default function DiaryView({
                             className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-stone-600 text-[10px]">
+                          <div className="w-full h-full flex items-center justify-center text-stone-600 text-xs">
                             —
                           </div>
                         )}
@@ -608,7 +608,7 @@ export default function DiaryView({
 
                     <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                       {entry.count > 1 && (
-                        <span className="text-[10px] sm:text-xs font-bold text-[#7cc7e8] bg-[#0a121c] px-1.5 sm:px-2 py-0.5 rounded border border-[#2a3645]">
+                        <span className="text-xs font-bold text-[#7cc7e8] bg-[#0a121c] px-1.5 sm:px-2 py-0.5 rounded border border-[#2a3645]">
                           ×{entry.count}
                         </span>
                       )}
@@ -621,7 +621,7 @@ export default function DiaryView({
                         <button
                           type="button"
                           onClick={() => setEditing(entry)}
-                          className="p-1.5 rounded-lg text-stone-500 hover:text-[#7cc7e8] hover:bg-[#0a121c] transition-colors"
+                          className="p-1.5 rounded-lg text-stone-400 hover:text-[#7cc7e8] hover:bg-[#0a121c] transition-colors"
                           title="Edit log"
                           aria-label="Edit log"
                         >

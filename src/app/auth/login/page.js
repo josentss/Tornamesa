@@ -83,7 +83,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Email
               </label>
               <input
@@ -95,13 +95,13 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={submitting}
                 placeholder="you@example.com"
-                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
               <FieldError id="email-error" message={fields.email} />
             </div>
 
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Password
               </label>
               <input
@@ -113,7 +113,7 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
                 placeholder="••••••••"
-                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
               <FieldError id="password-error" message={fields.password} />
             </div>
@@ -161,7 +161,7 @@ export default function LoginPage() {
         <p className="text-center mt-6">
           <Link
             href="/"
-            className="text-xs text-stone-500 hover:text-stone-300 transition-colors"
+            className="text-xs text-stone-400 hover:text-stone-300 transition-colors"
           >
             ← Back to home
           </Link>

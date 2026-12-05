@@ -38,7 +38,7 @@ const AlbumGridCard = ({
         <div className="w-full h-full bg-[#1f2b3a]" />
       )}
       {rating != null && (
-        <span className="absolute top-2 right-2 text-[10px] font-bold bg-black/70 text-yellow-400 px-1.5 py-0.5 rounded">
+        <span className="absolute top-2 right-2 text-xs font-bold bg-black/70 text-yellow-400 px-1.5 py-0.5 rounded">
           ★ {rating}
         </span>
       )}
@@ -51,12 +51,12 @@ const AlbumGridCard = ({
         {title}
       </Link>
       {subtitle && (
-        <p className="text-[10px] text-stone-500 truncate">{subtitle}</p>
+        <p className="text-xs text-stone-400 truncate">{subtitle}</p>
       )}
       <div className="mt-1.5 flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0 flex-1">{footerLeft}</div>
         {count > 1 && (
-          <span className="text-[10px] font-bold text-[#7cc7e8] bg-[#0a121c] px-1.5 py-0.5 rounded border border-[#2a3645] flex-shrink-0">
+          <span className="text-xs font-bold text-[#7cc7e8] bg-[#0a121c] px-1.5 py-0.5 rounded border border-[#2a3645] flex-shrink-0">
             ×{count}
           </span>
         )}
@@ -89,7 +89,7 @@ const FriendReviewCard = ({ review }) => (
             <p className="text-sm font-medium text-white truncate group-hover:text-[#7cc7e8] transition-colors">
               {review.album.title}
             </p>
-            <p className="text-[11px] text-stone-500 truncate">
+            <p className="text-xs text-stone-400 truncate">
               {review.album.artist}
             </p>
           </div>
@@ -115,12 +115,12 @@ const FriendReviewCard = ({ review }) => (
             className="object-cover w-full h-full"
           />
         ) : (
-          <span className="text-[9px] font-bold text-[#7cc7e8]">
+          <span className="text-xs font-bold text-[#7cc7e8]">
             {(review.username || "?").charAt(0).toUpperCase()}
           </span>
         )}
       </div>
-      <span className="text-[11px] text-stone-400 truncate">
+      <span className="text-xs text-stone-400 truncate">
         @{review.username}
       </span>
     </div>
@@ -180,19 +180,19 @@ export default function DashboardView({
           ) : (
             <div className="w-full h-full bg-[#1f2b3a]" />
           )}
-          <span className="absolute top-1.5 left-1.5 text-[10px] font-bold bg-black/70 text-[#7cc7e8] w-5 h-5 rounded-full flex items-center justify-center">
+          <span className="absolute top-1.5 left-1.5 text-xs font-bold bg-black/70 text-[#7cc7e8] w-5 h-5 rounded-full flex items-center justify-center">
             {i + 1}
           </span>
         </div>
         <p
-          className={`mt-1.5 text-[11px] font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors ${
+          className={`mt-1.5 text-xs font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors ${
             fixed ? "w-[132px]" : ""
           }`}
         >
           {title}
         </p>
         {count != null && (
-          <p className="text-[10px] text-stone-500">{count} plays</p>
+          <p className="text-xs text-stone-400">{count} plays</p>
         )}
       </Link>
     );
@@ -213,12 +213,12 @@ export default function DashboardView({
             className="object-cover w-full h-full"
           />
         ) : (
-          <span className="text-[9px] font-bold text-[#7cc7e8]">
+          <span className="text-xs font-bold text-[#7cc7e8]">
             {(item.username || "?").charAt(0).toUpperCase()}
           </span>
         )}
       </div>
-      <span className="text-[11px] text-stone-400 hover:text-white truncate transition-colors">
+      <span className="text-xs text-stone-400 hover:text-white truncate transition-colors">
         {item.username}
       </span>
     </Link>
@@ -238,7 +238,7 @@ export default function DashboardView({
           )}
         </h1>
         {(stats?.monthlyListens != null || stats?.yearlyListens != null) && (
-          <p className="text-sm text-stone-500 mt-1.5">
+          <p className="text-sm text-stone-400 mt-1.5">
             <span className="text-stone-400 font-medium tabular-nums">
               {stats?.monthlyListens ?? 0}
             </span>{" "}
@@ -268,10 +268,10 @@ export default function DashboardView({
         <section>
           <div className="flex items-end justify-between gap-3 border-b border-[#2a3645] pb-2 mb-4">
             <div>
-              <h2 className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-widest">
+              <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
                 This month
               </h2>
-              <p className="text-[11px] text-stone-600 mt-0.5">{monthLabel}</p>
+              <p className="text-xs text-stone-600 mt-0.5">{monthLabel}</p>
             </div>
             {username && (
               <Link
@@ -298,7 +298,7 @@ export default function DashboardView({
       {dataReady && toListenItems.length > 0 && (
         <section>
           <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-            <h2 className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-widest">
+            <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
               To listen
             </h2>
             {username && (
@@ -372,7 +372,7 @@ export default function DashboardView({
 
       <section>
         <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-          <h2 className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-widest">
+          <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
             Friends activity
           </h2>
           <Link
@@ -426,7 +426,7 @@ export default function DashboardView({
 
       <section>
         <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-          <h2 className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-widest">
+          <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
             Your recent activity
           </h2>
           <Link href="/diary" className="text-xs text-[#7cc7e8] hover:underline">
@@ -475,7 +475,7 @@ export default function DashboardView({
 
       <section>
         <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-          <h2 className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-widest">
+          <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
             Reviews from friends
           </h2>
         </div>
@@ -506,7 +506,7 @@ export default function DashboardView({
                         <p className="text-sm font-medium text-white truncate">
                           {review.album.title}
                         </p>
-                        <p className="text-[11px] text-stone-500 truncate">
+                        <p className="text-xs text-stone-400 truncate">
                           {review.album.artist}
                         </p>
                       </div>
@@ -519,7 +519,7 @@ export default function DashboardView({
                         {review.reviewText}
                       </p>
                     )}
-                    <p className="text-[11px] text-stone-500 mt-1.5 truncate">
+                    <p className="text-xs text-stone-400 mt-1.5 truncate">
                       @{review.username}
                     </p>
                   </div>

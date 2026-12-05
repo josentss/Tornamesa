@@ -108,7 +108,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Email
               </label>
               <input
@@ -120,13 +120,13 @@ export default function RegisterPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={submitting}
                 placeholder="you@example.com"
-                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
               <FieldError id="email-error" message={fields.email} />
             </div>
 
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Username
               </label>
               <input
@@ -138,17 +138,17 @@ export default function RegisterPage() {
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={submitting}
                 placeholder="yourname"
-                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
               />
               <FieldError id="username-error" message={fields.username} />
-              <p className="text-[10px] text-stone-600 mt-1">
+              <p className="text-xs text-stone-600 mt-1">
                 3–20 characters: a–z, 0–9, underscore
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+                <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                   Password
                 </label>
                 <input
@@ -160,12 +160,12 @@ export default function RegisterPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={submitting}
                   placeholder="••••••••"
-                  className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                  className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
                 />
                 <FieldError id="password-error" message={fields.password} />
               </div>
               <div>
-                <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+                <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                   Confirm
                 </label>
                 <input
@@ -177,7 +177,7 @@ export default function RegisterPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={submitting}
                   placeholder="••••••••"
-                  className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                  className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
                 />
                 <FieldError id="confirm-error" message={fields.confirm} />
               </div>
@@ -229,7 +229,7 @@ export default function RegisterPage() {
         <p className="text-center mt-6">
           <Link
             href="/"
-            className="text-xs text-stone-500 hover:text-stone-300 transition-colors"
+            className="text-xs text-stone-400 hover:text-stone-300 transition-colors"
           >
             ← Back to home
           </Link>

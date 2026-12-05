@@ -35,7 +35,7 @@ export default function SettingsLayout({ children }) {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
             Settings
           </h1>
-          <p className="text-sm text-stone-500 mt-1">
+          <p className="text-sm text-stone-400 mt-1">
             Profile, privacy and account
           </p>
         </div>
@@ -51,7 +51,7 @@ export default function SettingsLayout({ children }) {
                 className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px ${
                   active
                     ? "border-[#7cc7e8] text-[#7cc7e8]"
-                    : "border-transparent text-stone-500 hover:text-white"
+                    : "border-transparent text-stone-400 hover:text-white"
                 }`}
               >
                 {tab.label}
@@ -64,6 +64,8 @@ export default function SettingsLayout({ children }) {
       </main>
 
       <Footer />
+      {/* Room for the profile form's fixed Save bar on phones. */}
+      {pathname === "/settings/profile" && <div aria-hidden="true" className="sm:hidden h-16 shrink-0" />}
     </div>
   );
 }

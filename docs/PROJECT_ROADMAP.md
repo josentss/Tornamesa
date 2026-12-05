@@ -8,15 +8,16 @@
 
 | Tarea | Estado | Para cerrarla |
 |---|---|---|
-| **Fotos pendientes en el flyer mensual de artistas** ([detalle](wrapped-artists-a6.md)) | Verificar | En producción: generar un mes con artistas nuevos y comprobar que las fotos se completan solas y quedan guardadas. |
+| **Rediseño de la interfaz · etapa 1 de 5** ([detalle](ui-redesign.md)) | Verificar | En producción: navegar a todos los destinos en móvil y escritorio, y que la barra inferior no tape nada. |
 
 ## Siguiente, en este orden
 
 | Orden | Tarea | Estado | Alcance |
 |---|---|---|---|
-| 1 | **Top personalizado** | Pendiente | Pantalla sobre `top_albums`: hasta 24 meses no consecutivos, atajos, mínimo y orden (escuchas, nota, reescuchas), filtros en la URL. Con 12 meses equivalentes debe dar lo mismo que el anual. |
-| 2 | **A4 · Lo popular en Tornamesa en la página de artista** | Pendiente | Hasta cinco lanzamientos según escuchas reales, con umbrales mínimos y sin exponer datos de perfiles privados. |
-| 3 | **SEO** | Pendiente | Por etapas: (1) inventario de qué se puede indexar sin exponer nada privado; (2) metadatos de álbum desde el servidor; (3) `sitemap` y `robots`, que hoy no existen; (4) rendimiento y Search Console. |
+| 1 | **Rediseño · etapas 2 a 5** | Pendiente | Inicio y perfil; búsqueda (con conservar resultados al volver), álbum y artista; diario, tops y social; cuenta y acceso. Vista previa antes de cada pantalla sin maqueta. |
+| 2 | **Top personalizado** | Pendiente | Pantalla sobre `top_albums`: hasta 24 meses no consecutivos, atajos, mínimo y orden (escuchas, nota, reescuchas), filtros en la URL. Con 12 meses equivalentes debe dar lo mismo que el anual. |
+| 3 | **A4 · Lo popular en Tornamesa en la página de artista** | Pendiente | Hasta cinco lanzamientos según escuchas reales, con umbrales mínimos y sin exponer datos de perfiles privados. |
+| 4 | **SEO** | Pendiente | Por etapas: (1) inventario de qué se puede indexar sin exponer nada privado; (2) metadatos de álbum desde el servidor; (3) `sitemap` y `robots`, que hoy no existen; (4) rendimiento y Search Console. |
 
 ## Pendiente, sin orden fijado
 
@@ -27,7 +28,6 @@
 | Duplicados en la búsqueda de discos | Por identidad de lanzamiento. Ediciones distintas se conservan (p. ej. `epistolares` y `epistolares+`). |
 | Artistas múltiples y nombres con comas | Al importar y al mostrar, sin inferir un artista equivocado. |
 | Ediciones y reediciones | Distinguir deluxe de remaster; no cambiar escuchas válidas automáticamente. |
-| Volver de una página a los resultados de búsqueda | Hoy la búsqueda se pierde al regresar. |
 | Comentarios en reseñas | Permisos, RLS, moderación y límites antes de migrar. |
 
 ## Verificaciones pendientes

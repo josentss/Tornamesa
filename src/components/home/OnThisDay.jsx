@@ -22,7 +22,7 @@ export default function OnThisDay({ data }) {
   return (
     <section className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-1">
       <div className="flex-shrink-0 min-w-0 sm:w-[9.5rem]">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-stone-500">
+        <p className="text-xs font-bold uppercase tracking-widest text-stone-400">
           On this day
         </p>
         <p className="text-xs text-stone-400 mt-0.5 truncate">
@@ -60,17 +60,17 @@ export default function OnThisDay({ data }) {
               ) : null}
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors">
+              <p className="text-xs font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors">
                 {item.album.title}
               </p>
-              <p className="text-[10px] text-stone-500 truncate">
+              <p className="text-xs text-stone-400 truncate">
                 {item.album.artist}
               </p>
             </div>
           </Link>
         ))}
         {extra > 0 && (
-          <span className="text-[10px] text-stone-500 flex-shrink-0 px-1">
+          <span className="text-xs text-stone-400 flex-shrink-0 px-1">
             +{extra}
           </span>
         )}

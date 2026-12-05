@@ -16,7 +16,7 @@ export default function ActivityFeed({ activities }) {
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="text-stone-500"
+            className="text-stone-400"
           >
             <path d="M9 18V5l12-2v13" />
             <circle cx="6" cy="18" r="3" />
@@ -24,7 +24,7 @@ export default function ActivityFeed({ activities }) {
           </svg>
         </div>
         <p className="text-stone-400 text-sm font-medium">No recent activity</p>
-        <p className="text-stone-500 text-xs mt-1 max-w-[220px]">
+        <p className="text-stone-400 text-xs mt-1 max-w-[220px]">
           Albums you log will appear here.
         </p>
       </div>

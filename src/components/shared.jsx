@@ -1,15 +1,19 @@
 'use client';
 
 import Logo from "@/components/Logo";
+import NavIcon from '@/components/NavIcon';
+import { iconButton, panel, primaryButton, secondaryButton } from '@/components/ui';
+import { activeTab, profileHref } from '@/lib/navigation.mjs';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 
 export function Header({ user: initialUser }) {
-  const { user: authUser, signOut } = useAuth();
+  const { user: authUser, signOut, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname() || '';
   const user = initialUser || authUser;
   const [showMenu, setShowMenu] = useState(false);
   const [username, setUsername] = useState(null);
@@ -48,6 +52,13 @@ export function Header({ user: initialUser }) {
     };
   }, [user?.id, user?.username, user?.avatar_url]);
 
+  useEffect(() => {
+    if (!showMenu) return;
+    const close = (event) => event.key === 'Escape' && setShowMenu(false);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [showMenu]);
+
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -63,143 +74,97 @@ export function Header({ user: initialUser }) {
     ? username.charAt(0).toUpperCase()
     : user?.email?.charAt(0).toUpperCase() || '?';
 
-  const profileUrl = username ? `/${username}` : '/settings/profile';
+  const current = activeTab(pathname, username || '');
+  const links = [
+    ['home', 'Home', '/'],
+    ['diary', 'Diary', '/diary'],
+    ['people', 'People', '/discover'],
+  ];
+  const menu = [
+    ['Profile', profileHref(username)],
+    ['Diary', '/diary'],
+    ...(username ? [['Monthly top', `/${username}/monthly-top`]] : []),
+    ['Compare', '/compare'],
+    ['Settings', '/settings/profile'],
+  ];
 
   return (
-    <header className="w-full bg-[#0a0f16] border-b border-[#1e293b] sticky top-0 z-50">
-      <div className="max-w-5xl mx-auto flex items-center justify-between px-4 md:px-6 py-4">
-        <Link
-          href="/"
-          className="shrink-0 hover:opacity-80 transition-opacity"
-        >
+    <header className="w-full bg-[#0a0f16] border-b border-[#2a3645] sticky top-0 z-50">
+      <div className="max-w-5xl mx-auto flex items-center gap-2 md:gap-4 px-4 md:px-6 h-[68px] md:h-[76px]">
+        <Link href="/" className="shrink-0 mr-auto md:mr-0 hover:opacity-80 transition-opacity">
           <Logo />
         </Link>
 
-        <div className="flex items-center gap-4 md:gap-6">
-          <Link
-            href="/search"
-            className="text-stone-400 hover:text-[#87ceeb] transition-colors"
-            title="Search"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </Link>
+        {/* From 768px up. On phones these live in the tab bar. */}
+        {user && (
+          <nav aria-label="Main" className="hidden md:flex items-center gap-1 lg:ml-3">
+            {links.map(([id, label, href]) => (
+              <Link key={id} href={href} aria-current={current === id ? 'page' : undefined}
+                className={`inline-flex h-11 items-center gap-2 rounded-[13px] px-3 lg:px-4 text-sm font-semibold transition-colors ${
+                  current === id ? 'bg-[#1f2b3a] text-[#7cc7e8]' : 'text-stone-400 hover:text-[#f0f9ff]'
+                }`}>
+                <NavIcon name={id} className="hidden lg:block w-5 h-5" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
-          <Link
-            href="/discover"
-            className="text-stone-400 hover:text-[#87ceeb] transition-colors"
-            title="Discover people"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden
-            >
-              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3s1.34 3 3 3m-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5S5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5m8 0c-.29 0-.62.02-.97.05c1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5" />
-            </svg>
-          </Link>
+        {/* Looks like a field and opens Search, which focuses its own. */}
+        <Link href="/search"
+          className="hidden md:flex ml-auto h-11 min-w-0 flex-1 max-w-[300px] items-center gap-2.5 rounded-[15px] bg-[#131e2c] px-4 text-sm text-stone-400 hover:text-[#f0f9ff] transition-colors">
+          <NavIcon name="search" className="w-[18px] h-[18px] shrink-0" />
+          <span className="truncate">Album or artist...</span>
+        </Link>
 
-          {user ? (
-            <div className="relative">
-              <button
-                onClick={() => setShowMenu(!showMenu)}
-                className="w-8 h-8 rounded-full bg-[#131b26] border border-[#1e293b] flex items-center justify-center hover:border-[#87ceeb] transition-colors overflow-hidden"
-              >
-                {avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={avatarUrl}
-                    alt={username || 'User'}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-xs font-bold text-[#87ceeb]">
-                    {displayInitial}
-                  </span>
-                )}
-              </button>
-
-              {showMenu && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    aria-hidden
-                    onClick={() => setShowMenu(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-48 bg-[#131b26] border border-[#1e293b] rounded-lg shadow-lg z-50 overflow-hidden">
-                    <Link
-                      href={profileUrl}
-                      className="block px-4 py-2.5 text-sm text-stone-300 hover:text-[#87ceeb] hover:bg-[#1e293b]"
-                      onClick={() => setShowMenu(false)}
-                    >
-                      Profile
-                    </Link>
-                    <Link
-                      href="/diary"
-                      className="block px-4 py-2.5 text-sm text-stone-300 hover:text-[#87ceeb] hover:bg-[#1e293b]"
-                      onClick={() => setShowMenu(false)}
-                    >
-                      Diary
-                    </Link>
-                    {username && (
-                      <Link
-                        href={`/${username}/monthly-top`}
-                        className="block px-4 py-2.5 text-sm text-stone-300 hover:text-[#87ceeb] hover:bg-[#1e293b]"
-                        onClick={() => setShowMenu(false)}
-                      >
-                        Monthly top
-                      </Link>
-                    )}
-                    <Link
-                      href="/compare"
-                      className="block px-4 py-2.5 text-sm text-stone-300 hover:text-[#87ceeb] hover:bg-[#1e293b]"
-                      onClick={() => setShowMenu(false)}
-                    >
-                      Compare
-                    </Link>
-                    <Link
-                      href="/settings/profile"
-                      className="block px-4 py-2.5 text-sm text-stone-300 hover:text-[#87ceeb] hover:bg-[#1e293b]"
-                      onClick={() => setShowMenu(false)}
-                    >
-                      Settings
-                    </Link>
-                    <div className="border-t border-[#1e293b]" />
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="w-full text-left px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-[#1e293b]"
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          ) : (
-            <Link
-              href="/auth/login"
-              className="w-8 h-8 rounded-full bg-[#131b26] border border-[#1e293b] flex items-center justify-center hover:border-[#87ceeb] transition-colors"
-            >
-              <span className="text-xs font-bold text-[#87ceeb]">?</span>
+        {!user && !loading && (
+          <>
+            <Link href="/search" className={`${iconButton} md:hidden`} aria-label="Search">
+              <NavIcon name="search" className="w-5 h-5" />
             </Link>
-          )}
-        </div>
+            <Link href="/auth/login" className={primaryButton}>Log in</Link>
+          </>
+        )}
+
+        {user && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowMenu(!showMenu)}
+              aria-label="Account menu"
+              aria-expanded={showMenu}
+              className="w-11 h-11 rounded-full bg-[#1f2b3a] flex items-center justify-center overflow-hidden ring-1 ring-transparent hover:ring-[#7cc7e8] transition"
+            >
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-base font-bold text-[#7cc7e8]">{displayInitial}</span>
+              )}
+            </button>
+
+            {showMenu && (
+              <>
+                <div className="fixed inset-0 z-40" aria-hidden onClick={() => setShowMenu(false)} />
+                <div className="absolute right-0 mt-2 w-52 py-1 bg-[#131e2c] border border-[#2a3645] rounded-[20px] shadow-xl shadow-black/50 z-50 overflow-hidden">
+                  {menu.map(([label, href]) => (
+                    <Link key={label} href={href} className="flex min-h-[44px] items-center px-4 text-sm text-stone-300 hover:text-[#7cc7e8] hover:bg-[#1f2b3a]" onClick={() => setShowMenu(false)}>
+                      {label}
+                    </Link>
+                  ))}
+                  <div className="border-t border-[#2a3645] my-1" />
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full min-h-[44px] items-center px-4 text-sm text-red-400 hover:text-red-300 hover:bg-[#1f2b3a]"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );
@@ -207,20 +172,20 @@ export function Header({ user: initialUser }) {
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#1e293b] mt-auto py-6 bg-[#0a0f16]">
-      <div className="max-w-5xl mx-auto px-4 md:px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-stone-500">
+    <footer className="border-t border-[#2a3645] mt-auto py-6 bg-[#0a0f16]">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-stone-400">
         <p>© {new Date().getFullYear()} Tornamesa</p>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        <div className="flex flex-wrap items-center justify-center gap-x-2 [&>a]:inline-flex [&>a]:min-h-[44px] [&>a]:min-w-[44px] [&>a]:items-center [&>a]:justify-center [&>a]:px-2">
           <Link
             href="/privacy"
-            className="hover:text-[#87ceeb] transition-colors"
+            className="hover:text-[#7cc7e8] transition-colors"
           >
             Privacy
           </Link>
           <Link
             href="/terms"
-            className="hover:text-[#87ceeb] transition-colors"
+            className="hover:text-[#7cc7e8] transition-colors"
           >
             Terms
           </Link>
@@ -228,7 +193,7 @@ export function Footer() {
             href="https://github.com/josentss/Tornamesa"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-stone-500 hover:text-[#87ceeb] transition-colors"
+            className="inline-flex items-center gap-1.5 text-stone-400 hover:text-[#7cc7e8] transition-colors"
             aria-label="Tornamesa on GitHub"
           >
             <svg
@@ -250,7 +215,7 @@ export function Footer() {
 
 export function LoadingSpinner({ message = 'Loading...', fullScreen = false }) {
   const body = (
-    <div className="flex flex-col items-center justify-center gap-3 text-stone-500">
+    <div className="flex flex-col items-center justify-center gap-3 text-stone-400">
       <div
         className="w-8 h-8 border-2 border-[#2a3645] border-t-[#7cc7e8] rounded-full animate-spin"
         aria-hidden
@@ -299,10 +264,10 @@ export function EmptyState({
   onAction,
 }) {
   return (
-    <div className="py-12 sm:py-14 px-4 text-center bg-[#131e2c]/50 border border-[#2a3645] rounded-xl">
+    <div className={`py-12 sm:py-14 px-4 text-center ${panel}`}>
       <p className="text-stone-300 text-sm font-medium">{title}</p>
       {description && (
-        <p className="text-stone-500 text-xs mt-1.5 max-w-sm mx-auto leading-relaxed">
+        <p className="text-stone-400 text-xs mt-1.5 max-w-sm mx-auto leading-relaxed">
           {description}
         </p>
       )}
@@ -311,7 +276,7 @@ export function EmptyState({
           {actionHref ? (
             <Link
               href={actionHref}
-              className="inline-block text-xs font-semibold text-[#7cc7e8] hover:underline"
+              className={secondaryButton}
             >
               {actionLabel || 'Explore'}
             </Link>
@@ -319,7 +284,7 @@ export function EmptyState({
             <button
               type="button"
               onClick={onAction}
-              className="text-xs font-semibold text-[#7cc7e8] hover:underline"
+              className={secondaryButton}
             >
               {actionLabel || 'Try again'}
             </button>

@@ -157,7 +157,7 @@ export default function UserReviewsPage({ params }) {
         <div className="mb-8">
           <Link
             href={`/${username}`}
-            className="text-xs text-stone-500 hover:text-[#7cc7e8] transition-colors"
+            className="text-xs text-stone-400 hover:text-[#7cc7e8] transition-colors"
           >
             ← @{username}
           </Link>

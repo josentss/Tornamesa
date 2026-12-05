@@ -14,9 +14,9 @@ function AlbumCard({ album }) {
     <div className="min-w-0">
       <Link href={`/album/${album.id}`} className="group block">
       <div
-        className="aspect-square bg-[#131b26] border border-[#1e293b] rounded-lg overflow-hidden mb-2 shadow-sm
+        className="aspect-square bg-[#131e2c] border border-[#2a3645] rounded-lg overflow-hidden mb-2 shadow-sm
           transition-all duration-300 ease-out
-          group-hover:border-[#87ceeb]/50 group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+          group-hover:border-[#7cc7e8]/50 group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
       >
         {album.coverUrl ? (
           <Image
@@ -33,11 +33,11 @@ function AlbumCard({ album }) {
           </div>
         )}
       </div>
-      <p className="text-xs sm:text-sm font-medium text-[#f0f9ff] line-clamp-2 leading-snug group-hover:text-[#87ceeb] transition-colors">
+      <p className="text-xs sm:text-sm font-medium text-[#f0f9ff] line-clamp-2 leading-snug group-hover:text-[#7cc7e8] transition-colors">
         {album.title}
       </p>
       </Link>
-      <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 break-words">
+      <p className="text-xs text-stone-400 mt-0.5 break-words">
         <ArtistLinks album={album} />
       </p>
     </div>
@@ -116,14 +116,14 @@ export default function SearchPage() {
               placeholder="Album or artist..."
               autoFocus
               autoComplete="off"
-              className="w-full bg-[#131b26] border border-[#1e293b] text-[#f0f9ff] placeholder:text-stone-500 rounded-xl px-5 py-3.5 text-sm sm:text-base
-                focus:outline-none focus:border-[#87ceeb] focus:shadow-[0_0_0_3px_rgba(135,206,235,0.12)]
+              className="w-full bg-[#131e2c] border border-[#2a3645] text-[#f0f9ff] placeholder:text-stone-400 rounded-xl px-5 py-3.5 text-sm sm:text-base
+                focus:outline-none focus:border-[#7cc7e8] focus:shadow-[0_0_0_3px_rgba(124,199,232,0.12)]
                 transition-all duration-200"
             />
           </form>
 
           {error && (
-            <p className="mt-3 text-xs text-stone-500">{error}</p>
+            <p className="mt-3 text-xs text-stone-400">{error}</p>
           )}
         </div>
 
@@ -133,7 +133,7 @@ export default function SearchPage() {
           <div className={GRID}>
             {Array.from({ length: 20 }).map((_, i) => (
               <div key={i} className="animate-pulse">
-                <div className="aspect-square rounded-lg bg-[#131b26] border border-[#1e293b]" />
+                <div className="aspect-square rounded-lg bg-[#131e2c] border border-[#2a3645]" />
                 <div className="h-3 w-3/4 bg-[#1a2433] rounded mt-2" />
                 <div className="h-2.5 w-1/2 bg-[#1a2433] rounded mt-1.5" />
               </div>
@@ -146,7 +146,7 @@ export default function SearchPage() {
             {artists.length > 0 && (
               <h2 className="text-sm font-semibold text-[#f0f9ff] mb-1">Albums</h2>
             )}
-            <p className={`text-[11px] text-stone-500 mb-4 sm:text-left ${artists.length > 0 ? "" : "text-center"}`}>
+            <p className={`text-xs text-stone-400 mb-4 sm:text-left ${artists.length > 0 ? "" : "text-center"}`}>
               {results.length} result{results.length === 1 ? "" : "s"}
             </p>
             <div className={GRID}>
@@ -158,7 +158,7 @@ export default function SearchPage() {
         )}
 
         {!loading && !artistsLoading && searched && results.length === 0 && artists.length === 0 && !error && (
-          <p className="text-center text-stone-500 text-sm py-12">
+          <p className="text-center text-stone-400 text-sm py-12">
             No results found
           </p>
         )}

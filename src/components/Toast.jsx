@@ -11,7 +11,7 @@ export default function Toast({ message, type = "success", onClose }) {
   }, [onClose]);
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in fade-in duration-300">
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in fade-in duration-300">
       <div
         className={`px-5 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center gap-3 ${
           type === "success"
