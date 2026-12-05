@@ -30,8 +30,13 @@ async function creditsFromSpotify(albumId) {
 }
 
 // artists: [{ name, albumIds }]. Returns one photo URL or null per artist.
-export async function topArtistPhotos(supabase, artists, { allowSpotify = false } = {}) {
+// onPending(count) reports photos that may still arrive on a later request:
+// the shared Spotify allowance does not cover many new artists at once.
+export async function topArtistPhotos(supabase, artists, { allowSpotify = false, onPending } = {}) {
   const photos = artists.map(() => null);
+  // True once Spotify has answered for that artist, with or without a photo.
+  const answered = artists.map(() => false);
+  let rows = [];
   try {
     const albumIds = [...new Set(artists.flatMap(a => a.albumIds || []))];
     if (!albumIds.length) return photos;
@@ -41,7 +46,7 @@ export async function topArtistPhotos(supabase, artists, { allowSpotify = false 
       await Promise.allSettled(missing.map(a => creditsFromSpotify(a.albumIds[0])));
       credits = await readCredits(supabase, albumIds);
     }
-    const rows = artists.map(a => matchArtist(a.name, a.albumIds, credits));
+    rows = artists.map(a => matchArtist(a.name, a.albumIds, credits));
     rows.forEach((row, i) => { photos[i] = safeImage(row?.image_url); });
     if (!allowSpotify) return photos;
 
@@ -50,12 +55,20 @@ export async function topArtistPhotos(supabase, artists, { allowSpotify = false 
       if (!row || !needsProfile(row)) return;
       const result = await loadArtistPage(deps, { id: row.spotify_id, offset: 0, source: 'profile' });
       photos[i] = result?.artist?.imageUrl || photos[i];
+      answered[i] = Boolean(result) && !result.profilePending;
     });
     let timer;
     await Promise.race([Promise.allSettled(refresh), new Promise(resolve => { timer = setTimeout(resolve, MAX_WAIT_MS); })]);
     clearTimeout(timer);
   } catch (error) {
     console.warn('top artist photos:', error?.code || error?.message || 'failed');
+  }
+  if (allowSpotify && onPending) {
+    // No row yet, or a saved artist still waiting to be asked.
+    const pending = artists.filter((a, i) => a.albumIds?.length && !photos[i] && !answered[i] &&
+      (!rows[i] || needsProfile(rows[i]))).length;
+    if (pending) console.info('top artist photos pending:', pending);
+    onPending(pending);
   }
   return [...photos];
 }

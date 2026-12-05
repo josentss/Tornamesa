@@ -1,6 +1,6 @@
 # Tornamesa — hoja de ruta
 
-**Actualizado:** 2026-12-04 · Aquí solo va lo que está **en proceso** y lo que **falta**. Lo terminado sale de esta guía y queda en el historial de PR y en los documentos de `docs/`.
+**Actualizado:** 2026-12-05 · Aquí solo va lo que está **en proceso** y lo que **falta**. Lo terminado sale de esta guía y queda en el historial de PR y en los documentos de `docs/`.
 
 **Estados:** En curso = PR abierto · Verificar = fusionado o entregado, falta comprobarlo · Pendiente = aceptado, sin empezar · Idea = sin aprobar ni diseñar.
 
@@ -8,7 +8,7 @@
 
 | Tarea | Estado | Para cerrarla |
 |---|---|---|
-| **A5 · Buscar artistas** ([detalle](artists-a5.md)) | Verificar | En producción: artista guardado, artista nuevo, nombre con acentos y móvil. |
+| **Fotos pendientes en el flyer mensual de artistas** ([detalle](wrapped-artists-a6.md)) | Verificar | En producción: generar un mes con artistas nuevos y comprobar que las fotos se completan solas y quedan guardadas. |
 
 ## Siguiente, en este orden
 
