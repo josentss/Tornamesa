@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ImportLogsModal from "@/components/monthly-top/ImportLogsModal";
 import { generateMonthlyWrappedPng } from "@/lib/monthlyWrappedImage";
 import { YEARLY_THEMES } from "@/components/yearly/YearlyWrappedCards";
+import { rankArtists } from "@/lib/artistRanking.mjs";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -166,21 +167,11 @@ function MonthlyTopContent({ username: usernameProp }) {
     const uniqueAlbums =
       week == null ? data?.uniqueAlbums ?? list.length : list.length;
 
-    const artistSet = new Set();
-    list.forEach((a) => {
-      if (a.artist) {
-        String(a.artist)
-          .split(/,|&| feat\.? | ft\.? /i)
-          .map((s) => s.trim().toLowerCase())
-          .filter(Boolean)
-          .forEach((name) => artistSet.add(name));
-      }
-    });
-
     return {
       totalListens,
       uniqueAlbums,
-      uniqueArtists: artistSet.size,
+      // Same grouping as the artists ranking, so a name with a comma counts once.
+      uniqueArtists: rankArtists(list, Infinity).length,
     };
   }, [data, week, albums]);
 
