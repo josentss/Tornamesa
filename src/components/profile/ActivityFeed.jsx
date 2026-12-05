@@ -32,39 +32,39 @@ export default function ActivityFeed({ activities }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="rounded-[20px] bg-[#131e2c] overflow-hidden divide-y divide-[#2a3645]">
       {activities.map((act, idx) => (
         <Link
           key={idx}
           href={`/album/${act.album.id}`}
-          className="flex items-center gap-4 bg-[#131e2c]/60 border border-[#2a3645] rounded-lg p-3 hover:border-[#3d5068] transition-colors group"
+          className="flex min-h-[68px] items-center gap-3 px-3 py-2.5 hover:bg-[#1f2b3a] transition-colors group"
         >
-          <div className="w-12 h-12 rounded overflow-hidden bg-[#1f2b3a] flex-shrink-0">
+          <div className="w-[52px] h-[52px] rounded-[10px] overflow-hidden bg-[#1f2b3a] flex-shrink-0">
             {act.album.cover && (
               <Image
                 src={act.album.cover}
                 alt={act.album.title}
-                width={48}
-                height={48}
-                sizes="(max-width: 640px) 20vw, 80px"
-                className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+                width={52}
+                height={52}
+                sizes="52px"
+                className="object-cover w-full h-full"
               />
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate group-hover:text-[#7cc7e8] transition-colors">
+            <p className="text-base font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors">
               {act.album.title}
             </p>
-            <p className="text-xs text-stone-400 truncate">{act.album.artist}</p>
-            {act.album.rating && (
-              <span className="text-xs text-yellow-400 mt-1 inline-block">
-                ★ {act.album.rating}/10
-              </span>
-            )}
+            <p className="text-[13px] text-stone-400 truncate">{act.album.artist}</p>
           </div>
+          {act.album.rating && (
+            <span className="text-sm font-semibold text-yellow-400 flex-shrink-0">
+              ★ {act.album.rating}
+            </span>
+          )}
           {act.count > 1 && (
-            <span className="text-xs font-bold text-[#7cc7e8] bg-[#0a121c] px-2 py-1 rounded border border-[#2a3645]">
-              x{act.count}
+            <span className="text-xs font-bold text-[#7cc7e8] flex-shrink-0">
+              ×{act.count}
             </span>
           )}
         </Link>

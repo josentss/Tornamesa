@@ -6,10 +6,14 @@ import { EmptyState } from "@/components/shared";
 import HScroll from "@/components/home/HScroll";
 import OnThisDay from "@/components/home/OnThisDay";
 import YearReadyCard from "@/components/home/YearReadyCard";
+import { panel } from "@/components/ui";
 import {
   groupOwnHistory,
   groupFriendsFeed,
 } from "@/lib/dashboardGroup";
+
+const coverClass =
+  "relative aspect-square w-full bg-[#131e2c] rounded-[14px] overflow-hidden transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50";
 
 const AlbumGridCard = ({
   href,
@@ -21,16 +25,13 @@ const AlbumGridCard = ({
   footerLeft,
 }) => (
   <div className="group flex flex-col w-full min-w-0">
-    <Link
-      href={href}
-      className="relative aspect-square w-full bg-[#131e2c] rounded-xl border border-[#2a3645] overflow-hidden shadow-sm transition-all duration-300 ease-out group-hover:border-[#7cc7e8]/50 group-hover:shadow-md group-hover:shadow-black/25"
-    >
+    <Link href={href} className={coverClass}>
       {cover ? (
         <Image
           src={cover}
           alt={title}
           fill
-          sizes="132px"
+          sizes="(max-width: 767px) 148px, 20vw"
           className="object-cover"
           loading="lazy"
         />
@@ -38,7 +39,7 @@ const AlbumGridCard = ({
         <div className="w-full h-full bg-[#1f2b3a]" />
       )}
       {rating != null && (
-        <span className="absolute top-2 right-2 text-xs font-bold bg-black/70 text-yellow-400 px-1.5 py-0.5 rounded">
+        <span className="absolute top-2 right-2 text-xs font-bold bg-black/70 text-yellow-400 px-1.5 py-0.5 rounded-md">
           ★ {rating}
         </span>
       )}
@@ -46,17 +47,17 @@ const AlbumGridCard = ({
     <div className="mt-2 min-w-0">
       <Link
         href={href}
-        className="block text-xs font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors"
+        className="block text-sm font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors"
       >
         {title}
       </Link>
       {subtitle && (
-        <p className="text-xs text-stone-400 truncate">{subtitle}</p>
+        <p className="text-[13px] text-stone-400 truncate">{subtitle}</p>
       )}
       <div className="mt-1.5 flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0 flex-1">{footerLeft}</div>
         {count > 1 && (
-          <span className="text-xs font-bold text-[#7cc7e8] bg-[#0a121c] px-1.5 py-0.5 rounded border border-[#2a3645] flex-shrink-0">
+          <span className="text-xs font-bold text-[#7cc7e8] bg-[#0a121c] px-1.5 py-0.5 rounded-md flex-shrink-0">
             ×{count}
           </span>
         )}
@@ -65,68 +66,69 @@ const AlbumGridCard = ({
   </div>
 );
 
-const FriendReviewCard = ({ review }) => (
+// One tall row for lists of albums (recent activity, friends' reviews).
+const AlbumRow = ({ href, cover, title, artist, text, meta, rating, count }) => (
   <Link
-    href={`/album/${review.album.id}?from=${encodeURIComponent(review.username || "")}&review=${review.id}#review-${review.id}`}
-    className="flex flex-col bg-[#131e2c]/60 border border-[#2a3645] rounded-xl p-3 hover:border-[#3d5068] transition-colors group h-full min-w-0"
+    href={href}
+    className="group flex min-h-[68px] items-center gap-3 px-3 py-2.5 transition-colors hover:bg-[#1f2b3a]"
   >
-    <div className="flex gap-3 min-w-0">
-      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-[#1f2b3a] flex-shrink-0 relative">
-        {review.album.cover && (
-          <Image
-            src={review.album.cover}
-            alt={review.album.title}
-            fill
-            className="object-cover"
-            sizes="64px"
-            loading="lazy"
-          />
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-white truncate group-hover:text-[#7cc7e8] transition-colors">
-              {review.album.title}
-            </p>
-            <p className="text-xs text-stone-400 truncate">
-              {review.album.artist}
-            </p>
-          </div>
-          <span className="text-yellow-400 text-xs font-semibold flex-shrink-0">
-            ★ {review.rating}
-          </span>
-        </div>
-        {review.reviewText && (
-          <p className="text-xs text-stone-400 mt-1.5 line-clamp-2 leading-relaxed">
-            {review.reviewText}
-          </p>
-        )}
-      </div>
+    <div className="relative h-[52px] w-[52px] flex-shrink-0 overflow-hidden rounded-[10px] bg-[#1f2b3a]">
+      {cover && (
+        <Image
+          src={cover}
+          alt=""
+          fill
+          sizes="52px"
+          className="object-cover"
+          loading="lazy"
+        />
+      )}
     </div>
-    <div className="mt-2.5 pt-2 border-t border-[#2a3645]/80 flex items-center gap-1.5 min-w-0">
-      <div className="w-5 h-5 rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] flex-shrink-0 flex items-center justify-center">
-        {review.avatar_url ? (
-          <Image
-            src={review.avatar_url}
-            alt={review.username}
-            width={20}
-            height={20}
-            className="object-cover w-full h-full"
-          />
-        ) : (
-          <span className="text-xs font-bold text-[#7cc7e8]">
-            {(review.username || "?").charAt(0).toUpperCase()}
-          </span>
-        )}
-      </div>
-      <span className="text-xs text-stone-400 truncate">
-        @{review.username}
-      </span>
+    <div className="min-w-0 flex-1">
+      <p className="text-base font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors">
+        {title}
+      </p>
+      <p className="text-[13px] text-stone-400 truncate">{artist}</p>
+      {text && (
+        <p className="mt-0.5 text-[13px] text-stone-400 line-clamp-2">{text}</p>
+      )}
+      {meta && <p className="mt-0.5 text-[13px] text-stone-400 truncate">{meta}</p>}
+    </div>
+    <div className="flex flex-shrink-0 items-center gap-2 self-start pt-1">
+      {rating != null && (
+        <span className="text-sm font-semibold text-yellow-400">★ {rating}</span>
+      )}
+      {count > 1 && (
+        <span className="text-xs font-bold text-[#7cc7e8]">×{count}</span>
+      )}
     </div>
   </Link>
 );
-const stripItemClass = "w-[132px] flex-shrink-0";
+
+const Section = ({ title, subtitle, href, linkLabel, children }) => (
+  <section className="min-w-0">
+    <div className="flex items-end justify-between gap-3 mb-3.5">
+      <div className="min-w-0">
+        <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff]">
+          {title}
+        </h2>
+        {subtitle && <p className="text-sm text-stone-400 mt-0.5">{subtitle}</p>}
+      </div>
+      {href && (
+        <Link
+          href={href}
+          className="flex min-h-[44px] flex-shrink-0 items-center text-sm font-semibold text-[#7cc7e8] hover:underline"
+        >
+          {linkLabel}
+        </Link>
+      )}
+    </div>
+    {children}
+  </section>
+);
+
+const stripItemClass = "w-[148px] flex-shrink-0";
+const rowsPanel = `${panel} overflow-hidden divide-y divide-[#2a3645]`;
 
 export default function DashboardView({
   username,
@@ -141,6 +143,7 @@ export default function DashboardView({
 }) {
   const ownGrouped = groupOwnHistory(ownHistory);
   const friendsGrouped = groupFriendsFeed(feed);
+  const friendsSix = friendsGrouped.slice(0, 6);
   const reviewsSix = (friendsReviews || []).slice(0, 6);
   const topFive = (monthlyTop || []).slice(0, 5);
   const toListenItems = (toListen?.items || toListen?.albums || []).slice(0, 6);
@@ -149,6 +152,32 @@ export default function DashboardView({
     month: "long",
     year: "numeric",
   });
+
+  const toListenCard = (item, i, wrap) => {
+    const id = item.album_id || item.spotify_id || item.id || item.album?.id;
+    const cover =
+      item.cover || item.cover_url || item.album?.cover || item.album?.cover_url;
+    const title = item.title || item.album?.title || "Album";
+    const artist = item.artist || item.album?.artist || "";
+    const href =
+      id && !String(id).startsWith("preview") ? `/album/${id}` : "#";
+    const card = (
+      <AlbumGridCard
+        key={wrap ? undefined : id || i}
+        href={href}
+        cover={cover}
+        title={title}
+        subtitle={artist}
+      />
+    );
+    return wrap ? (
+      <div key={id || i} className={stripItemClass}>
+        {card}
+      </div>
+    ) : (
+      card
+    );
+  };
 
   const renderTopCard = (entry, i, fixed) => {
     const id = entry.id || entry.album_id || entry.albumId;
@@ -162,38 +191,34 @@ export default function DashboardView({
         className={fixed ? `${stripItemClass} group` : "group min-w-0"}
       >
         <div
-          className={
-            fixed
-              ? "relative w-[132px] h-[132px] rounded-xl overflow-hidden border border-[#2a3645] bg-[#131e2c] shadow-sm transition-all duration-300 ease-out group-hover:border-[#7cc7e8]/50 group-hover:shadow-md group-hover:shadow-black/25"
-              : "relative aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#131e2c] shadow-sm transition-all duration-300 ease-out group-hover:border-[#7cc7e8]/50 group-hover:shadow-md group-hover:shadow-black/25"
-          }
+          className={`${
+            fixed ? "relative h-[148px] w-[148px]" : "relative aspect-square"
+          } rounded-[14px] overflow-hidden bg-[#131e2c] transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50`}
         >
           {cover ? (
             <Image
               src={cover}
               alt=""
               fill
-              sizes={fixed ? "132px" : "20vw"}
+              sizes={fixed ? "148px" : "20vw"}
               className="object-cover"
               loading={i < 3 ? "eager" : "lazy"}
             />
           ) : (
             <div className="w-full h-full bg-[#1f2b3a]" />
           )}
-          <span className="absolute top-1.5 left-1.5 text-xs font-bold bg-black/70 text-[#7cc7e8] w-5 h-5 rounded-full flex items-center justify-center">
-            {i + 1}
-          </span>
         </div>
         <p
-          className={`mt-1.5 text-xs font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors ${
-            fixed ? "w-[132px]" : ""
+          className={`mt-2 text-sm font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors ${
+            fixed ? "w-[148px]" : ""
           }`}
         >
           {title}
         </p>
-        {count != null && (
-          <p className="text-xs text-stone-400">{count} plays</p>
-        )}
+        <p className="text-[13px] text-stone-400">
+          #{i + 1}
+          {count != null && ` · ${count} plays`}
+        </p>
       </Link>
     );
   };
@@ -203,13 +228,13 @@ export default function DashboardView({
       href={`/${item.username}`}
       className="flex items-center gap-1.5 min-w-0"
     >
-      <div className="w-5 h-5 rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] flex-shrink-0 flex items-center justify-center">
+      <div className="w-6 h-6 rounded-full overflow-hidden bg-[#1f2b3a] flex-shrink-0 flex items-center justify-center">
         {item.avatar_url ? (
           <Image
             src={item.avatar_url}
             alt=""
-            width={20}
-            height={20}
+            width={24}
+            height={24}
             className="object-cover w-full h-full"
           />
         ) : (
@@ -218,16 +243,29 @@ export default function DashboardView({
           </span>
         )}
       </div>
-      <span className="text-xs text-stone-400 hover:text-white truncate transition-colors">
+      <span className="text-[13px] text-stone-400 hover:text-[#f0f9ff] truncate transition-colors">
         {item.username}
       </span>
     </Link>
   );
 
+  const friendCard = (item) => (
+    <AlbumGridCard
+      key={item.key}
+      href={`/album/${item.album_id}`}
+      cover={item.album_cover}
+      title={item.album_title}
+      subtitle={item.artist_name}
+      rating={item.rating}
+      count={item.count}
+      footerLeft={friendFooter(item)}
+    />
+  );
+
   return (
-    <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-9 sm:space-y-11 overflow-x-hidden">
-      <div className="pt-1 sm:pt-2">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#f0f9ff]">
+    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-6 md:py-10 space-y-7 md:space-y-9 overflow-x-hidden">
+      <div className="pt-1">
+        <h1 className="text-[32px] md:text-4xl font-extrabold tracking-tight text-[#f0f9ff] leading-tight">
           {username ? (
             <>
               Welcome back,{" "}
@@ -238,21 +276,21 @@ export default function DashboardView({
           )}
         </h1>
         {(stats?.monthlyListens != null || stats?.yearlyListens != null) && (
-          <p className="text-sm text-stone-400 mt-1.5">
-            <span className="text-stone-400 font-medium tabular-nums">
+          <p className="text-[15px] text-stone-400 mt-1.5">
+            <span className="font-medium tabular-nums">
               {stats?.monthlyListens ?? 0}
             </span>{" "}
             albums this month
-            <span className="text-stone-600 mx-1.5">·</span>
-            <span className="text-stone-400 font-medium tabular-nums">
+            <span className="mx-1.5">·</span>
+            <span className="font-medium tabular-nums">
               {stats?.yearlyListens ?? 0}
             </span>{" "}
             this year
             {typeof toListen?.itemCount === "number" &&
               toListen.itemCount > 0 && (
                 <>
-                  <span className="text-stone-600 mx-1.5">·</span>
-                  <span className="text-stone-400 font-medium tabular-nums">
+                  <span className="mx-1.5">·</span>
+                  <span className="font-medium tabular-nums">
                     {toListen.itemCount}
                   </span>{" "}
                   to listen
@@ -265,23 +303,12 @@ export default function DashboardView({
       <YearReadyCard username={username} />
 
       {dataReady && topFive.length > 0 && (
-        <section>
-          <div className="flex items-end justify-between gap-3 border-b border-[#2a3645] pb-2 mb-4">
-            <div>
-              <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
-                This month
-              </h2>
-              <p className="text-xs text-stone-600 mt-0.5">{monthLabel}</p>
-            </div>
-            {username && (
-              <Link
-                href={`/${username}/monthly-top`}
-                className="text-xs text-[#7cc7e8] hover:underline flex-shrink-0"
-              >
-                Full top
-              </Link>
-            )}
-          </div>
+        <Section
+          title="This month"
+          subtitle={monthLabel}
+          href={username ? `/${username}/monthly-top` : null}
+          linkLabel="Full top"
+        >
           <HScroll
             resetKey={topFive.map((e) => e.id || e.album_id || "").join(",")}
           >
@@ -290,128 +317,25 @@ export default function DashboardView({
           <div className="hidden md:grid md:grid-cols-5 gap-4">
             {topFive.map((e, i) => renderTopCard(e, i, false))}
           </div>
-        </section>
+        </Section>
       )}
 
-      {dataReady && onThisDay && <OnThisDay data={onThisDay} />}
-
-      {dataReady && toListenItems.length > 0 && (
-        <section>
-          <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-            <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
-              To listen
-            </h2>
-            {username && (
-              <Link
-                href={`/${username}?tab=lists`}
-                className="text-xs text-[#7cc7e8] hover:underline"
-              >
-                All lists
-              </Link>
-            )}
-          </div>
-          <HScroll
-            resetKey={toListenItems
-              .map((x) => x.id || x.album_id || "")
-              .join(",")}
-          >
-            {toListenItems.map((item, i) => {
-              const id =
-                item.album_id || item.spotify_id || item.id || item.album?.id;
-              const cover =
-                item.cover ||
-                item.cover_url ||
-                item.album?.cover ||
-                item.album?.cover_url;
-              const title = item.title || item.album?.title || "Album";
-              const artist = item.artist || item.album?.artist || "";
-              const href =
-                id && !String(id).startsWith("preview")
-                  ? `/album/${id}`
-                  : "#";
-              return (
-                <div key={id || i} className={stripItemClass}>
-                  <AlbumGridCard
-                    href={href}
-                    cover={cover}
-                    title={title}
-                    subtitle={artist}
-                  />
-                </div>
-              );
-            })}
-          </HScroll>
-          <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {toListenItems.map((item, i) => {
-              const id =
-                item.album_id || item.spotify_id || item.id || item.album?.id;
-              const cover =
-                item.cover ||
-                item.cover_url ||
-                item.album?.cover ||
-                item.album?.cover_url;
-              const title = item.title || item.album?.title || "Album";
-              const artist = item.artist || item.album?.artist || "";
-              const href =
-                id && !String(id).startsWith("preview")
-                  ? `/album/${id}`
-                  : "#";
-              return (
-                <AlbumGridCard
-                  key={id || i}
-                  href={href}
-                  cover={cover}
-                  title={title}
-                  subtitle={artist}
-                />
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      <section>
-        <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-          <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
-            Friends activity
-          </h2>
-          <Link
-            href="/discover"
-            className="text-xs text-[#7cc7e8] hover:underline"
-          >
-            Discover
-          </Link>
-        </div>
+      <Section
+        title="Friends activity"
+        href="/discover"
+        linkLabel="Discover"
+      >
         {friendsGrouped.length > 0 ? (
           <>
             <HScroll resetKey={friendsGrouped.map((x) => x.key).join(",")}>
               {friendsGrouped.map((item) => (
                 <div key={item.key} className={stripItemClass}>
-                  <AlbumGridCard
-                    href={`/album/${item.album_id}`}
-                    cover={item.album_cover}
-                    title={item.album_title}
-                    subtitle={item.artist_name}
-                    rating={item.rating}
-                    count={item.count}
-                    footerLeft={friendFooter(item)}
-                  />
+                  {friendCard(item)}
                 </div>
               ))}
             </HScroll>
             <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {friendsGrouped.map((item) => (
-                <AlbumGridCard
-                  key={item.key}
-                  href={`/album/${item.album_id}`}
-                  cover={item.album_cover}
-                  title={item.album_title}
-                  subtitle={item.artist_name}
-                  rating={item.rating}
-                  count={item.count}
-                  footerLeft={friendFooter(item)}
-                />
-              ))}
+              {friendsSix.map(friendCard)}
             </div>
           </>
         ) : dataReady ? (
@@ -422,125 +346,79 @@ export default function DashboardView({
             actionHref="/discover"
           />
         ) : null}
-      </section>
+      </Section>
 
-      <section>
-        <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-          <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
-            Your recent activity
-          </h2>
-          <Link href="/diary" className="text-xs text-[#7cc7e8] hover:underline">
-            Diary
-          </Link>
-        </div>
-        {ownGrouped.length > 0 ? (
-          <>
-            <HScroll resetKey={ownGrouped.map((x) => x.key).join(",")}>
+      {dataReady && onThisDay && <OnThisDay data={onThisDay} />}
+
+      {dataReady && toListenItems.length > 0 && (
+        <Section
+          title="To listen"
+          href={username ? `/${username}?tab=lists` : null}
+          linkLabel="All lists"
+        >
+          <HScroll
+            resetKey={toListenItems
+              .map((x) => x.id || x.album_id || "")
+              .join(",")}
+          >
+            {toListenItems.map((item, i) => toListenCard(item, i, true))}
+          </HScroll>
+          <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {toListenItems.map((item, i) => toListenCard(item, i, false))}
+          </div>
+        </Section>
+      )}
+
+      <div className="grid gap-7 md:gap-6 md:grid-cols-2 items-start">
+        <Section title="Your recent activity" href="/diary" linkLabel="Diary">
+          {ownGrouped.length > 0 ? (
+            <div className={rowsPanel}>
               {ownGrouped.map((entry) => (
-                <div key={entry.key} className={stripItemClass}>
-                  <AlbumGridCard
-                    href={`/album/${entry.album.id}`}
-                    cover={entry.album.cover}
-                    title={entry.album.title}
-                    subtitle={entry.album.artist}
-                    rating={entry.rating}
-                    count={entry.count}
-                  />
-                </div>
-              ))}
-            </HScroll>
-            <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {ownGrouped.map((entry) => (
-                <AlbumGridCard
+                <AlbumRow
                   key={entry.key}
                   href={`/album/${entry.album.id}`}
                   cover={entry.album.cover}
                   title={entry.album.title}
-                  subtitle={entry.album.artist}
+                  artist={entry.album.artist}
                   rating={entry.rating}
                   count={entry.count}
                 />
               ))}
             </div>
-          </>
-        ) : dataReady ? (
-          <EmptyState
-            title="No listens yet"
-            description="Search an album and log your first listen."
-            actionLabel="Search albums"
-            actionHref="/search"
-          />
-        ) : null}
-      </section>
+          ) : dataReady ? (
+            <EmptyState
+              title="No listens yet"
+              description="Search an album and log your first listen."
+              actionLabel="Search albums"
+              actionHref="/search"
+            />
+          ) : null}
+        </Section>
 
-      <section>
-        <div className="flex items-center justify-between border-b border-[#2a3645] pb-2 mb-4">
-          <h2 className="text-xs text-stone-400 font-bold uppercase tracking-widest">
-            Reviews from friends
-          </h2>
-        </div>
-        {reviewsSix.length > 0 ? (
-          <>
-            {/* compactadas en lista (celular) */}
-            <div className="md:hidden flex flex-col gap-2.5">
+        <Section title="Reviews from friends">
+          {reviewsSix.length > 0 ? (
+            <div className={rowsPanel}>
               {reviewsSix.map((review) => (
-                <Link
+                <AlbumRow
                   key={review.id}
                   href={`/album/${review.album.id}?from=${encodeURIComponent(review.username || "")}&review=${review.id}#review-${review.id}`}
-                  className="flex gap-3 p-2.5 rounded-xl border border-[#2a3645] bg-[#131e2c]/50 active:bg-[#131e2c] transition-colors"
-                >
-                  <div className="relative w-14 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-[#1f2b3a]">
-                    {review.album.cover && (
-                      <Image
-                        src={review.album.cover}
-                        alt=""
-                        fill
-                        sizes="56px"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate">
-                          {review.album.title}
-                        </p>
-                        <p className="text-xs text-stone-400 truncate">
-                          {review.album.artist}
-                        </p>
-                      </div>
-                      <span className="text-yellow-400 text-xs font-semibold flex-shrink-0">
-                        ★ {review.rating}
-                      </span>
-                    </div>
-                    {review.reviewText && (
-                      <p className="text-xs text-stone-400 mt-1 line-clamp-2 leading-snug">
-                        {review.reviewText}
-                      </p>
-                    )}
-                    <p className="text-xs text-stone-400 mt-1.5 truncate">
-                      @{review.username}
-                    </p>
-                  </div>
-                </Link>
+                  cover={review.album.cover}
+                  title={review.album.title}
+                  artist={review.album.artist}
+                  text={review.reviewText}
+                  meta={`@${review.username}`}
+                  rating={review.rating}
+                />
               ))}
             </div>
-
-            {/* pc: todas las cards */}
-            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {reviewsSix.map((review) => (
-                <FriendReviewCard key={review.id} review={review} />
-              ))}
-            </div>
-          </>
-        ) : dataReady ? (
-          <EmptyState
-            title="No reviews from friends yet"
-            description="When people you follow rate albums, they show up here."
-          />
-        ) : null}
-      </section>
+          ) : dataReady ? (
+            <EmptyState
+              title="No reviews from friends yet"
+              description="When people you follow rate albums, they show up here."
+            />
+          ) : null}
+        </Section>
+      </div>
     </main>
   );
 }

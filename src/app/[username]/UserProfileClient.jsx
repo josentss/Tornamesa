@@ -268,7 +268,7 @@ export default function UserProfileClient({ params }) {
   }
 
   const tabs = [
-    canShowActivity && { id: "activity", label: "Recent Activity" },
+    canShowActivity && { id: "activity", label: "Activity" },
     { id: "reviews", label: "Reviews" },
     { id: "lists", label: "Lists" },
   ].filter(Boolean);
@@ -301,12 +301,12 @@ export default function UserProfileClient({ params }) {
       />
 
 {isPrivateLocked ? (
-        <section className="max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-8 mt-10 sm:mt-14 pb-20">
-          <div className="bg-[#131e2c]/80 border border-[#2a3645] rounded-2xl p-8 text-center">
-            <p className="text-stone-300 text-sm font-medium">
+        <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 pb-20">
+          <div className="bg-[#131e2c] rounded-[20px] p-8 text-center">
+            <p className="text-[#f0f9ff] text-base font-semibold">
               This profile is private
             </p>
-            <p className="text-stone-400 text-xs mt-2">
+            <p className="text-stone-400 text-sm mt-2">
               Only the account owner and mutual followers can see this content.
             </p>
           </div>
@@ -342,3 +342,4 @@ export default function UserProfileClient({ params }) {
     </div>
   );
 }
+
