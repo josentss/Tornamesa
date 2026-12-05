@@ -1,8 +1,21 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProfileSocialLinks from "@/components/profile/ProfileSocialLinks";
+import ProfileShortcuts from "@/components/profile/ProfileShortcuts";
+import { iconButton, panel, primaryButton, secondaryButton } from "@/components/ui";
+
+const GearIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
+  </svg>
+);
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]";
 
 export default function ProfileHeaderCard({
   profileData,
@@ -19,345 +32,183 @@ export default function ProfileHeaderCard({
   const router = useRouter();
   if (!profileData) return null;
 
+  const gear = (
+    <Link
+      href="/settings/profile"
+      aria-label="Settings"
+      className={`${iconButton} ${focusRing}`}
+    >
+      <GearIcon />
+    </Link>
+  );
+
+  const followLink = (path, count, label) => (
+    <button
+      type="button"
+      onClick={() => router.push(`/${profileData.username}/${path}`)}
+      disabled={isPrivateLocked}
+      className={`min-h-[44px] text-sm ${focusRing} ${
+        isPrivateLocked ? "cursor-default opacity-80" : "hover:opacity-80"
+      }`}
+    >
+      <strong className="font-semibold text-[#f0f9ff]">{count || 0}</strong>{" "}
+      <span className="text-stone-400">{label}</span>
+    </button>
+  );
+
   return (
-          <div className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 mt-16 sm:mt-20 animate-in fade-in duration-500">
-            {/* profile pic encima del card bien ajustado */}
-            <div className="relative bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl pt-14 sm:pt-16 md:pt-[4.75rem] pb-6 sm:pb-7 px-5 sm:px-6 md:px-7 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] backdrop-blur-sm">
-              {/* profile pic */}
-              <div className="absolute -top-12 sm:-top-14 md:-top-16 left-1/2 -translate-x-1/2 z-10">
-                <div className="relative">
-                  <div className="absolute inset-0 rounded-full bg-[#7cc7e8]/20 blur-xl scale-110" />
-                  <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-[4px] sm:border-[5px] border-[#131e2c] bg-[#0a121c] overflow-hidden shadow-2xl ring-2 ring-[#7cc7e8]/50">
-                    {profileData.avatar_url ? (
-                      <Image
-                        src={profileData.avatar_url}
-                        alt={`Avatar of ${profileData.username}`}
-                        width={128}
-                        height={128}
-                        className="object-cover w-full h-full"
-                        priority
-                        sizes="128px"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl sm:text-5xl font-bold text-stone-400">
-                        {profileData.username?.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                  </div>
-                </div>
+    <div className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-4 md:pt-10 animate-in fade-in duration-500">
+      {isOwner && <div className="flex justify-end md:hidden">{gear}</div>}
+
+      <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-8">
+        <div className="flex min-w-0 items-center gap-4 md:gap-6">
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:h-[104px] md:w-[104px]">
+            {profileData.avatar_url ? (
+              <Image
+                src={profileData.avatar_url}
+                alt={`Avatar of ${profileData.username}`}
+                width={128}
+                height={128}
+                className="h-full w-full object-cover"
+                priority
+                sizes="104px"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-4xl font-bold text-[#7cc7e8]">
+                {profileData.username?.charAt(0).toUpperCase()}
               </div>
+            )}
+          </div>
 
-              {/* pc - stats, identity y actions. bien centrados vertical */}
-              <div className="hidden md:grid md:grid-cols-[6.75rem_minmax(0,1fr)_6.75rem] lg:grid-cols-[7.5rem_minmax(0,1fr)_7.5rem] items-center gap-3 lg:gap-4">
-                {/* Stats */}
-                <div className="justify-self-start">
-                  {!isPrivateLocked && (
-                    <div className="space-y-3 text-left">
-                      {profileStats.map((s) => {
-                        const clickable = typeof s.go === "function";
-                        const Comp = clickable ? "button" : "div";
-                        return (
-                          <Comp
-                            key={s.label}
-                            type={clickable ? "button" : undefined}
-                            onClick={clickable ? s.go : undefined}
-                            className={`text-left w-full focus:outline-none ${
-                              clickable ? "group cursor-pointer" : "cursor-default"
-                            }`}
-                          >
-                            <p
-                              className={`text-xl lg:text-2xl font-bold tracking-tight leading-none transition-colors ${
-                                clickable
-                                  ? "text-white group-hover:text-[#7cc7e8]"
-                                  : "text-stone-300"
-                              }`}
-                            >
-                              {s.value}
-                            </p>
-                            <p className="text-xs text-stone-400 uppercase tracking-wider mt-1">
-                              {s.label}
-                              {s.showPrivateHint && (
-                                <span className="ml-1 normal-case tracking-normal text-stone-600">
-                                  private
-                                </span>
-                              )}
-                            </p>
-                          </Comp>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* Identity — name alone, badges below */}
-                <div className="text-center min-w-0 px-2">
-                  <h1 className="text-2xl lg:text-3xl font-bold tracking-tight leading-tight">
-                    {displayName}
-                  </h1>
-
-                  {(profileData.pronouns ||
-                    (profileData.is_private && !isPrivateLocked)) && (
-                    <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
-                      {profileData.pronouns && (
-                        <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-[#7cc7e8] px-2 py-0.5 rounded-md border border-[#2a3645]">
-                          {profileData.pronouns}
-                        </span>
-                      )}
-                      {profileData.is_private && !isPrivateLocked && (
-                        <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-stone-400 px-2 py-0.5 rounded-md border border-[#2a3645]">
-                          Private
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <p className="text-stone-400 text-sm mt-1.5">
-                    @{profileData.username}
-                  </p>
-
-                  <div className="flex justify-center gap-6 mt-2.5 text-sm">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        router.push(`/${profileData.username}/followers`)
-                      }
-                      disabled={isPrivateLocked}
-                      className={isPrivateLocked
-                        ? "cursor-default opacity-80 focus:outline-none"
-                        : "hover:opacity-80 transition-opacity focus:outline-none"}
-                    >
-                      <strong className="text-white font-semibold">
-                        {profileData.followers || 0}
-                      </strong>{" "}
-                      <span className="text-stone-400">Followers</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        router.push(`/${profileData.username}/following`)
-                      }
-                      disabled={isPrivateLocked}
-                      className={isPrivateLocked
-                        ? "cursor-default opacity-80 focus:outline-none"
-                        : "hover:opacity-80 transition-opacity focus:outline-none"}
-                    >
-                      <strong className="text-white font-semibold">
-                        {profileData.following || 0}
-                      </strong>{" "}
-                      <span className="text-stone-400">Following</span>
-                    </button>
-                  </div>
-
-                  {!isPrivateLocked && profileData.bio && (
-                    <p className="text-stone-300 text-sm mt-3 leading-relaxed max-w-sm mx-auto">
-                      {profileData.bio}
-                    </p>
-                  )}
-                  {!isPrivateLocked && profileData.website && (
-                    <a
-                      href={profileData.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block mt-2.5 text-xs text-[#7cc7e8] hover:underline bg-[#0a121c] px-3 py-1 rounded-full border border-[#2a3645]"
-                    >
-                      {profileData.website.replace(/^https?:\/\//, "")}
-                    </a>
-                  )}
-                  {!isPrivateLocked && <ProfileSocialLinks profile={profileData} />}
-                </div>
-
-                {/* action btns - centrados vertical bien */}
-                <div className="justify-self-end flex flex-col items-stretch gap-2 w-full max-w-[7.5rem]">
-                  <button
-                    type="button"
-                    onClick={onShare}
-                    className={`text-xs font-semibold px-3 py-2 rounded-lg border transition-all text-center ${
-                      shareCopied
-                        ? "bg-[#7cc7e8]/10 border-[#7cc7e8]/50 text-[#7cc7e8]"
-                        : "bg-[#1f2b3a] hover:bg-[#2a3645] border-[#2a3645] text-white"
-                    }`}
-                  >
-                    {shareCopied ? "Copied!" : "Share"}
-                  </button>
-                  {isOwner ? (
-                    <button
-                      type="button"
-                      onClick={onEditProfile}
-                      className="text-xs font-semibold px-3 py-2 rounded-lg border border-[#2a3645] bg-[#1f2b3a] hover:bg-[#2a3645] text-white text-center"
-                    >
-                      Edit Profile
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={onFollowToggle}
-                      disabled={actionLoading}
-                      className={`text-xs font-semibold px-3 py-2 rounded-lg border transition-all text-center ${
-                        profileData.isFollowing
-                          ? "bg-transparent border-[#2a3645] text-white"
-                          : "bg-[#7cc7e8] text-[#0a121c] border-transparent"
-                      }`}
-                    >
-                      {actionLoading
-                        ? "..."
-                        : profileData.isFollowing
-                          ? "Following"
-                          : "Follow"}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* datos en celular */}
-              <div className="md:hidden text-center">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight">
-                  {displayName}
-                </h1>
-                {(profileData.pronouns ||
-                  (profileData.is_private && !isPrivateLocked)) && (
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
-                    {profileData.pronouns && (
-                      <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-[#7cc7e8] px-2 py-0.5 rounded-md border border-[#2a3645]">
-                        {profileData.pronouns}
-                      </span>
-                    )}
-                    {profileData.is_private && !isPrivateLocked && (
-                      <span className="text-xs uppercase tracking-wider bg-[#1f2b3a] text-stone-400 px-2 py-0.5 rounded-md border border-[#2a3645]">
-                        Private
-                      </span>
-                    )}
-                  </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-[26px] font-extrabold leading-tight tracking-tight md:text-4xl">
+              {displayName}
+            </h1>
+            <p className="truncate text-sm text-stone-400">
+              @{profileData.username}
+            </p>
+            {(profileData.pronouns ||
+              (profileData.is_private && !isPrivateLocked)) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {profileData.pronouns && (
+                  <span className="rounded-md bg-[#1f2b3a] px-2 py-0.5 text-xs uppercase tracking-wider text-[#7cc7e8]">
+                    {profileData.pronouns}
+                  </span>
                 )}
-                <p className="text-stone-400 text-sm mt-1.5">
-                  @{profileData.username}
-                </p>
-                <div className="flex justify-center gap-6 mt-2.5 text-sm">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      router.push(`/${profileData.username}/followers`)
-                    }
-                    disabled={isPrivateLocked}
-                    className={isPrivateLocked
-                      ? "cursor-default opacity-80 focus:outline-none"
-                      : "hover:opacity-80 focus:outline-none"}
-                  >
-                    <strong className="text-white font-semibold">
-                      {profileData.followers || 0}
-                    </strong>{" "}
-                    <span className="text-stone-400">Followers</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      router.push(`/${profileData.username}/following`)
-                    }
-                    disabled={isPrivateLocked}
-                    className={isPrivateLocked
-                      ? "cursor-default opacity-80 focus:outline-none"
-                      : "hover:opacity-80 focus:outline-none"}
-                  >
-                    <strong className="text-white font-semibold">
-                      {profileData.following || 0}
-                    </strong>{" "}
-                    <span className="text-stone-400">Following</span>
-                  </button>
-                </div>
-                {!isPrivateLocked && profileData.bio && (
-                  <p className="text-stone-300 text-sm mt-3 leading-relaxed max-w-md mx-auto px-1">
-                    {profileData.bio}
-                  </p>
-                )}
-                {!isPrivateLocked && profileData.website && (
-                  <a
-                    href={profileData.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block mt-2.5 text-xs text-[#7cc7e8] hover:underline bg-[#0a121c] px-3.5 py-1.5 rounded-full border border-[#2a3645]"
-                  >
-                    {profileData.website.replace(/^https?:\/\//, "")}
-                  </a>
-                )}
-                {!isPrivateLocked && <ProfileSocialLinks profile={profileData} />}
-              </div>
-
-              {/* action btns en celular */}
-              <div className="md:hidden flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 mt-5">
-                <button
-                  type="button"
-                  onClick={onShare}
-                  className={`text-sm font-semibold px-4 py-2.5 rounded-lg border transition-all ${
-                    shareCopied
-                      ? "bg-[#7cc7e8]/10 border-[#7cc7e8]/50 text-[#7cc7e8]"
-                      : "bg-[#1f2b3a] hover:bg-[#2a3645] border-[#2a3645]"
-                  }`}
-                >
-                  {shareCopied ? "Copied!" : "Share"}
-                </button>
-                {isOwner ? (
-                  <button
-                    type="button"
-                    onClick={onEditProfile}
-                    className="bg-[#1f2b3a] hover:bg-[#2a3645] text-sm font-semibold px-6 py-2.5 rounded-lg border border-[#2a3645]"
-                  >
-                    Edit Profile
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={onFollowToggle}
-                    disabled={actionLoading}
-                    className={`text-sm font-semibold px-6 py-2.5 rounded-lg border transition-all ${
-                      profileData.isFollowing
-                        ? "bg-transparent border-[#2a3645] text-white"
-                        : "bg-[#7cc7e8] text-[#0a121c] border-transparent"
-                    }`}
-                  >
-                    {actionLoading
-                      ? "..."
-                      : profileData.isFollowing
-                        ? "Following"
-                        : "Follow"}
-                  </button>
+                {profileData.is_private && !isPrivateLocked && (
+                  <span className="rounded-md bg-[#1f2b3a] px-2 py-0.5 text-xs uppercase tracking-wider text-stone-400">
+                    Private
+                  </span>
                 )}
               </div>
-
-              {/* mobile stats */}
-              {!isPrivateLocked && (
-                <div className="md:hidden grid grid-cols-3 gap-2 pt-4 mt-5 border-t border-[#2a3645]">
-                  {profileStats.map((s) => {
-                    const clickable = typeof s.go === "function";
-                    const Comp = clickable ? "button" : "div";
-                    return (
-                      <Comp
-                        key={s.label}
-                        type={clickable ? "button" : undefined}
-                        onClick={clickable ? s.go : undefined}
-                        className={`text-center focus:outline-none ${
-                          clickable ? "" : "cursor-default"
-                        }`}
-                      >
-                        <p
-                          className={`text-xl font-bold ${
-                            clickable ? "text-white" : "text-stone-300"
-                          }`}
-                        >
-                          {s.value}
-                        </p>
-                        <p className="text-xs text-stone-400 uppercase tracking-wider mt-0.5">
-                          {s.label}
-                          {s.showPrivateHint && (
-                            <span className="block text-xs normal-case tracking-normal text-stone-600 mt-0.5">
-                              private
-                            </span>
-                          )}
-                        </p>
-                      </Comp>
-                    );
-                  })}
-                </div>
-              )}
+            )}
+            <div className="mt-1 flex gap-5">
+              {followLink("followers", profileData.followers, "Followers")}
+              {followLink("following", profileData.following, "Following")}
             </div>
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0 md:items-center">
+          {isOwner ? (
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className={`${secondaryButton} ${focusRing}`}
+            >
+              Edit Profile
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onFollowToggle}
+              disabled={actionLoading}
+              className={`${
+                profileData.isFollowing ? secondaryButton : primaryButton
+              } ${focusRing} disabled:opacity-60`}
+            >
+              {actionLoading
+                ? "..."
+                : profileData.isFollowing
+                  ? "Following"
+                  : "Follow"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onShare}
+            className={`${secondaryButton} ${focusRing} ${
+              shareCopied ? "!text-[#7cc7e8]" : ""
+            }`}
+          >
+            {shareCopied ? "Copied!" : "Share"}
+          </button>
+          {isOwner && <div className="hidden md:block">{gear}</div>}
+        </div>
+      </div>
+
+      {!isPrivateLocked && (
+          <div className="mt-4 max-w-xl">
+            {profileData.bio && (
+              <p className="text-[15px] leading-relaxed text-stone-300">
+                {profileData.bio}
+              </p>
+            )}
+            {profileData.website && (
+              <a
+                href={profileData.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-2 inline-flex min-h-[44px] items-center text-sm text-[#7cc7e8] hover:underline ${focusRing}`}
+              >
+                {profileData.website.replace(/^https?:\/\//, "")}
+              </a>
+            )}
+            <ProfileSocialLinks profile={profileData} />
+          </div>
+        )}
+
+      {!isPrivateLocked && (
+        <div className="mt-5 flex flex-col gap-3 md:flex-row">
+          <div className={`${panel} grid grid-cols-3 px-2 py-3 md:w-[320px] md:shrink-0`}>
+            {profileStats.map((s) => {
+              const clickable = typeof s.go === "function";
+              const Comp = clickable ? "button" : "div";
+              return (
+                <Comp
+                  key={s.label}
+                  type={clickable ? "button" : undefined}
+                  onClick={clickable ? s.go : undefined}
+                  className={`min-h-[44px] text-center ${focusRing} ${
+                    clickable ? "group cursor-pointer" : "cursor-default"
+                  }`}
+                >
+                  <p
+                    className={`text-[26px] font-extrabold leading-none tracking-tight transition-colors ${
+                      clickable
+                        ? "text-[#f0f9ff] group-hover:text-[#7cc7e8]"
+                        : "text-stone-300"
+                    }`}
+                  >
+                    {s.value}
+                  </p>
+                  <p className="mt-1 text-[13px] text-stone-400">
+                    {s.label}
+                    {s.showPrivateHint && (
+                      <span className="block text-xs">private</span>
+                    )}
+                  </p>
+                </Comp>
+              );
+            })}
+          </div>
+          <ProfileShortcuts
+            username={profileData.username}
+            isOwner={isOwner}
+            className="hidden flex-1 md:grid"
+          />
+        </div>
+      )}
+    </div>
   );
 }
