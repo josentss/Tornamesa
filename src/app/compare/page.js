@@ -218,16 +218,16 @@ function CoverTile({ item, badge }) {
         )}
         {badge && (
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-1.5 pt-4 pb-1.5">
-            <p className="text-[10px] font-semibold text-white text-center leading-tight">
+            <p className="text-xs font-semibold text-white text-center leading-tight">
               {badge}
             </p>
           </div>
         )}
       </div>
-      <p className="mt-1 text-[10px] sm:text-[11px] font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors">
+      <p className="mt-1 text-xs font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors">
         {item.title}
       </p>
-      <p className="text-[9px] sm:text-[10px] text-stone-500 truncate">
+      <p className="text-xs text-stone-400 truncate">
         {item.artist}
       </p>
     </Link>
@@ -488,14 +488,14 @@ export default function ComparePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             Compare
           </h1>
-          <p className="text-sm text-stone-500 mt-1">
+          <p className="text-sm text-stone-400 mt-1">
             See how your month of albums lines up with a friend.
           </p>
         </div>
 
         <section className="mt-8">
           {listLoading ? (
-            <p className="text-sm text-stone-500 py-6 text-center">
+            <p className="text-sm text-stone-400 py-6 text-center">
               Loading friends…
             </p>
           ) : following.length === 0 ? (
@@ -518,7 +518,7 @@ export default function ComparePage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter friends…"
-                  className="w-full max-w-md mb-3 bg-[#0a121c] border border-[#2a3645] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]"
+                  className="w-full max-w-md mb-3 bg-[#0a121c] border border-[#2a3645] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
                 />
               )}
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
@@ -541,7 +541,7 @@ export default function ComparePage() {
                         size={44}
                       />
                       <span
-                        className={`text-[10px] sm:text-[11px] font-medium truncate w-full text-center ${
+                        className={`text-xs font-medium truncate w-full text-center ${
                           active ? "text-[#7cc7e8]" : "text-stone-400"
                         }`}
                       >
@@ -644,7 +644,7 @@ export default function ComparePage() {
                   })}
                 </div>
                 {monthsWithData.size > 0 && (
-                  <p className="text-[10px] text-stone-600 mt-2 text-center">
+                  <p className="text-xs text-stone-600 mt-2 text-center">
                     Months with listens are available
                   </p>
                 )}
@@ -679,7 +679,7 @@ export default function ComparePage() {
                       name={result.you?.username}
                       size={52}
                     />
-                    <span className="text-[11px] text-stone-400">
+                    <span className="text-xs text-stone-400">
                       @{result.you?.username}
                     </span>
                   </div>
@@ -687,7 +687,7 @@ export default function ComparePage() {
                     <p className="text-4xl sm:text-5xl font-black text-[#7cc7e8] tabular-nums leading-none">
                       {result.stats?.affinity_percent ?? 0}%
                     </p>
-                    <p className="text-[10px] uppercase tracking-widest text-stone-500 mt-1.5">
+                    <p className="text-xs uppercase tracking-widest text-stone-400 mt-1.5">
                       {MONTH_SHORT[month - 1]} {year}
                     </p>
                   </div>
@@ -699,7 +699,7 @@ export default function ComparePage() {
                     />
                     <Link
                       href={`/${result.them?.username}`}
-                      className="text-[11px] text-[#7cc7e8] hover:underline"
+                      className="text-xs text-[#7cc7e8] hover:underline"
                     >
                       @{result.them?.username}
                     </Link>
@@ -725,7 +725,7 @@ export default function ComparePage() {
                   </p>
                   {(result.stats?.affinity_albums != null ||
                     result.stats?.affinity_artists != null) && (
-                    <p className="text-[11px] text-stone-500 text-center sm:text-right">
+                    <p className="text-xs text-stone-400 text-center sm:text-right">
                       Taste mix: {result.stats?.affinity_albums ?? "—"}% albums
                       · {result.stats?.affinity_artists ?? "—"}% artists
                     </p>
@@ -751,7 +751,7 @@ export default function ComparePage() {
                   className={`flex-shrink-0 text-xs font-semibold px-3.5 py-2.5 border-b-2 transition-colors ${
                     tab === t.id
                       ? "border-[#7cc7e8] text-[#7cc7e8]"
-                      : "border-transparent text-stone-500 hover:text-stone-300"
+                      : "border-transparent text-stone-400 hover:text-stone-300"
                   }`}
                 >
                   {t.label}

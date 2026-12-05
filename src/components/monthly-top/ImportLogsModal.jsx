@@ -256,7 +256,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
             <button
               type="button"
               onClick={handleClose}
-              className="text-stone-500 hover:text-white text-sm"
+              className="text-stone-400 hover:text-white text-sm"
             >
               Close
             </button>
@@ -327,7 +327,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
                     <p className="text-lg font-semibold text-white">
                       {val ?? 0}
                     </p>
-                    <p className="text-[10px] uppercase tracking-wider text-stone-500">
+                    <p className="text-xs uppercase tracking-wider text-stone-400">
                       {label}
                     </p>
                   </div>
@@ -361,7 +361,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
 
               {hasImportParseErrors(preview) && (
                 <details className="text-sm">
-                  <summary className="text-stone-500 cursor-pointer">
+                  <summary className="text-stone-400 cursor-pointer">
                     Invalid lines ({preview.parseErrors.length}) — skipped
                   </summary>
                   <ul className="mt-2 space-y-1 max-h-32 overflow-y-auto text-xs text-stone-400">
@@ -372,7 +372,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
                       </li>
                     ))}
                     {preview.parseErrors.length > 40 && (
-                      <li className="text-stone-500">
+                      <li className="text-stone-400">
                         +{preview.parseErrors.length - 40} more lines
                       </li>
                     )}
@@ -382,7 +382,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
 
               {(preview.ambiguous || []).length > 0 && (
                 <div>
-                  <h3 className="text-xs font-bold text-stone-500 uppercase tracking-widest mb-2">
+                  <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-2">
                     Needs review
                   </h3>
                   <div className="space-y-3 max-h-48 overflow-y-auto">
@@ -396,11 +396,11 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
                         >
                           <p className="text-sm text-white truncate">
                             {row.title}{" "}
-                            <span className="text-stone-500">
+                            <span className="text-stone-400">
                               · {row.artist}
                             </span>
                           </p>
-                          <p className="text-[10px] text-stone-600 mb-1.5">
+                          <p className="text-xs text-stone-600 mb-1.5">
                             ×{row.count} · {row.sourceFile}
                           </p>
                           <select
@@ -429,7 +429,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
 
               {(preview.unmatched || []).length > 0 && (
                 <details className="text-sm">
-                  <summary className="text-stone-500 cursor-pointer">
+                  <summary className="text-stone-400 cursor-pointer">
                     Unmatched ({preview.unmatched.length}) — skipped
                   </summary>
                   <ul className="mt-2 space-y-1 max-h-32 overflow-y-auto text-xs text-stone-400">
@@ -478,7 +478,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
                 listens. Monthly tops for affected months were updated when needed.
               </p>
               {(commitResult?.invalidLinesSkipped || 0) > 0 && (
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-stone-400">
                   {commitResult.invalidLinesSkipped} invalid{" "}
                   {commitResult.invalidLinesSkipped === 1 ? "line" : "lines"} skipped.
                 </p>
@@ -494,7 +494,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
                 </p>
               )}
               {commitResult?.monthsRecomputed?.length > 0 && (
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-stone-400">
                   Updated: {commitResult.monthsRecomputed.join(", ")}
                 </p>
               )}

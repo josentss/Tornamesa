@@ -11,9 +11,9 @@ import { fromPrivacyResponse, toPrivacyPayload, canEditRecentActivity } from "@/
 const sectionClass =
   "bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl p-5 sm:p-6 space-y-4";
 const inputClass =
-  "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]";
+  "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]";
 const labelClass =
-  "block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5";
+  "block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5";
 
 function IconEye({ open }) {
   if (open) {
@@ -61,7 +61,7 @@ function Toggle({ id, checked, onChange, disabled, label, description }) {
       <div className="min-w-0">
         <p className="text-sm font-medium text-white">{label}</p>
         {description && (
-          <p id={`${id}-description`} className="text-xs text-stone-500 mt-0.5">{description}</p>
+          <p id={`${id}-description`} className="text-xs text-stone-400 mt-0.5">{description}</p>
         )}
       </div>
       <button
@@ -409,7 +409,7 @@ export default function AccountSettingsPage() {
             </button>
           )}
           {emailCopied && (
-            <span className="text-[11px] text-[#7cc7e8]">Copied</span>
+            <span className="text-xs text-[#7cc7e8]">Copied</span>
           )}
         </div>
 
@@ -418,7 +418,7 @@ export default function AccountSettingsPage() {
             onSubmit={handleRevealEmail}
             className="mt-2 space-y-2 p-3 rounded-xl bg-[#0a121c] border border-[#2a3645]"
           >
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-stone-400">
               Enter your password to view your email.
             </p>
             {emailAuthError && (
@@ -448,7 +448,7 @@ export default function AccountSettingsPage() {
                   setEmailAuthPassword("");
                   setEmailAuthError("");
                 }}
-                className="text-xs text-stone-500 px-2"
+                className="text-xs text-stone-400 px-2"
               >
                 Cancel
               </button>
@@ -456,7 +456,7 @@ export default function AccountSettingsPage() {
           </form>
         )}
 
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-stone-400">
           Email changes are not available yet. Contact support if you need to
           update it.
         </p>
@@ -466,7 +466,7 @@ export default function AccountSettingsPage() {
       <section className={sectionClass}>
         <h2 className="text-sm font-semibold text-white">Privacy</h2>
         {!privacyLoaded ? (
-          <p className="text-xs text-stone-500">Loading privacy settings...</p>
+          <p className="text-xs text-stone-400">Loading privacy settings...</p>
         ) : (
           <div className="space-y-4">
             {savingPrivacy && (
@@ -521,7 +521,7 @@ export default function AccountSettingsPage() {
       {/* exportar data escuchas */}
       <section className={sectionClass}>
         <h2 className="text-sm font-semibold text-white">Export data</h2>
-        <p className="text-xs text-stone-500 mt-1">
+        <p className="text-xs text-stone-400 mt-1">
           Download your listens as CSV or JSON. Limited to a few exports per
           hour.
         </p>
@@ -536,7 +536,7 @@ export default function AccountSettingsPage() {
         )}
         <div className="space-y-3 pt-1">
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-stone-500 font-semibold mb-1.5">
+            <p className="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-1.5">
               Each listen
             </p>
             <div className="flex flex-wrap gap-2">
@@ -559,7 +559,7 @@ export default function AccountSettingsPage() {
             </div>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-stone-500 font-semibold mb-1.5">
+            <p className="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-1.5">
               Summary by album
             </p>
             <div className="flex flex-wrap gap-2">
@@ -597,7 +597,7 @@ export default function AccountSettingsPage() {
             </span>
             Change password
           </span>
-          <span className="text-stone-500 text-xs">
+          <span className="text-stone-400 text-xs">
             {openPassword ? "Hide" : "Show"}
           </span>
         </button>
@@ -672,14 +672,14 @@ export default function AccountSettingsPage() {
             <IconTrash />
             Delete account
           </span>
-          <span className="text-stone-500 text-xs">
+          <span className="text-stone-400 text-xs">
             {openDelete ? "Hide" : "Show"}
           </span>
         </button>
 
         {openDelete && (
           <div className="pt-2 space-y-4 border-t border-red-900/30">
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-stone-400">
               Permanently delete your account, profile, listens, reviews and
               lists. This cannot be undone.
             </p>

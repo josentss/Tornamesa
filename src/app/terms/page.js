@@ -13,14 +13,14 @@ export default function TermsPage() {
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <Link
           href="/"
-          className="text-xs text-stone-500 hover:text-[#7cc7e8] transition-colors"
+          className="text-xs text-stone-400 hover:text-[#7cc7e8] transition-colors"
         >
           ← Tornamesa
         </Link>
         <h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight">
           Terms of Use
         </h1>
-        <p className="mt-2 text-sm text-stone-500">
+        <p className="mt-2 text-sm text-stone-400">
           Last updated: August 18, 2026
         </p>
 

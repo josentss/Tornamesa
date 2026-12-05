@@ -31,10 +31,10 @@ function StarRatingFilter({ value, onChange, size = "sm" }) {
       <button
         type="button"
         onClick={() => onChange("all")}
-        className={`text-[11px] px-2 py-1 rounded-md border transition-colors ${
+        className={`text-xs px-2 py-1 rounded-md border transition-colors ${
           selected === 0
             ? "bg-[#7cc7e8]/15 border-[#7cc7e8]/50 text-[#7cc7e8]"
-            : "border-[#2a3645] text-stone-500 hover:text-stone-300"
+            : "border-[#2a3645] text-stone-400 hover:text-stone-300"
         }`}
       >
         All
@@ -177,14 +177,14 @@ export default function ReviewsList({
             fill="none"
             stroke="currentColor"
             strokeWidth="1.5"
-            className="text-stone-500"
+            className="text-stone-400"
           >
             <path d="M12 20h9" />
             <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
           </svg>
         </div>
         <p className="text-stone-400 text-sm font-medium">No reviews yet</p>
-        <p className="text-stone-500 text-xs mt-1 max-w-[240px]">
+        <p className="text-stone-400 text-xs mt-1 max-w-[240px]">
           {emptyMessage || "Reviews will appear here."}
         </p>
       </div>
@@ -200,7 +200,7 @@ export default function ReviewsList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search album, artist or text..."
-            className="w-full min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]"
+            className="w-full min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
           />
           <StarRatingFilter
             value={String(ratingFilter)}
@@ -239,7 +239,7 @@ export default function ReviewsList({
                         className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-stone-600 text-[10px]">
+                      <div className="w-full h-full flex items-center justify-center text-stone-600 text-xs">
                         —
                       </div>
                     )}
@@ -262,7 +262,7 @@ export default function ReviewsList({
 
                     <ReviewText text={review.reviewText} href={href} />
 
-                    <p className="text-[10px] text-stone-500 mt-2">
+                    <p className="text-xs text-stone-400 mt-2">
                       {formatDate(review.createdAt)}
                     </p>
                   </div>

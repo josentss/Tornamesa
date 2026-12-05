@@ -1,4 +1,5 @@
 import './globals.css';
+import TabBar from '@/components/TabBar';
 import { AuthProvider } from '@/context/AuthContext';
 
 const siteUrl = 'https://tornamesa.app';
@@ -64,7 +65,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className="overflow-x-hidden">
       <body className="bg-[#0a0f16] text-[#f0f9ff] min-h-screen flex flex-col antialiased overflow-x-hidden">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <TabBar />
+        </AuthProvider>
       </body>
     </html>
   );

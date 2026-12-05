@@ -11,7 +11,7 @@ import FieldError from "@/components/auth/FieldError";
 const input =
   "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white focus:outline-none focus:border-[#7cc7e8] transition-colors";
 const label =
-  "block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5";
+  "block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5";
 const primary =
   "block w-full text-center bg-[#7cc7e8] text-[#0a121c] py-2.5 rounded-lg text-sm font-semibold hover:bg-[#a5d8f0] transition-all disabled:opacity-50";
 

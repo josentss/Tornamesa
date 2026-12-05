@@ -70,7 +70,7 @@ export default function YearReadyCard({ username }) {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss"
-        className={"absolute right-2 top-2 h-10 w-10 rounded-full text-xl text-stone-500 hover:bg-white/10 hover:text-white" + focus}
+        className={"absolute right-2 top-2 h-10 w-10 rounded-full text-xl text-stone-400 hover:bg-white/10 hover:text-white" + focus}
       >
         ×
       </button>

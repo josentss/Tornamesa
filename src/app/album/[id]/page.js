@@ -419,7 +419,7 @@ export default function AlbumPage({ params }) {
                       </button>
 
                       {userReview && (
-                        <p className="text-[11px] text-stone-500 text-center pt-1">
+                        <p className="text-xs text-stone-400 text-center pt-1">
                           Your rating:{" "}
                           <span className="text-yellow-400 font-medium">
                             ★ {userReview.rating}/10
@@ -436,21 +436,21 @@ export default function AlbumPage({ params }) {
                         <button
                           type="button"
                           onClick={() => setShowRatePanel(false)}
-                          className="text-stone-500 hover:text-white text-xs"
+                          className="text-stone-400 hover:text-white text-xs"
                         >
                           Cancel
                         </button>
                       </div>
 
                       <div>
-                        <p className="text-[11px] text-stone-500 mb-2.5">
+                        <p className="text-xs text-stone-400 mb-2.5">
                           Tap a star to rate
                         </p>
                         <StarRating value={rating} onChange={setRating} />
                       </div>
 
                       <div>
-                        <label className="text-[11px] text-stone-500 block mb-1.5">
+                        <label className="text-xs text-stone-400 block mb-1.5">
                           Review (optional)
                         </label>
                         <textarea
@@ -492,7 +492,7 @@ export default function AlbumPage({ params }) {
                 href={album.spotifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-center text-xs text-stone-500 hover:text-[#1db954] transition-colors"
+                className="text-center text-xs text-stone-400 hover:text-[#1db954] transition-colors"
               >
                 Open in Spotify ↗
               </a>
@@ -523,7 +523,7 @@ export default function AlbumPage({ params }) {
                     <span className="text-yellow-400 font-medium">
                       ★ {averageRating}/10
                     </span>
-                    <span className="text-stone-500 text-xs">
+                    <span className="text-stone-400 text-xs">
                       ({reviews.length})
                     </span>
                   </>
@@ -535,7 +535,7 @@ export default function AlbumPage({ params }) {
                   {album.genres.map((genre, idx) => (
                     <span
                       key={idx}
-                      className="bg-[#1f2b3a]/80 border border-[#2a3645] text-stone-300 px-2.5 py-0.5 rounded-full text-[11px] capitalize"
+                      className="bg-[#1f2b3a]/80 border border-[#2a3645] text-stone-300 px-2.5 py-0.5 rounded-full text-xs capitalize"
                     >
                       {genre}
                     </span>
@@ -545,11 +545,11 @@ export default function AlbumPage({ params }) {
             </div>
 
             <div className="mb-10 sm:mb-12">
-              <h3 className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
+              <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
                 Tracklist
               </h3>
               {(!album.tracks || album.tracks.length === 0) && (
-                <p className="text-xs text-stone-500 py-3">
+                <p className="text-xs text-stone-400 py-3">
                   {tracklistWaiting && isTracklistPaused(album)
                     ? "Loading tracklist…"
                     : "Tracklist temporarily unavailable. Basic album details are shown."}
@@ -561,7 +561,7 @@ export default function AlbumPage({ params }) {
                 </p>
               )}
               {album.metadataStatus === "partial" && (
-                <p className="text-xs text-stone-500 pb-2">
+                <p className="text-xs text-stone-400 pb-2">
                   Partial tracklist · additional songs may be unavailable right now.
                 </p>
               )}
@@ -569,7 +569,7 @@ export default function AlbumPage({ params }) {
                 {groupTracksByDisc(album.tracks).discs.map(({ disc, tracks: discTracks }) => (
                   <div key={disc}>
                     {groupTracksByDisc(album.tracks).multi && (
-                      <p className="text-[10px] font-bold text-stone-500 uppercase tracking-widest pt-4 pb-1 px-2 sm:px-3">
+                      <p className="text-xs font-bold text-stone-400 uppercase tracking-widest pt-4 pb-1 px-2 sm:px-3">
                         Disc {disc}
                       </p>
                     )}
@@ -586,7 +586,7 @@ export default function AlbumPage({ params }) {
                             {track.name}
                           </span>
                         </div>
-                        <span className="text-stone-500 text-xs flex-shrink-0 ml-2 sm:ml-3">
+                        <span className="text-stone-400 text-xs flex-shrink-0 ml-2 sm:ml-3">
                           {track.duration}
                         </span>
                       </div>
@@ -597,14 +597,14 @@ export default function AlbumPage({ params }) {
             </div>
 
             <section id="reviews" className="scroll-mt-24">
-              <h3 className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-4 sm:mb-5 pb-2 border-b border-[#2a3645]">
+              <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-4 sm:mb-5 pb-2 border-b border-[#2a3645]">
                 Reviews ({reviews.length})
               </h3>
 
               {reviews.length === 0 ? (
                 <div className="bg-[#131e2c]/50 border border-[#2a3645] rounded-xl p-6 sm:p-8 text-center">
                   <p className="text-stone-400 text-sm">No reviews yet</p>
-                  <p className="text-stone-500 text-xs mt-1">
+                  <p className="text-stone-400 text-xs mt-1">
                     Be the first to rate this album.
                   </p>
                 </div>

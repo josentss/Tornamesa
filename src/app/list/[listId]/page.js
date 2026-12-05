@@ -157,7 +157,7 @@ export default function ListDetailPage({ params }) {
         {list.username && (
           <Link
             href={`/${list.username}`}
-            className="text-xs text-stone-500 hover:text-[#7cc7e8] transition-colors"
+            className="text-xs text-stone-400 hover:text-[#7cc7e8] transition-colors"
           >
             ← @{list.username}
           </Link>
@@ -174,7 +174,7 @@ export default function ListDetailPage({ params }) {
               ) : isOwner ? (
                 <p className="text-stone-600 text-sm mt-1 italic">No description</p>
               ) : null}
-              <p className="text-xs text-stone-500 mt-2">
+              <p className="text-xs text-stone-400 mt-2">
                 {list.count} album{list.count !== 1 ? "s" : ""}
               </p>
             </div>
@@ -273,7 +273,7 @@ export default function ListDetailPage({ params }) {
                     {item.album.title}
                   </p>
                 </Link>
-                <p className="text-[10px] text-stone-500 break-words">
+                <p className="text-xs text-stone-400 break-words">
                   <ArtistLinks album={item.album} />
                 </p>
                 {isOwner && (

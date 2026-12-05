@@ -373,7 +373,7 @@ function MonthlyTopContent({ username: usernameProp }) {
     <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 overflow-x-hidden">
       <Link
         href={`/${usernameProp}`}
-        className="text-xs text-stone-500 hover:text-[#7cc7e8] transition-colors"
+        className="text-xs text-stone-400 hover:text-[#7cc7e8] transition-colors"
       >
         ← @{usernameProp}
       </Link>
@@ -418,7 +418,7 @@ function MonthlyTopContent({ username: usernameProp }) {
               <span>
                 {MONTH_SHORT[month - 1]} {year}
               </span>
-              <span className="text-stone-500 text-[10px]">
+              <span className="text-stone-400 text-xs">
                 {archiveOpen ? "▲" : "▼"}
               </span>
             </button>
@@ -504,19 +504,19 @@ function MonthlyTopContent({ username: usernameProp }) {
           <span className="text-white font-semibold">
             {wrappedStats.totalListens}
           </span>{" "}
-          <span className="text-stone-500 text-xs">listens</span>
+          <span className="text-stone-400 text-xs">listens</span>
         </div>
         <div>
           <span className="text-white font-semibold">
             {wrappedStats.uniqueAlbums}
           </span>{" "}
-          <span className="text-stone-500 text-xs">albums</span>
+          <span className="text-stone-400 text-xs">albums</span>
         </div>
         <div>
           <span className="text-white font-semibold">
             {wrappedStats.uniqueArtists}
           </span>{" "}
-          <span className="text-stone-500 text-xs">artists</span>
+          <span className="text-stone-400 text-xs">artists</span>
         </div>
       </div>
 
@@ -550,14 +550,14 @@ function MonthlyTopContent({ username: usernameProp }) {
       </div>
 
       {week != null && (
-        <p className="mt-2 text-[11px] text-stone-500">
+        <p className="mt-2 text-xs text-stone-400">
           {weekRangeLabel(week, month, year)}
         </p>
       )}
 
       <div className="mt-8 space-y-2 sm:space-y-3">
         {loading && (
-          <p className="text-stone-500 text-sm text-center py-4">Updating...</p>
+          <p className="text-stone-400 text-sm text-center py-4">Updating...</p>
         )}
         {!loading && albums.length === 0 && (
           <div className="py-14 text-center bg-[#131e2c]/50 border border-[#2a3645] rounded-xl">
@@ -582,7 +582,7 @@ function MonthlyTopContent({ username: usernameProp }) {
                     ? "text-[#7cc7e8] text-lg sm:text-xl"
                     : item.rank <= 3
                     ? "text-white text-base"
-                    : "text-stone-500 text-sm"
+                    : "text-stone-400 text-sm"
                 }`}
               >
                 {item.rank}
@@ -606,7 +606,7 @@ function MonthlyTopContent({ username: usernameProp }) {
               </div>
               <div className="flex-1 min-w-0">
                 {isFirst && (
-                  <p className="text-[10px] uppercase tracking-widest text-[#7cc7e8] font-bold mb-0.5">
+                  <p className="text-xs uppercase tracking-widest text-[#7cc7e8] font-bold mb-0.5">
                     #1 this period
                   </p>
                 )}
@@ -617,14 +617,14 @@ function MonthlyTopContent({ username: usernameProp }) {
                 >
                   {item.title}
                 </p>
-                <p className="text-xs text-stone-500 truncate">{item.artist}</p>
+                <p className="text-xs text-stone-400 truncate">{item.artist}</p>
               </div>
               <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
                 <span className="text-xs font-bold text-[#7cc7e8]">
                   ×{item.count}
                 </span>
                 {item.rating != null && (
-                  <span className="text-[10px] text-yellow-400">
+                  <span className="text-xs text-yellow-400">
                     ★ {Number(item.rating).toFixed(1)}
                   </span>
                 )}
@@ -652,7 +652,7 @@ function MonthlyTopContent({ username: usernameProp }) {
               <button
                 type="button"
                 onClick={() => setWrappedOpen(false)}
-                className="text-stone-500 hover:text-white"
+                className="text-stone-400 hover:text-white"
               >
                 ✕
               </button>
@@ -678,7 +678,7 @@ function MonthlyTopContent({ username: usernameProp }) {
             </div>
 
             <div className="px-4 py-3 border-b border-[#2a3645]">
-              <p className="text-[10px] uppercase tracking-wider text-stone-500 mb-2">
+              <p className="text-xs uppercase tracking-wider text-stone-400 mb-2">
                 Color
               </p>
               <div className="flex flex-wrap gap-2">
@@ -704,7 +704,7 @@ function MonthlyTopContent({ username: usernameProp }) {
 
             <div className="overflow-y-auto px-4 py-4 sm:px-5 sm:py-5 flex justify-center items-start bg-[#0a0f16] min-h-[200px] flex-1">
               {wrappedLoading && (
-                <p className="text-stone-500 text-sm py-14">Generating...</p>
+                <p className="text-stone-400 text-sm py-14">Generating...</p>
               )}
               {!wrappedLoading && wrappedUrl && (
                 <div className="flex flex-col items-center gap-2 min-w-0">
@@ -714,14 +714,14 @@ function MonthlyTopContent({ username: usernameProp }) {
                     className="w-auto max-w-full max-h-[56vh] aspect-[9/16] rounded-xl border border-[#2a3645] shadow-lg shadow-black/40"
                   />
                   {photoWait && wrappedKind === "artists" && (
-                    <p role="status" className="text-[11px] text-stone-500 text-center">
+                    <p role="status" className="text-xs text-stone-400 text-center">
                       Some artist photos are still loading. The image will update on its own.
                     </p>
                   )}
                 </div>
               )}
               {!wrappedLoading && !wrappedUrl && (
-                <p className="text-stone-500 text-sm py-14">
+                <p className="text-stone-400 text-sm py-14">
                   Could not generate image
                 </p>
               )}

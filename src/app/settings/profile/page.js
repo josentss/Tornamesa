@@ -30,9 +30,9 @@ const PRONOUNS = [
 const USERNAME_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
 const inputClass =
-  "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-2.5 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors disabled:opacity-50";
+  "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-2.5 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors disabled:opacity-50";
 const labelClass =
-  "block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5";
+  "block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5";
 const sectionClass =
   "bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl p-5 sm:p-6 space-y-4";
 
@@ -365,7 +365,7 @@ export default function ProfileSettingsPage() {
                     className="object-cover w-full h-full"
                   />
                 ) : (
-                  <span className="text-stone-500">
+                  <span className="text-stone-400">
                     {(username || "?").charAt(0).toUpperCase()}
                   </span>
                 )}
@@ -382,7 +382,7 @@ export default function ProfileSettingsPage() {
                   disabled={saving || uploadingImage}
                 />
               </label>
-              <p className="text-[10px] text-stone-500 sm:text-center">
+              <p className="text-xs text-stone-400 sm:text-center">
                 JPG/PNG · Max 2MB
               </p>
             </div>
@@ -422,7 +422,7 @@ export default function ProfileSettingsPage() {
                   </button>
                 </div>
                 {!canChangeUsername && nextUsernameDate && (
-                  <p className="text-[10px] text-stone-500 mt-1.5">
+                  <p className="text-xs text-stone-400 mt-1.5">
                     Username can be changed again on{" "}
                     {nextUsernameDate.toLocaleDateString("en-US", {
                       month: "short",
@@ -477,7 +477,7 @@ export default function ProfileSettingsPage() {
               className={inputClass + " resize-none"}
               placeholder="A few words about your taste in music..."
             />
-            <p className="text-[10px] text-stone-500 mt-1 text-right">
+            <p className="text-xs text-stone-400 mt-1 text-right">
               {wordCount} / 50 words
             </p>
           </div>
@@ -497,12 +497,12 @@ export default function ProfileSettingsPage() {
         {/* redes sociales */}
         <section className={sectionClass}>
           <h2 className="text-sm font-semibold text-white">Social links</h2>
-          <p className="text-xs text-stone-500 -mt-2">
+          <p className="text-xs text-stone-400 -mt-2">
             Shown as icons on your profile. Username or full URL.
           </p>
           <div className="space-y-3">
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 pointer-events-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none">
                 <IconInstagram className="w-4 h-4" />
               </span>
               <input
@@ -516,7 +516,7 @@ export default function ProfileSettingsPage() {
               />
             </div>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 pointer-events-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none">
                 <IconX className="w-4 h-4" />
               </span>
               <input
@@ -530,7 +530,7 @@ export default function ProfileSettingsPage() {
               />
             </div>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 pointer-events-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none">
                 <IconRym className="w-4 h-4" />
               </span>
               <input
@@ -549,7 +549,7 @@ export default function ProfileSettingsPage() {
         {/* favorite albums */}
         <section className={sectionClass}>
           <h2 className="text-sm font-semibold text-white">Favorite albums</h2>
-          <p className="text-xs text-stone-500 -mt-2">
+          <p className="text-xs text-stone-400 -mt-2">
             Up to 3 · Tap empty slot to add · Drag to reorder
           </p>
           <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-sm">
@@ -593,7 +593,7 @@ export default function ProfileSettingsPage() {
                     >
                       ×
                     </button>
-                    <span className="absolute bottom-1 left-1 text-[9px] font-bold text-white/80 bg-black/50 px-1.5 py-0.5 rounded">
+                    <span className="absolute bottom-1 left-1 text-xs font-bold text-white/80 bg-black/50 px-1.5 py-0.5 rounded">
                       {idx + 1}
                     </span>
                   </>
@@ -606,7 +606,7 @@ export default function ProfileSettingsPage() {
         </section>
 
         {/* save */}
-        <div className="fixed bottom-0 inset-x-0 sm:static z-20 border-t border-[#2a3645] sm:border-0 bg-[#0a0f16]/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none px-4 py-3 sm:px-0 sm:pt-1">
+        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0 inset-x-0 sm:static z-20 border-t border-[#2a3645] sm:border-0 bg-[#0a0f16]/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none px-4 py-3 sm:px-0 sm:pt-1">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <button
               type="submit"
@@ -619,7 +619,7 @@ export default function ProfileSettingsPage() {
               type="button"
               onClick={() => router.back()}
               disabled={saving || uploadingImage}
-              className="text-stone-500 hover:text-white px-3 py-2.5 text-sm rounded-lg"
+              className="text-stone-400 hover:text-white px-3 py-2.5 text-sm rounded-lg"
             >
               Cancel
             </button>
@@ -669,7 +669,7 @@ export default function ProfileSettingsPage() {
                     <p className="text-xs font-semibold truncate">
                       {item.title}
                     </p>
-                    <p className="text-[10px] text-stone-500 truncate">
+                    <p className="text-xs text-stone-400 truncate">
                       {item.artist}
                     </p>
                   </div>
@@ -679,7 +679,7 @@ export default function ProfileSettingsPage() {
             <button
               type="button"
               onClick={() => setActiveSlot(null)}
-              className="mt-4 w-full text-xs text-stone-500 hover:text-white py-2"
+              className="mt-4 w-full text-xs text-stone-400 hover:text-white py-2"
             >
               Close
             </button>

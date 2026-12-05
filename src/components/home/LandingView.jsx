@@ -64,7 +64,7 @@ export function PublicHeader() {
       </Link>
       <Link
         href="/auth/register"
-        className="text-xs sm:text-sm font-semibold text-[#0a0f16] bg-[#87ceeb] hover:bg-white px-3.5 py-1.5 rounded-full transition-colors"
+        className="text-xs sm:text-sm font-semibold text-[#0a0f16] bg-[#7cc7e8] hover:bg-white px-3.5 py-1.5 rounded-full transition-colors"
       >
         Sign up
       </Link>
@@ -106,9 +106,9 @@ function PopularRail({ albums }) {
   const loop = [...albums, ...albums];
 
   return (
-    <section className="relative z-20 w-full py-10 sm:py-12 border-y border-[#1e293b]/60 bg-[#0c1219]/50">
+    <section className="relative z-20 w-full py-10 sm:py-12 border-y border-[#2a3645]/60 bg-[#0c1219]/50">
       <div className="max-w-5xl mx-auto px-6 mb-6 text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#87ceeb]/90 mb-1.5">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#7cc7e8]/90 mb-1.5">
           On Tornamesa
         </p>
         <h2 className="text-base sm:text-lg font-semibold text-[#f0f9ff]">
@@ -128,7 +128,7 @@ function PopularRail({ albums }) {
               className="flex-shrink-0 w-[100px] sm:w-[120px] group/card"
               title={a.title ? `${a.title} — ${a.artist}` : undefined}
             >
-              <div className="relative aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#131e2c] shadow-md shadow-black/25 transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:border-[#87ceeb]/35">
+              <div className="relative aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#131e2c] shadow-md shadow-black/25 transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:border-[#7cc7e8]/35">
                 {a.cover ? (
                   <Image
                     src={a.cover}
@@ -196,12 +196,12 @@ export default function LandingView() {
             className="object-cover opacity-20 mix-blend-luminosity scale-105"
           />
           <div className="absolute inset-0 bg-[#0a0f16]/80 z-10" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(135,206,235,0.07)_0%,_transparent_55%)] z-10" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(124,199,232,0.07)_0%,_transparent_55%)] z-10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f16] via-transparent to-[#0a0f16]/90 z-10" />
         </div>
 
         <div className="relative z-20 max-w-2xl mx-auto space-y-6 pt-24 pb-14">
-          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.25em] text-[#87ceeb]">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#7cc7e8]">
             Album listening diary
           </p>
 
@@ -220,7 +220,7 @@ export default function LandingView() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
             <Link
               href="/auth/register"
-              className="w-full sm:w-auto inline-flex items-center justify-center bg-[#87ceeb] text-[#0a0f16] px-8 py-3 rounded-full font-semibold hover:bg-white transition-all text-sm shadow-[0_0_24px_rgba(135,206,235,0.22)]"
+              className="w-full sm:w-auto inline-flex items-center justify-center bg-[#7cc7e8] text-[#0a0f16] px-8 py-3 rounded-full font-semibold hover:bg-white transition-all text-sm shadow-[0_0_24px_rgba(124,199,232,0.22)]"
             >
               Create free account
             </Link>
@@ -238,7 +238,7 @@ export default function LandingView() {
 
       <div className="w-full max-w-2xl mx-auto px-6 py-16 sm:py-20 relative z-20">
         <div className="mb-10 sm:mb-12 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#87ceeb]/90 mb-2">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#7cc7e8]/90 mb-2">
             The idea
           </p>
           <h2 className="text-xl sm:text-2xl font-semibold text-[#f0f9ff] tracking-tight">
@@ -246,16 +246,16 @@ export default function LandingView() {
           </h2>
         </div>
 
-        <ul className="space-y-0 divide-y divide-[#1e293b]">
+        <ul className="space-y-0 divide-y divide-[#2a3645]">
           {FEATURES.map(({ n, title, body, Icon }) => (
             <li
               key={n}
               className="flex gap-4 sm:gap-5 py-6 sm:py-7 first:pt-0 last:pb-0"
             >
-              <span className="text-[11px] font-bold text-[#87ceeb]/70 tracking-widest w-7 flex-shrink-0 pt-1 tabular-nums">
+              <span className="text-xs font-bold text-[#7cc7e8]/70 tracking-widest w-7 flex-shrink-0 pt-1 tabular-nums">
                 {n}
               </span>
-              <div className="w-9 h-9 flex-shrink-0 rounded-full bg-[#131e2c] border border-[#2a3645] flex items-center justify-center text-[#87ceeb]">
+              <div className="w-9 h-9 flex-shrink-0 rounded-full bg-[#131e2c] border border-[#2a3645] flex items-center justify-center text-[#7cc7e8]">
                 <Icon className="w-[18px] h-[18px]" />
               </div>
               <div className="min-w-0 flex-1 pt-0.5 text-left">
@@ -271,18 +271,18 @@ export default function LandingView() {
         </ul>
       </div>
 
-      <div className="w-full border-t border-[#1e293b]/80">
+      <div className="w-full border-t border-[#2a3645]/80">
         <div className="max-w-md mx-auto px-6 py-14 text-center space-y-5">
           <h2 className="text-lg font-semibold text-[#f0f9ff] tracking-tight">
             Start with the next album you finish
           </h2>
-          <p className="text-sm text-stone-500 leading-relaxed">
+          <p className="text-sm text-stone-400 leading-relaxed">
             Free to join. Already track albums in notes? You can import those
             months later.
           </p>
           <Link
             href="/auth/register"
-            className="inline-flex items-center justify-center bg-[#87ceeb] text-[#0a0f16] px-7 py-2.5 rounded-full font-semibold hover:bg-white transition-colors text-sm"
+            className="inline-flex items-center justify-center bg-[#7cc7e8] text-[#0a0f16] px-7 py-2.5 rounded-full font-semibold hover:bg-white transition-colors text-sm"
           >
             Sign up
           </Link>

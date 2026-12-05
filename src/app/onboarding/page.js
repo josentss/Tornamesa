@@ -21,7 +21,7 @@ const PRONOUNS = [
 ];
 
 const inputClass =
-  "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]";
+  "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]";
 
 export default function OnboardingPage() {
   const { user, loading, applyProfile, refreshUser } = useAuth();
@@ -181,7 +181,7 @@ export default function OnboardingPage() {
 
   if (loading || !user) {
     return (
-      <div className="flex-1 flex items-center justify-center text-stone-500 text-sm">
+      <div className="flex-1 flex items-center justify-center text-stone-400 text-sm">
         Loading...
       </div>
     );
@@ -194,7 +194,7 @@ export default function OnboardingPage() {
   return (
     <div className="flex-1 w-full max-w-lg mx-auto px-4 py-8 sm:py-12">
       <div className="mb-8">
-        <p className="text-xs text-stone-500 uppercase tracking-widest font-semibold mb-2">
+        <p className="text-xs text-stone-400 uppercase tracking-widest font-semibold mb-2">
           Step {step} of 3
         </p>
         <div className="flex gap-2 mb-4">
@@ -212,7 +212,7 @@ export default function OnboardingPage() {
           {step === 2 && "A bit about your taste"}
           {step === 3 && "Pick a few favorites"}
         </h1>
-        <p className="text-sm text-stone-500 mt-1">
+        <p className="text-sm text-stone-400 mt-1">
           {step === 1 && "Photo and display name — all optional."}
           {step === 2 && "Bio and pronouns — skip anytime."}
           {step === 3 && "Up to 3 albums on your profile."}
@@ -251,13 +251,13 @@ export default function OnboardingPage() {
                   disabled={uploading || saving}
                   className="text-xs text-stone-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#1f2b3a] file:text-[#7cc7e8]"
                 />
-                <p className="text-[10px] text-stone-500 mt-1">
+                <p className="text-xs text-stone-400 mt-1">
                   {uploading ? "Uploading..." : "JPG or PNG. Max 2MB."}
                 </p>
               </div>
             </div>
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Display name
               </label>
               <input
@@ -270,7 +270,7 @@ export default function OnboardingPage() {
               />
             </div>
             {user.username && (
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-400">
                 Your profile URL:{" "}
                 <span className="text-[#7cc7e8]">@{user.username}</span>
               </p>
@@ -281,7 +281,7 @@ export default function OnboardingPage() {
         {step === 2 && (
           <>
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Pronouns
               </label>
               <select
@@ -299,7 +299,7 @@ export default function OnboardingPage() {
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5">
+              <label className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5">
                 Bio
               </label>
               <textarea
@@ -310,7 +310,7 @@ export default function OnboardingPage() {
                 className={inputClass + " resize-none"}
                 disabled={saving}
               />
-              <p className="text-[10px] text-stone-500 mt-1 text-right">
+              <p className="text-xs text-stone-400 mt-1 text-right">
                 {wordCount} / 50 words
               </p>
             </div>
@@ -353,7 +353,7 @@ export default function OnboardingPage() {
                     </button>
                   </>
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-stone-500 text-xs">
+                  <div className="w-full h-full flex items-center justify-center text-stone-400 text-xs">
                     + Add
                   </div>
                 )}
@@ -368,7 +368,7 @@ export default function OnboardingPage() {
           type="button"
           onClick={() => finish(true)}
           disabled={saving}
-          className="text-xs text-stone-500 hover:text-white order-2 sm:order-1"
+          className="text-xs text-stone-400 hover:text-white order-2 sm:order-1"
         >
           Skip for now
         </button>
@@ -447,7 +447,7 @@ export default function OnboardingPage() {
                     <p className="text-xs font-semibold truncate">
                       {item.title}
                     </p>
-                    <p className="text-[10px] text-stone-500 truncate">
+                    <p className="text-xs text-stone-400 truncate">
                       {item.artist}
                     </p>
                   </div>
@@ -457,7 +457,7 @@ export default function OnboardingPage() {
             <button
               type="button"
               onClick={() => setActiveSlot(null)}
-              className="mt-4 w-full text-xs text-stone-500 py-2"
+              className="mt-4 w-full text-xs text-stone-400 py-2"
             >
               Close
             </button>

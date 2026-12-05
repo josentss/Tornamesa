@@ -14,7 +14,7 @@ export default function OnboardingLayout({ children }) {
           >
             <Logo />
           </Link>
-          <span className="text-xs text-stone-500 uppercase tracking-wider">
+          <span className="text-xs text-stone-400 uppercase tracking-wider">
             Setup
           </span>
         </div>

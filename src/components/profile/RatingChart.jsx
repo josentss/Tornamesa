@@ -53,7 +53,7 @@ export default function RatingChart({ distribution, username }) {
 
   if (totalRated === 0) {
     return (
-      <p className="text-xs text-stone-500 text-center py-6">No ratings yet</p>
+      <p className="text-xs text-stone-400 text-center py-6">No ratings yet</p>
     );
   }
 
@@ -182,7 +182,7 @@ export default function RatingChart({ distribution, username }) {
           album{(distribution[hovered] || 0) !== 1 ? "s" : ""} rated{" "}
           <span className="font-semibold">{hovered}</span>
           {username && (distribution[hovered] || 0) > 0 && (
-            <span className="text-stone-500"> · click to view</span>
+            <span className="text-stone-400"> · click to view</span>
           )}
         </div>
       )}

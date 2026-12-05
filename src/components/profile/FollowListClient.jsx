@@ -142,7 +142,7 @@ export default function FollowListClient({ username: rawUsername, initialTab }) 
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <Link
           href={`/${resolvedUsername}`}
-          className="text-xs text-stone-500 hover:text-[#7cc7e8] transition-colors"
+          className="text-xs text-stone-400 hover:text-[#7cc7e8] transition-colors"
         >
           ← @{resolvedUsername}
         </Link>
@@ -169,7 +169,7 @@ export default function FollowListClient({ username: rawUsername, initialTab }) 
             >
               {t.label}
               {tab === t.id && total > 0 && (
-                <span className="ml-1.5 text-xs font-normal text-stone-500">
+                <span className="ml-1.5 text-xs font-normal text-stone-400">
                   {total}
                 </span>
               )}
@@ -219,7 +219,7 @@ export default function FollowListClient({ username: rawUsername, initialTab }) 
                         className="object-cover w-full h-full"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-sm font-bold text-stone-500">
+                      <div className="w-full h-full flex items-center justify-center text-sm font-bold text-stone-400">
                         {u.username?.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -228,10 +228,10 @@ export default function FollowListClient({ username: rawUsername, initialTab }) 
                     <p className="text-sm font-semibold text-white truncate">
                       {u.full_name || u.username}
                     </p>
-                    <p className="text-xs text-stone-500 truncate">
+                    <p className="text-xs text-stone-400 truncate">
                       @{u.username}
                       {u.is_private && (
-                        <span className="ml-1.5 text-[10px] uppercase tracking-wider text-stone-600">
+                        <span className="ml-1.5 text-xs uppercase tracking-wider text-stone-600">
                           Private
                         </span>
                       )}

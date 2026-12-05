@@ -38,7 +38,7 @@
 
   input,
   textarea {
-    @apply bg-[#131b26] border border-[#1e293b] text-[#f0f9ff] rounded px-3 py-2 text-sm focus:outline-none focus:border-[#87ceeb];
+    @apply bg-[#131e2c] border border-[#2a3645] text-[#f0f9ff] rounded px-3 py-2 text-sm focus:outline-none focus:border-[#7cc7e8];
   }
 
   button {
@@ -50,7 +50,7 @@
   }
 
   ::selection {
-    @apply bg-[#87ceeb] text-[#0a0f16];
+    @apply bg-[#7cc7e8] text-[#0a0f16];
   }
 
   @media (max-width: 767px) {
@@ -74,7 +74,7 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: #1e293b;
+      background: #2a3645;
       border-radius: 999px;
     }
     ::-webkit-scrollbar-thumb:hover {
@@ -82,9 +82,16 @@
     }
     * {
       scrollbar-width: thin;
-      scrollbar-color: #1e293b transparent;
+      scrollbar-color: #2a3645 transparent;
     }
   }
+}
+
+/* Below 16px, iPhones zoom into a field when it is tapped. */
+input,
+select,
+textarea {
+  font-size: 16px !important;
 }
 
 .scrollbar-none,

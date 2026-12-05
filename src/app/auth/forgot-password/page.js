@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-[11px] text-stone-500 uppercase tracking-wider font-semibold mb-1.5"
+                  className="block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5"
                 >
                   Email
                 </label>
@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={submitting}
                   placeholder="you@example.com"
-                  className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8] transition-colors"
+                  className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8] transition-colors"
                 />
                 <FieldError id="email-error" message={fields.email} />
               </div>

@@ -42,13 +42,13 @@ function SharedTasteBlock({ sharedCount, sharedAlbums }) {
             </div>
           )}
           {sharedCount > 0 && (
-            <p className="text-center text-[10px] sm:text-[11px] font-medium text-[#7cc7e8]/95 leading-tight">
+            <p className="text-center text-xs font-medium text-[#7cc7e8]/95 leading-tight">
               {sharedCount} in common
             </p>
           )}
         </>
       ) : (
-        <p className="text-center text-[10px] sm:text-[11px] text-stone-600 leading-tight pt-2">
+        <p className="text-center text-xs text-stone-600 leading-tight pt-2">
           Nothing in common
         </p>
       )}
@@ -74,7 +74,7 @@ function UserCard({ u, user, actionId, onToggle, showOverlap }) {
               className="object-cover w-full h-full"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-base sm:text-lg font-bold text-stone-500">
+            <div className="w-full h-full flex items-center justify-center text-base sm:text-lg font-bold text-stone-400">
               {u.username?.charAt(0).toUpperCase()}
             </div>
           )}
@@ -83,7 +83,7 @@ function UserCard({ u, user, actionId, onToggle, showOverlap }) {
         <p className="mt-2.5 text-sm font-semibold text-white text-center truncate w-full px-0.5">
           {u.full_name || u.username}
         </p>
-        <p className="text-[11px] sm:text-xs text-stone-500 text-center truncate w-full px-0.5">
+        <p className="text-xs text-stone-400 text-center truncate w-full px-0.5">
           @{u.username}
           {u.is_private ? " · Private" : ""}
         </p>
@@ -335,7 +335,7 @@ export default function DiscoverPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by username or name..."
-            className="w-full bg-[#131e2c] border border-[#2a3645] rounded-xl px-4 py-3 text-sm text-white placeholder:text-stone-600 focus:outline-none focus:border-[#7cc7e8]"
+            className="w-full bg-[#131e2c] border border-[#2a3645] rounded-xl px-4 py-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
             autoComplete="off"
           />
         </div>
@@ -373,7 +373,7 @@ export default function DiscoverPage() {
                 subtitle="People who also logged albums you rated 10/10"
               >
                 {similar.length === 0 ? (
-                  <p className="text-stone-500 text-sm py-4">
+                  <p className="text-stone-400 text-sm py-4">
                     Rate more albums with 10 stars to unlock recommendations.
                   </p>
                 ) : (
@@ -387,7 +387,7 @@ export default function DiscoverPage() {
                 )}
               </Section>
             ) : (
-              <p className="text-sm text-stone-500">
+              <p className="text-sm text-stone-400">
                 <Link
                   href="/auth/login"
                   className="text-[#7cc7e8] hover:underline"
