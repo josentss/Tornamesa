@@ -10,6 +10,9 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const maxDuration = 30;
 
+// Just past the 30 s window of the shared Spotify allowance.
+const PHOTO_RETRY_SECONDS = 31;
+
 const json = (body, status = 200) =>
   NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
 
@@ -43,9 +46,11 @@ export async function GET(request, { params }) {
 
     const payload = await getMonthlyTopPayload(profile.id, year, month, week);
     const ranked = rankArtists(payload.albums);
-    const photos = await topArtistPhotos(supabase, ranked, { allowSpotify: true });
+    let pending = 0;
+    const photos = await topArtistPhotos(supabase, ranked,
+      { allowSpotify: true, onPending: (count) => { pending = count; } });
     // Only the number one shows the covers of the albums behind it.
-    return json({ artists: ranked.map(({ rank, name, listens, albums, covers }, i) =>
+    return json({ retryAfter: pending ? PHOTO_RETRY_SECONDS : null, artists: ranked.map(({ rank, name, listens, albums, covers }, i) =>
       ({ rank, name, listens, albums, imageUrl: photos[i], ...(i === 0 ? { covers } : {}) })) });
   } catch (error) {
     console.error('monthly artists error:', error);

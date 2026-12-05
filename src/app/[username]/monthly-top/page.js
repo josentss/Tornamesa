@@ -70,7 +70,10 @@ function MonthlyTopContent({ username: usernameProp }) {
   const [wrappedTheme, setWrappedTheme] = useState("night");
   const [wrappedKind, setWrappedKind] = useState("albums");
   // Fetched once per period, so changing the color does not ask again.
-  const artistsRef = useRef({ key: null, list: null });
+  const artistsRef = useRef({ key: null, list: null, retryAfter: null, attempt: 0 });
+  // Set while some artist photos are still to come; the image redraws itself.
+  const [photoWait, setPhotoWait] = useState(null);
+  const drawRef = useRef(0);
   const [shareBusy, setShareBusy] = useState(false);
   const [shareMsg, setShareMsg] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -181,19 +184,24 @@ function MonthlyTopContent({ username: usernameProp }) {
     week != null ? `${weekRangeLabel(week, month, year)}, ${year}` : String(year);
 
   const runGenerate = useCallback(
-    async (themeId, kind) => {
+    async (themeId, kind, { retry = false } = {}) => {
       if (!data || !isOwner) return;
-      setWrappedLoading(true);
-      setWrappedUrl(null);
+      // Only the latest drawing may write its result.
+      const draw = ++drawRef.current;
+      setPhotoWait(null);
+      // A retry keeps the current image on screen while it works.
+      if (!retry) {
+        setWrappedLoading(true);
+        setWrappedUrl(null);
+      }
       try {
         let artists;
         if ((kind || wrappedKind) === "artists") {
           const key = `${usernameProp}:${year}:${month}:${week}:${data.generatedAt}`;
-          if (artistsRef.current.key !== key) {
+          if (retry || artistsRef.current.key !== key) {
+            const attempt = retry ? artistsRef.current.attempt + 1 : 0;
             const res = await api.getMonthlyTopArtists(usernameProp, { year, month, week });
-            // Keep asking on the next open while a photo is still missing.
-            const complete = res.artists.every((a) => a.imageUrl);
-            artistsRef.current = { key: complete ? key : null, list: res.artists };
+            artistsRef.current = { key, list: res.artists, retryAfter: res.retryAfter, attempt };
           }
           artists = artistsRef.current.list;
         }
@@ -208,11 +216,15 @@ function MonthlyTopContent({ username: usernameProp }) {
           albums: data.albums || [],
           theme: YEARLY_THEMES[themeId || wrappedTheme],
         });
+        if (drawRef.current !== draw) return;
         setWrappedUrl(url);
+        // At most three more tries, spaced by what the server asks.
+        const { retryAfter, attempt } = artistsRef.current;
+        if (artists && retryAfter && attempt < 3) setPhotoWait({ seconds: retryAfter });
       } catch (e) {
         console.error("Wrapped generate error:", e);
       } finally {
-        setWrappedLoading(false);
+        if (drawRef.current === draw) setWrappedLoading(false);
       }
     },
     [
@@ -232,8 +244,19 @@ function MonthlyTopContent({ username: usernameProp }) {
     ]
   );
 
+  useEffect(() => {
+    if (!photoWait || !wrappedOpen || wrappedKind !== "artists") return;
+    const timer = setTimeout(
+      () => runGenerate(wrappedTheme, wrappedKind, { retry: true }),
+      photoWait.seconds * 1000
+    );
+    return () => clearTimeout(timer);
+  }, [photoWait, wrappedOpen, wrappedKind, wrappedTheme, runGenerate]);
+
   const openWrapped = async () => {
     if (!data || !isOwner) return;
+    // Opening again asks again for whatever was left without a photo.
+    if (artistsRef.current.list?.some((a) => !a.imageUrl)) artistsRef.current.key = null;
     setWrappedOpen(true);
     await runGenerate(wrappedTheme, wrappedKind);
   };
@@ -684,11 +707,18 @@ function MonthlyTopContent({ username: usernameProp }) {
                 <p className="text-stone-500 text-sm py-14">Generating...</p>
               )}
               {!wrappedLoading && wrappedUrl && (
-                <img
-                  src={wrappedUrl}
-                  alt="Wrapped"
-                  className="w-auto max-w-full max-h-[56vh] aspect-[9/16] rounded-xl border border-[#2a3645] shadow-lg shadow-black/40"
-                />
+                <div className="flex flex-col items-center gap-2 min-w-0">
+                  <img
+                    src={wrappedUrl}
+                    alt="Wrapped"
+                    className="w-auto max-w-full max-h-[56vh] aspect-[9/16] rounded-xl border border-[#2a3645] shadow-lg shadow-black/40"
+                  />
+                  {photoWait && wrappedKind === "artists" && (
+                    <p role="status" className="text-[11px] text-stone-500 text-center">
+                      Some artist photos are still loading. The image will update on its own.
+                    </p>
+                  )}
+                </div>
               )}
               {!wrappedLoading && !wrappedUrl && (
                 <p className="text-stone-500 text-sm py-14">
