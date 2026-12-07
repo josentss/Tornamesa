@@ -41,3 +41,10 @@ test('shapes stay serious: no large radii outside the wrapped cards', async () =
   const files = out.split('\n').filter(Boolean).filter((f) => !/YearlyWrappedCards|\/api\//.test(f));
   assert.deepEqual(files, []);
 });
+
+test('profile keeps counters and tops in one panel, the footer is plain and covers show about two and a half', () => {
+  assert.match(read('components/profile/ProfileHeaderCard.jsx'), /<ProfileShortcuts/);
+  assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /ProfileShortcuts/);
+  assert.doesNotMatch(read('components/shared.jsx'), /github/i);
+  assert.match(read('components/home/DashboardView.jsx'), /stripItemClass = "w-\[clamp\(112px,34vw,148px\)\]/);
+});

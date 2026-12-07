@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/profile/ActivityFeed";
 import MonthlyTopWidget from "@/components/profile/MonthlyTopWidget";
-import ProfileShortcuts from "@/components/profile/ProfileShortcuts";
 import RatingChart from "@/components/profile/RatingChart";
 import ReviewsList from "@/components/profile/ReviewsList";
 import Segmented from "@/components/Segmented";
@@ -44,53 +43,48 @@ export default function ProfileTabsPanel({
 
   return (
     <>
-      {profileData.favorite_albums?.length > 0 && (
-        <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 md:mt-10">
-          <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff] mb-3.5">
-            Favorite Albums
-          </h2>
-          <div className="grid grid-cols-3 gap-3 md:flex md:gap-4">
-            {profileData.favorite_albums.map((fav, idx) => (
-              <Link
-                key={idx}
-                href={`/album/${fav.id}`}
-                className="block group min-w-0 md:w-[156px]"
-              >
-                <div className="aspect-square rounded-lg overflow-hidden mb-2 transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
-                  {fav.coverUrl ? (
-                    <Image
-                      src={fav.coverUrl}
-                      alt={fav.title || ""}
-                      width={160}
-                      height={160}
-                      className="object-cover w-full h-full"
-                      sizes="(max-width: 767px) 30vw, 156px"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#1f2b3a]" />
-                  )}
-                </div>
-                <p className="text-sm font-semibold truncate group-hover:text-[#7cc7e8]">
-                  {fav.title}
-                </p>
-                <p className="text-[13px] text-stone-400 truncate">
-                  {fav.artist}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <ProfileShortcuts
-        username={profileData.username}
-        isOwner={isOwner}
-        className="max-w-5xl mx-auto w-full px-5 mt-8 md:hidden"
-      />
-
-      <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 md:mt-10 flex-1 pb-8 md:pb-12">
-        <div className="flex flex-col lg:flex-row gap-6">
+      <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-6 md:mt-8 flex-1 pb-8 md:pb-12">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
           <div className="flex-1 min-w-0">
+            {/* Favorites fill the main column, so the side column starts level with them. */}
+            {profileData.favorite_albums?.length > 0 && (
+              <div className="mb-6 md:mb-8">
+                <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff] mb-3.5">
+                  Favorite Albums
+                </h2>
+                <div className="grid grid-cols-3 gap-3 md:gap-4">
+                  {profileData.favorite_albums.map((fav, idx) => (
+                    <Link
+                      key={idx}
+                      href={`/album/${fav.id}`}
+                      className="block group min-w-0"
+                    >
+                      <div className="aspect-square rounded-lg overflow-hidden mb-2 transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
+                        {fav.coverUrl ? (
+                          <Image
+                            src={fav.coverUrl}
+                            alt={fav.title || ""}
+                            width={240}
+                            height={240}
+                            className="object-cover w-full h-full"
+                            sizes="(max-width: 767px) 30vw, (max-width: 1023px) 230px, 210px"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-[#1f2b3a]" />
+                        )}
+                      </div>
+                      <p className="text-sm font-semibold truncate group-hover:text-[#7cc7e8]">
+                        {fav.title}
+                      </p>
+                      <p className="text-[13px] text-stone-400 truncate">
+                        {fav.artist}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <Segmented
               label="Profile sections"
               items={tabs}

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { panel } from "@/components/ui";
 
 const ICONS = {
   monthly: <path d="M5 20V10M12 20V4M19 20v-7" />,
@@ -25,17 +24,17 @@ export default function ProfileShortcuts({ username, isOwner, className = "" }) 
   return (
     <nav
       aria-label="Tops"
-      className={`grid gap-3 ${items.length === 3 ? "grid-cols-3" : "grid-cols-2"} ${className}`}
+      className={`grid gap-1 ${items.length === 3 ? "grid-cols-3" : "grid-cols-2"} ${className}`}
     >
       {items.map(([id, label, href]) => (
         <Link
           key={id}
           href={href}
-          className={`${panel} flex min-h-[72px] flex-col items-center justify-center gap-1.5 px-2 text-sm font-semibold text-[#f0f9ff] transition-colors hover:bg-[#1f2b3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]`}
+          className="flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg px-1 text-[13px] font-semibold text-[#f0f9ff] transition-colors hover:bg-[#1f2b3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8] md:min-h-[56px] md:flex-row md:gap-2.5 md:text-sm"
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-5 w-5 text-[#7cc7e8]"
+            className="h-5 w-5 shrink-0 text-[#7cc7e8]"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -45,7 +44,7 @@ export default function ProfileShortcuts({ username, isOwner, className = "" }) 
           >
             {ICONS[id]}
           </svg>
-          {label}
+          <span className="truncate">{label}</span>
         </Link>
       ))}
     </nav>
