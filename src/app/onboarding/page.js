@@ -225,7 +225,7 @@ export default function OnboardingPage() {
         </div>
       )}
 
-      <div className="bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl p-5 sm:p-6 space-y-5">
+      <div className="bg-[#131e2c]/90 border border-[#2a3645] rounded-xl p-5 sm:p-6 space-y-5">
         {step === 1 && (
           <>
             <div className="flex items-center gap-4">
@@ -407,7 +407,7 @@ export default function OnboardingPage() {
 
       {activeSlot !== null && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-[#131e2c] border border-[#2a3645] p-5 rounded-2xl w-full max-w-md">
+          <div className="bg-[#131e2c] border border-[#2a3645] p-5 rounded-xl w-full max-w-md">
             <h3 className="font-semibold mb-4">Select album</h3>
             <form onSubmit={searchAlbums} className="flex gap-2 mb-4">
               <input

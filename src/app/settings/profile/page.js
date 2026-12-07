@@ -34,7 +34,7 @@ const inputClass =
 const labelClass =
   "block text-xs text-stone-400 uppercase tracking-wider font-semibold mb-1.5";
 const sectionClass =
-  "bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl p-5 sm:p-6 space-y-4";
+  "bg-[#131e2c]/90 border border-[#2a3645] rounded-xl p-5 sm:p-6 space-y-4";
 
 export default function ProfileSettingsPage() {
   const { user, applyProfile, refreshUser } = useAuth();
@@ -324,8 +324,8 @@ export default function ProfileSettingsPage() {
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-28 bg-[#131e2c] rounded-2xl border border-[#2a3645]" />
-        <div className="h-40 bg-[#131e2c] rounded-2xl border border-[#2a3645]" />
+        <div className="h-28 bg-[#131e2c] rounded-xl border border-[#2a3645]" />
+        <div className="h-40 bg-[#131e2c] rounded-xl border border-[#2a3645]" />
       </div>
     );
   }
@@ -629,7 +629,7 @@ export default function ProfileSettingsPage() {
 
       {activeSlot !== null && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-[#131e2c] border border-[#2a3645] p-5 rounded-2xl w-full max-w-md">
+          <div className="bg-[#131e2c] border border-[#2a3645] p-5 rounded-xl w-full max-w-md">
             <h3 className="font-semibold mb-4">Select favorite album</h3>
             <form onSubmit={handleSearchAlbum} className="flex gap-2 mb-4">
               <input

@@ -56,7 +56,7 @@ export default function ProfileTabsPanel({
                 href={`/album/${fav.id}`}
                 className="block group min-w-0 md:w-[156px]"
               >
-                <div className="aspect-square rounded-[14px] overflow-hidden mb-2 transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
+                <div className="aspect-square rounded-lg overflow-hidden mb-2 transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
                   {fav.coverUrl ? (
                     <Image
                       src={fav.coverUrl}
@@ -89,16 +89,15 @@ export default function ProfileTabsPanel({
       />
 
       <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 md:mt-10 flex-1 pb-8 md:pb-12">
-        <Segmented
-          label="Profile sections"
-          items={tabs}
-          value={activeTab}
-          onChange={setActiveTab}
-          className="mb-5 md:max-w-sm"
-        />
-
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="flex-1 min-w-0">
+            <Segmented
+              label="Profile sections"
+              items={tabs}
+              value={activeTab}
+              onChange={setActiveTab}
+              className="mb-5 md:max-w-sm"
+            />
             {activeTab === "activity" && canShowActivity && (
               <div>
                 <ActivityFeed activities={stats?.recentActivity || []} />
@@ -159,7 +158,7 @@ export default function ProfileTabsPanel({
                               value={newListName}
                               onChange={(e) => setNewListName(e.target.value)}
                               placeholder="New list name"
-                              className="flex-1 min-w-0 min-h-[44px] bg-[#0a121c] border border-[#2a3645] rounded-[15px] px-4 text-white focus:outline-none focus:border-[#7cc7e8]"
+                              className="flex-1 min-w-0 min-h-[44px] bg-[#0a121c] border border-[#2a3645] rounded-[10px] px-4 text-white focus:outline-none focus:border-[#7cc7e8]"
                             />
                             <div className="flex gap-2">
                               <button
@@ -211,7 +210,7 @@ export default function ProfileTabsPanel({
                             key={list.id}
                             type="button"
                             onClick={() => router.push(`/list/${list.id}`)}
-                            className="text-left w-full min-h-[76px] px-4 py-3 hover:bg-[#1f2b3a] transition-colors group flex items-center gap-3 overflow-hidden"
+                            className="text-left w-full min-h-[68px] px-4 py-3 hover:bg-[#1f2b3a] transition-colors group flex items-center gap-3 overflow-hidden"
                           >
                             <div className="flex-1 min-w-0">
                               <h4 className="text-base font-semibold text-[#f0f9ff] group-hover:text-[#7cc7e8] transition-colors truncate">
@@ -257,7 +256,7 @@ export default function ProfileTabsPanel({
                         ))}
                       </div>
                     ) : (
-                      <div className="flex flex-col items-center justify-center py-14 text-center">
+                      <div className="flex flex-col items-center justify-center py-10 text-center">
                         <p className="text-[#f0f9ff] text-base font-semibold">
                           No lists yet
                         </p>

@@ -96,7 +96,7 @@ export default function RegisterPage() {
           <p className="text-stone-400 text-sm mt-2">Join Tornamesa</p>
         </div>
 
-        <div className="bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl p-5 sm:p-7 shadow-xl">
+        <div className="bg-[#131e2c]/90 border border-[#2a3645] rounded-xl p-5 sm:p-7 shadow-xl">
           {error && (
             <ErrorMessage message={error} onDismiss={() => setError("")} />
           )}

@@ -188,7 +188,7 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
   return (
     <dialog ref={dialog} aria-labelledby="wrapped-gallery-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className="fixed inset-0 m-auto max-h-[100dvh] w-full max-w-[500px] overflow-y-auto border-0 bg-[#0a0f16] p-0 text-[#f0f9ff] backdrop:bg-black/85 sm:max-h-[95dvh] sm:rounded-2xl sm:border sm:border-[#2a3645]">
+      className="fixed inset-0 m-auto max-h-[100dvh] w-full max-w-[500px] overflow-y-auto border-0 bg-[#0a0f16] p-0 text-[#f0f9ff] backdrop:bg-black/85 sm:max-h-[95dvh] sm:rounded-xl sm:border sm:border-[#2a3645]">
       <div className="flex min-h-[100dvh] flex-col justify-center gap-2 px-3 py-2 sm:min-h-0 sm:px-4 sm:py-3">
         <header className="flex shrink-0 items-center justify-between gap-2">
           <h2 id="wrapped-gallery-title" className="text-sm font-semibold">Your {year} Wrapped</h2>

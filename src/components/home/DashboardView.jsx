@@ -13,7 +13,7 @@ import {
 } from "@/lib/dashboardGroup";
 
 const coverClass =
-  "relative aspect-square w-full bg-[#131e2c] rounded-[14px] overflow-hidden transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50";
+  "relative aspect-square w-full bg-[#131e2c] rounded-lg overflow-hidden transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50";
 
 const AlbumGridCard = ({
   href,
@@ -193,7 +193,7 @@ export default function DashboardView({
         <div
           className={`${
             fixed ? "relative h-[148px] w-[148px]" : "relative aspect-square"
-          } rounded-[14px] overflow-hidden bg-[#131e2c] transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50`}
+          } rounded-lg overflow-hidden bg-[#131e2c] transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50`}
         >
           {cover ? (
             <Image

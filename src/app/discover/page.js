@@ -58,7 +58,7 @@ function SharedTasteBlock({ sharedCount, sharedAlbums }) {
 
 function UserCard({ u, user, actionId, onToggle, showOverlap }) {
   return (
-    <li className="flex flex-col items-center bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl px-3 pt-4 pb-3.5 hover:border-[#3d5068] transition-colors w-[140px] sm:w-full sm:max-w-[180px] sm:mx-auto flex-shrink-0 min-h-[248px] sm:min-h-[260px]">
+    <li className="flex flex-col items-center bg-[#131e2c]/90 border border-[#2a3645] rounded-xl px-3 pt-4 pb-3.5 hover:border-[#3d5068] transition-colors w-[140px] sm:w-full sm:max-w-[180px] sm:mx-auto flex-shrink-0 min-h-[248px] sm:min-h-[260px]">
       <Link
         href={`/${u.username}`}
         className="flex flex-col items-center w-full min-w-0 flex-1 group"
@@ -301,7 +301,7 @@ export default function DiscoverPage() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="w-[140px] h-44 flex-shrink-0 rounded-2xl bg-[#131e2c] border border-[#2a3645] animate-pulse"
+              className="w-[140px] h-44 flex-shrink-0 rounded-xl bg-[#131e2c] border border-[#2a3645] animate-pulse"
             />
           ))}
         </div>
@@ -310,7 +310,7 @@ export default function DiscoverPage() {
         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
           <div
             key={i}
-            className="h-44 max-w-[180px] mx-auto w-full rounded-2xl bg-[#131e2c] border border-[#2a3645] animate-pulse"
+            className="h-44 max-w-[180px] mx-auto w-full rounded-xl bg-[#131e2c] border border-[#2a3645] animate-pulse"
           />
         ))}
       </div>

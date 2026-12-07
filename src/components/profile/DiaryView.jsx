@@ -309,7 +309,7 @@ function EditLogModal({ entry, onClose, onSaved, onDeleted }) {
         className="
           relative w-full sm:max-w-md
           bg-[#131e2c] border border-[#2a3645]
-          rounded-t-2xl sm:rounded-2xl shadow-2xl
+          rounded-t-2xl sm:rounded-xl shadow-2xl
           max-h-[min(88vh,720px)] overflow-y-auto
           pb-[env(safe-area-inset-bottom,0px)]
         "

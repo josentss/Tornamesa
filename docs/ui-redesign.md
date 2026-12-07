@@ -9,14 +9,15 @@ Diseño aprobado el 2026-12-05: [guía con maquetas (PDF)](ui-redesign-guia.pdf)
 - Texto de 12 px como mínimo y campos de 16 px.
 - Zonas táctiles de 44 px o más.
 - Menos de 768 px: barra inferior. 768 px o más: cabecera. Sin sesión no hay barra.
+- Esquinas serias: paneles 12 px, botones y campos 10 px, carátulas 8 px, hojas 20 px. Solo avatares y etiquetas son redondos.
 - Los flyers del Wrapped no cambian.
 
 ## Etapas
 
 | Etapa | Incluye | Estado |
 |---|---|---|
-| 1 | Colores, tamaños, botones y paneles comunes, cabecera y barra inferior | Verificar |
-| 2 | Inicio y perfil | Pendiente |
+| 1 | Colores, tamaños, botones y paneles comunes, cabecera y barra inferior | Hecha |
+| 2 | Inicio y perfil | Verificar |
 | 3 | Búsqueda (filtro, «+», conservar resultados), álbum y artista | Pendiente |
 | 4 | Diario, tops, comparar, descubrir, listas y reseñas | Pendiente |
 | 5 | Ajustes, bienvenida, registro, acceso y páginas restantes | Pendiente |
