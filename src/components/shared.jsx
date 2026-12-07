@@ -80,12 +80,11 @@ export function Header({ user: initialUser }) {
     ['diary', 'Diary', '/diary'],
     ['people', 'People', '/discover'],
   ];
+  // Home, Diary and People already live in the nav (wide screens) or the tab bar (phones),
+  // and the tops and Compare live on the profile, so the menu keeps only what has no other door.
   const menu = [
-    ['Profile', profileHref(username)],
-    ['Diary', '/diary'],
-    ...(username ? [['Monthly top', `/${username}/monthly-top`]] : []),
-    ['Compare', '/compare'],
-    ['Settings', '/settings/profile'],
+    ['Profile', profileHref(username), 'hidden md:flex'],
+    ['Settings', '/settings/profile', 'flex'],
   ];
 
   return (
@@ -97,14 +96,13 @@ export function Header({ user: initialUser }) {
 
         {/* From 768px up. On phones these live in the tab bar. */}
         {user && (
-          <nav aria-label="Main" className="hidden md:flex items-center gap-1 lg:ml-3">
+          <nav aria-label="Main" className="hidden md:flex items-center gap-1 md:ml-2">
             {links.map(([id, label, href]) => (
-              <Link key={id} href={href} aria-current={current === id ? 'page' : undefined}
-                className={`inline-flex h-11 items-center gap-2 rounded-lg px-3 lg:px-4 text-sm font-semibold transition-colors ${
-                  current === id ? 'bg-[#1f2b3a] text-[#7cc7e8]' : 'text-stone-400 hover:text-[#f0f9ff]'
+              <Link key={id} href={href} aria-label={label} title={label} aria-current={current === id ? 'page' : undefined}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
+                  current === id ? 'bg-[#1f2b3a] text-[#7cc7e8]' : 'text-stone-400 hover:text-[#f0f9ff] hover:bg-[#131e2c]'
                 }`}>
-                <NavIcon name={id} className="hidden lg:block w-5 h-5" />
-                {label}
+                <NavIcon name={id} className="w-5 h-5" />
               </Link>
             ))}
           </nav>
@@ -146,9 +144,9 @@ export function Header({ user: initialUser }) {
             {showMenu && (
               <>
                 <div className="fixed inset-0 z-40" aria-hidden onClick={() => setShowMenu(false)} />
-                <div className="absolute right-0 mt-2 w-52 py-1 bg-[#131e2c] border border-[#2a3645] rounded-xl shadow-xl shadow-black/50 z-50 overflow-hidden">
-                  {menu.map(([label, href]) => (
-                    <Link key={label} href={href} className="flex min-h-[44px] items-center px-4 text-sm text-stone-300 hover:text-[#7cc7e8] hover:bg-[#1f2b3a]" onClick={() => setShowMenu(false)}>
+                <div className="absolute right-0 mt-2 w-44 py-1 bg-[#131e2c] border border-[#2a3645] rounded-xl shadow-xl shadow-black/50 z-50 overflow-hidden">
+                  {menu.map(([label, href, show]) => (
+                    <Link key={label} href={href} className={`${show} min-h-[44px] items-center px-4 text-sm text-stone-300 hover:text-[#7cc7e8] hover:bg-[#1f2b3a]`} onClick={() => setShowMenu(false)}>
                       {label}
                     </Link>
                   ))}
