@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function ActivityFeed({ activities }) {
   if (!activities || activities.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="flex flex-col items-center justify-center py-10 text-center">
         <div className="w-16 h-16 rounded-full bg-[#1f2b3a] flex items-center justify-center mb-4">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -32,7 +32,7 @@ export default function ActivityFeed({ activities }) {
   }
 
   return (
-    <div className="rounded-[20px] bg-[#131e2c] overflow-hidden divide-y divide-[#2a3645]">
+    <div className="rounded-xl bg-[#131e2c] overflow-hidden divide-y divide-[#2a3645]">
       {activities.map((act, idx) => (
         <Link
           key={idx}

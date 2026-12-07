@@ -50,7 +50,7 @@ export default function YearReadyCard({ username }) {
   return (
     <section
       aria-label={`Your ${ready.year} in albums`}
-      className="relative overflow-hidden rounded-[20px] border border-[#7cc7e8]/40 bg-[#131e2c] p-5 pr-16 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6 sm:pr-20"
+      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] p-5 pr-16 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6 sm:pr-20"
     >
       <div className="min-w-0">
         <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff]">

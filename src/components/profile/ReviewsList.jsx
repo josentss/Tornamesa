@@ -167,7 +167,7 @@ export default function ReviewsList({
 
   if ((!reviews || reviews.length === 0) && !showFilters) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="flex flex-col items-center justify-center py-10 text-center">
         <div className="w-16 h-16 rounded-full bg-[#1f2b3a] flex items-center justify-center mb-4">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -200,7 +200,7 @@ export default function ReviewsList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search album, artist or text..."
-            className="w-full min-w-0 min-h-[44px] bg-[#0a121c] border border-[#2a3645] rounded-[15px] px-4 text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
+            className="w-full min-w-0 min-h-[44px] bg-[#0a121c] border border-[#2a3645] rounded-[10px] px-4 text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
           />
           <StarRatingFilter
             value={String(ratingFilter)}
@@ -210,7 +210,7 @@ export default function ReviewsList({
       )}
 
       {filtered.length === 0 ? (
-        <div className="bg-[#131e2c] rounded-[20px] p-8 text-center">
+        <div className="bg-[#131e2c] rounded-xl p-8 text-center">
           <p className="text-stone-400 text-sm">
             {reviews?.length
               ? "No reviews match your filters"
@@ -225,7 +225,7 @@ export default function ReviewsList({
               <Link
                 key={review.id}
                 href={href}
-                className="block bg-[#131e2c] rounded-[20px] p-4 hover:bg-[#1f2b3a] transition-colors group"
+                className="block bg-[#131e2c] rounded-xl p-4 hover:bg-[#1f2b3a] transition-colors group"
               >
                 <div className="flex gap-3 sm:gap-4">
                   <div className="w-[52px] h-[52px] rounded-[10px] overflow-hidden bg-[#1f2b3a] flex-shrink-0">

@@ -499,7 +499,7 @@ export default function ComparePage() {
               Loading friends…
             </p>
           ) : following.length === 0 ? (
-            <div className="rounded-2xl border border-[#2a3645] bg-[#131e2c]/40 px-4 py-8 text-center">
+            <div className="rounded-xl border border-[#2a3645] bg-[#131e2c]/40 px-4 py-8 text-center">
               <p className="text-sm text-stone-400">
                 Follow people first to compare months.
               </p>
@@ -529,7 +529,7 @@ export default function ComparePage() {
                       key={f.username}
                       type="button"
                       onClick={() => pickFriend(f.username)}
-                      className={`flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-2.5 transition-all ${
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition-all ${
                         active
                           ? "border-[#7cc7e8] bg-[#7cc7e8]/10"
                           : "border-[#2a3645] bg-[#131e2c]/35 hover:border-[#3d5068]"
@@ -670,7 +670,7 @@ export default function ComparePage() {
 
         {result && (
           <div className="mt-10 space-y-6">
-            <div className="rounded-2xl border border-[#2a3645] bg-[#131e2c]/50 px-4 py-5 sm:px-8 sm:py-6">
+            <div className="rounded-xl border border-[#2a3645] bg-[#131e2c]/50 px-4 py-5 sm:px-8 sm:py-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
                 <div className="flex items-center justify-center sm:justify-start gap-4 sm:gap-6">
                   <div className="flex flex-col items-center gap-1">

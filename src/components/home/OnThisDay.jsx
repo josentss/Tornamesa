@@ -46,9 +46,9 @@ export default function OnThisDay({ data }) {
             key={item.listenId}
             href={`/album/${item.album.id}`}
             title={`${item.album.title}${item.yearsAgo ? ` · ${item.yearsAgo}y ago` : ""}`}
-            className="group flex h-12 max-w-[220px] flex-shrink-0 items-center gap-2.5 rounded-[14px] bg-[#131e2c] pr-3 transition-colors hover:bg-[#1f2b3a]"
+            className="group flex h-12 max-w-[220px] flex-shrink-0 items-center gap-2.5 rounded-lg bg-[#131e2c] pr-3 transition-colors hover:bg-[#1f2b3a]"
           >
-            <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[14px] bg-[#1f2b3a]">
+            <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-[#1f2b3a]">
               {item.album.cover ? (
                 <Image
                   src={item.album.cover}

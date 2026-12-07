@@ -34,3 +34,10 @@ test('rating chart sits in Reviews on phones and in the side column on wide scre
   assert.match(tabs, /md:hidden mt-6 p-4/);
   assert.match(tabs, /hidden md:block w-full lg:w-\[300px\]/);
 });
+
+test('shapes stay serious: no large radii outside the wrapped cards', async () => {
+  const { execSync } = await import('node:child_process');
+  const out = execSync(`grep -rlE "rounded-(\\\\[(20|15|14|13|12)px\\\\]|2xl|3xl)" . || true`, { cwd: new URL('../src/', import.meta.url), encoding: 'utf8' });
+  const files = out.split('\n').filter(Boolean).filter((f) => !/YearlyWrappedCards|\/api\//.test(f));
+  assert.deepEqual(files, []);
+});

@@ -247,7 +247,7 @@ export default function ImportLogsModal({ open, onClose, onImported }) {
         onClick={handleClose}
         aria-label="Close"
       />
-      <div className="relative w-full sm:max-w-lg bg-[#131e2c] border border-[#2a3645] rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full sm:max-w-lg bg-[#131e2c] border border-[#2a3645] rounded-t-2xl sm:rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-white">

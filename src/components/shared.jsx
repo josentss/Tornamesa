@@ -90,7 +90,7 @@ export function Header({ user: initialUser }) {
 
   return (
     <header className="w-full bg-[#0a0f16] border-b border-[#2a3645] sticky top-0 z-50">
-      <div className="max-w-5xl mx-auto flex items-center gap-2 md:gap-4 px-4 md:px-6 h-[68px] md:h-[76px]">
+      <div className="max-w-5xl mx-auto flex items-center gap-2 md:gap-4 px-4 md:px-6 h-[60px] md:h-[68px]">
         <Link href="/" className="shrink-0 mr-auto md:mr-0 hover:opacity-80 transition-opacity">
           <Logo />
         </Link>
@@ -100,7 +100,7 @@ export function Header({ user: initialUser }) {
           <nav aria-label="Main" className="hidden md:flex items-center gap-1 lg:ml-3">
             {links.map(([id, label, href]) => (
               <Link key={id} href={href} aria-current={current === id ? 'page' : undefined}
-                className={`inline-flex h-11 items-center gap-2 rounded-[13px] px-3 lg:px-4 text-sm font-semibold transition-colors ${
+                className={`inline-flex h-11 items-center gap-2 rounded-lg px-3 lg:px-4 text-sm font-semibold transition-colors ${
                   current === id ? 'bg-[#1f2b3a] text-[#7cc7e8]' : 'text-stone-400 hover:text-[#f0f9ff]'
                 }`}>
                 <NavIcon name={id} className="hidden lg:block w-5 h-5" />
@@ -112,7 +112,7 @@ export function Header({ user: initialUser }) {
 
         {/* Looks like a field and opens Search, which focuses its own. */}
         <Link href="/search"
-          className="hidden md:flex ml-auto h-11 min-w-0 flex-1 max-w-[300px] items-center gap-2.5 rounded-[15px] bg-[#131e2c] px-4 text-sm text-stone-400 hover:text-[#f0f9ff] transition-colors">
+          className="hidden md:flex ml-auto h-11 min-w-0 flex-1 max-w-[300px] items-center gap-2.5 rounded-[10px] bg-[#131e2c] px-4 text-sm text-stone-400 hover:text-[#f0f9ff] transition-colors">
           <NavIcon name="search" className="w-[18px] h-[18px] shrink-0" />
           <span className="truncate">Album or artist...</span>
         </Link>
@@ -146,7 +146,7 @@ export function Header({ user: initialUser }) {
             {showMenu && (
               <>
                 <div className="fixed inset-0 z-40" aria-hidden onClick={() => setShowMenu(false)} />
-                <div className="absolute right-0 mt-2 w-52 py-1 bg-[#131e2c] border border-[#2a3645] rounded-[20px] shadow-xl shadow-black/50 z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-52 py-1 bg-[#131e2c] border border-[#2a3645] rounded-xl shadow-xl shadow-black/50 z-50 overflow-hidden">
                   {menu.map(([label, href]) => (
                     <Link key={label} href={href} className="flex min-h-[44px] items-center px-4 text-sm text-stone-300 hover:text-[#7cc7e8] hover:bg-[#1f2b3a]" onClick={() => setShowMenu(false)}>
                       {label}
@@ -264,7 +264,7 @@ export function EmptyState({
   onAction,
 }) {
   return (
-    <div className={`py-12 sm:py-14 px-4 text-center ${panel}`}>
+    <div className={`py-8 sm:py-10 px-4 text-center ${panel}`}>
       <p className="text-[#f0f9ff] text-base font-semibold">{title}</p>
       {description && (
         <p className="text-stone-400 text-sm mt-1.5 max-w-sm mx-auto leading-relaxed">

@@ -640,7 +640,7 @@ function MonthlyTopContent({ username: usernameProp }) {
           onClick={() => setWrappedOpen(false)}
         >
           <div
-            className="w-full sm:max-w-md bg-[#131e2c] border border-[#2a3645] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[min(94vh,900px)] flex flex-col"
+            className="w-full sm:max-w-md bg-[#131e2c] border border-[#2a3645] rounded-t-2xl sm:rounded-xl shadow-2xl overflow-hidden max-h-[min(94vh,900px)] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#2a3645]">

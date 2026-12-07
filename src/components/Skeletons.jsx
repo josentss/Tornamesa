@@ -14,7 +14,7 @@ function Loading({ label, className, children }) {
 export function ProfileSkeleton() {
   return (
     <Loading label="Loading profile" className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 mt-16 sm:mt-20">
-      <div className={`relative ${card} rounded-2xl pt-16 sm:pt-20 pb-8 px-5 sm:px-6 md:px-10`}>
+      <div className={`relative ${card} rounded-xl pt-16 sm:pt-20 pb-8 px-5 sm:px-6 md:px-10`}>
         <div className="absolute -top-12 sm:-top-16 left-1/2 -translate-x-1/2">
           <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-full bg-[#1f2b3a] border-[4px] sm:border-[5px] border-[#131e2c]" />
         </div>

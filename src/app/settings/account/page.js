@@ -9,7 +9,7 @@ import { ErrorMessage, SuccessMessage } from "@/components/shared";
 import { fromPrivacyResponse, toPrivacyPayload, canEditRecentActivity } from "@/lib/privacyPreferences";
 
 const sectionClass =
-  "bg-[#131e2c]/90 border border-[#2a3645] rounded-2xl p-5 sm:p-6 space-y-4";
+  "bg-[#131e2c]/90 border border-[#2a3645] rounded-xl p-5 sm:p-6 space-y-4";
 const inputClass =
   "w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-3 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]";
 const labelClass =
@@ -662,7 +662,7 @@ export default function AccountSettingsPage() {
       </section>
 
       {/* Delete — collapsed */}
-      <section className="bg-[#1a1216]/90 border border-red-900/40 rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="bg-[#1a1216]/90 border border-red-900/40 rounded-xl p-5 sm:p-6 space-y-4">
         <button
           type="button"
           onClick={() => setOpenDelete((v) => !v)}

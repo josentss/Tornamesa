@@ -302,7 +302,7 @@ export default function UserProfileClient({ params }) {
 
 {isPrivateLocked ? (
         <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 pb-20">
-          <div className="bg-[#131e2c] rounded-[20px] p-8 text-center">
+          <div className="bg-[#131e2c] rounded-xl p-8 text-center">
             <p className="text-[#f0f9ff] text-base font-semibold">
               This profile is private
             </p>
