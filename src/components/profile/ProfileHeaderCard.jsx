@@ -16,6 +16,8 @@ const GearIcon = () => (
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]";
+// Pointer devices do not need 44px buttons; wide screens get a quieter size.
+const compact = "md:min-h-[38px] md:px-4";
 
 export default function ProfileHeaderCard({
   profileData,
@@ -43,7 +45,7 @@ export default function ProfileHeaderCard({
     <Link
       href="/settings/profile"
       aria-label="Settings"
-      className={`${iconButton} ${focusRing}`}
+      className={`${iconButton} ${focusRing} md:h-[38px] md:w-[38px]`}
     >
       <GearIcon />
     </Link>
@@ -64,11 +66,11 @@ export default function ProfileHeaderCard({
   );
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-6 md:pt-10 animate-in fade-in duration-500">
+    <div className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-6 md:pt-8 animate-in fade-in duration-500">
 
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-8">
-        <div className="flex min-w-0 items-center gap-4 md:gap-6">
-          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:h-[104px] md:w-[104px]">
+        <div className="flex min-w-0 items-center gap-4 md:gap-5">
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:h-[88px] md:w-[88px]">
             {profileData.avatar_url ? (
               <Image
                 src={profileData.avatar_url}
@@ -77,7 +79,7 @@ export default function ProfileHeaderCard({
                 height={128}
                 className="h-full w-full object-cover"
                 priority
-                sizes="104px"
+                sizes="88px"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-4xl font-bold text-[#7cc7e8]">
@@ -87,7 +89,7 @@ export default function ProfileHeaderCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight md:text-[32px]">
+            <h1 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight md:text-[28px]">
               {displayName}
             </h1>
             <p className="truncate text-sm text-stone-400">
@@ -116,12 +118,12 @@ export default function ProfileHeaderCard({
           {isOwner && <div className="self-start md:hidden">{gear}</div>}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0 md:items-center">
+        <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0 md:items-center md:gap-2">
           {isOwner ? (
             <button
               type="button"
               onClick={onEditProfile}
-              className={`${secondaryButton} ${focusRing}`}
+              className={`${secondaryButton} ${focusRing} ${compact}`}
             >
               Edit Profile
             </button>
@@ -132,7 +134,7 @@ export default function ProfileHeaderCard({
               disabled={actionLoading}
               className={`${
                 profileData.isFollowing ? secondaryButton : primaryButton
-              } ${focusRing} disabled:opacity-60`}
+              } ${focusRing} ${compact} disabled:opacity-60`}
             >
               {actionLoading
                 ? "..."
@@ -144,12 +146,21 @@ export default function ProfileHeaderCard({
           <button
             type="button"
             onClick={onShare}
-            className={`${secondaryButton} ${focusRing} ${
+            className={`${secondaryButton} ${focusRing} ${compact} ${
               shareCopied ? "!text-[#7cc7e8]" : ""
             }`}
           >
             {shareCopied ? "Copied!" : "Share"}
           </button>
+          {/* On phones Compare sits in the panel below; wide screens keep it with the actions. */}
+          {isOwner && (
+            <Link
+              href="/compare"
+              className={`${secondaryButton} ${focusRing} ${compact} hidden md:inline-flex`}
+            >
+              Compare
+            </Link>
+          )}
           {isOwner && <div className="hidden md:block">{gear}</div>}
         </div>
       </div>
@@ -179,10 +190,10 @@ export default function ProfileHeaderCard({
           </div>
         )}
 
-      {/* Counters and tops share one panel: stacked on phones, side by side on wide screens. */}
+      {/* Phones: counters and tops share one panel. Wide screens use the quiet strip below. */}
       {!isPrivateLocked && (
-        <div className={`${panel} mt-5 divide-y divide-[#2a3645] md:mt-6 md:flex md:divide-x md:divide-y-0`}>
-          <div className="grid grid-cols-3 px-2 py-3 md:w-[340px] md:shrink-0">
+        <div className={`${panel} mt-5 divide-y divide-[#2a3645] md:hidden`}>
+          <div className="grid grid-cols-3 px-2 py-3">
             {profileStats.map((s) => {
               const clickable = typeof s.go === "function";
               const Comp = clickable ? "button" : "div";
@@ -217,8 +228,42 @@ export default function ProfileHeaderCard({
           <ProfileShortcuts
             username={profileData.username}
             isOwner={isOwner}
-            className="p-2 md:flex-1"
+            className="p-2"
           />
+        </div>
+      )}
+
+      {/* Wide screens: figures in a single line; the tops live in the side column. */}
+      {!isPrivateLocked && (
+        <div className="mt-5 hidden gap-8 border-y border-[#2a3645] py-2.5 md:flex">
+          {profileStats.map((s) => {
+            const clickable = typeof s.go === "function";
+            const Comp = clickable ? "button" : "div";
+            return (
+              <Comp
+                key={s.label}
+                type={clickable ? "button" : undefined}
+                onClick={clickable ? s.go : undefined}
+                className={`flex min-h-[32px] items-baseline gap-2 ${focusRing} ${
+                  clickable ? "group cursor-pointer" : "cursor-default"
+                }`}
+              >
+                <span
+                  className={`text-lg font-bold tabular-nums transition-colors ${
+                    clickable
+                      ? "text-[#f0f9ff] group-hover:text-[#7cc7e8]"
+                      : "text-stone-300"
+                  }`}
+                >
+                  {s.value}
+                </span>
+                <span className="text-[13px] text-stone-400">
+                  {s.label}
+                  {s.showPrivateHint && " · private"}
+                </span>
+              </Comp>
+            );
+          })}
         </div>
       )}
     </div>

@@ -107,7 +107,8 @@ const AlbumRow = ({ href, cover, title, artist, text, meta, rating, count }) => 
 
 const Section = ({ title, subtitle, href, linkLabel, children }) => (
   <section className="min-w-0">
-    <div className="flex items-end justify-between gap-3 mb-3.5">
+    {/* Same minimum height with or without a link, so side-by-side headings line up. */}
+    <div className="flex min-h-[44px] items-end justify-between gap-3 mb-3">
       <div className="min-w-0">
         <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff]">
           {title}
@@ -129,6 +130,9 @@ const Section = ({ title, subtitle, href, linkLabel, children }) => (
 
 // Covers scale with the screen so about two and a half show on a phone and the row clearly scrolls.
 const stripItemClass = "w-[clamp(112px,34vw,148px)] flex-shrink-0";
+// Wide screens: six covers per row (four on tablets, where the extra two are hidden).
+const gridClass =
+  "hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4 max-lg:[&>*:nth-child(n+5)]:hidden";
 const rowsPanel = `${panel} overflow-hidden divide-y divide-[#2a3645]`;
 
 export default function DashboardView({
@@ -146,7 +150,7 @@ export default function DashboardView({
   const friendsGrouped = groupFriendsFeed(feed);
   const friendsSix = friendsGrouped.slice(0, 6);
   const reviewsSix = (friendsReviews || []).slice(0, 6);
-  const topFive = (monthlyTop || []).slice(0, 5);
+  const topSix = (monthlyTop || []).slice(0, 6);
   const toListenItems = (toListen?.items || toListen?.albums || []).slice(0, 6);
 
   const monthLabel = new Date().toLocaleString("en-US", {
@@ -295,7 +299,7 @@ export default function DashboardView({
 
       <YearReadyCard username={username} />
 
-      {dataReady && topFive.length > 0 && (
+      {dataReady && topSix.length > 0 && (
         <Section
           title="This month"
           subtitle={monthLabel}
@@ -303,12 +307,12 @@ export default function DashboardView({
           linkLabel="Full top"
         >
           <HScroll
-            resetKey={topFive.map((e) => e.id || e.album_id || "").join(",")}
+            resetKey={topSix.map((e) => e.id || e.album_id || "").join(",")}
           >
-            {topFive.map((e, i) => renderTopCard(e, i, true))}
+            {topSix.map((e, i) => renderTopCard(e, i, true))}
           </HScroll>
-          <div className="hidden md:grid md:grid-cols-5 gap-4">
-            {topFive.map((e, i) => renderTopCard(e, i, false))}
+          <div className={gridClass}>
+            {topSix.map((e, i) => renderTopCard(e, i, false))}
           </div>
         </Section>
       )}
@@ -327,7 +331,7 @@ export default function DashboardView({
                 </div>
               ))}
             </HScroll>
-            <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className={gridClass}>
               {friendsSix.map(friendCard)}
             </div>
           </>
@@ -356,7 +360,7 @@ export default function DashboardView({
           >
             {toListenItems.map((item, i) => toListenCard(item, i, true))}
           </HScroll>
-          <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className={gridClass}>
             {toListenItems.map((item, i) => toListenCard(item, i, false))}
           </div>
         </Section>

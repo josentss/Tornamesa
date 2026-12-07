@@ -11,9 +11,9 @@ test('home sections keep the agreed order', () => {
   const at = order.map((marker) => text.indexOf(marker));
   assert.ok(at.every((i) => i >= 0), 'every section is present');
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'sections are in order');
-  // Friends activity shows six covers on wide screens; This month shows five.
+  // Wide screens show six covers in every row of covers.
   assert.match(text, /friendsGrouped\.slice\(0, 6\)/);
-  assert.match(text, /\(monthlyTop \|\| \[\]\)\.slice\(0, 5\)/);
+  assert.match(text, /\(monthlyTop \|\| \[\]\)\.slice\(0, 6\)/);
 });
 
 test('profile has Activity, Reviews and Lists tabs and keeps the privacy rules', () => {
@@ -47,4 +47,11 @@ test('profile keeps counters and tops in one panel, the footer is plain and cove
   assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /ProfileShortcuts/);
   assert.doesNotMatch(read('components/shared.jsx'), /github/i);
   assert.match(read('components/home/DashboardView.jsx'), /stripItemClass = "w-\[clamp\(112px,34vw,148px\)\]/);
+});
+
+test('wide screens get an icon-only nav and an avatar menu without repeated links', () => {
+  const shared = read('components/shared.jsx');
+  assert.match(shared, /aria-label=\{label\} title=\{label\}/);
+  assert.doesNotMatch(shared, /\['(Diary|Compare|Monthly top)'/);
+  assert.match(read('components/profile/ProfileHeaderCard.jsx'), /href="\/compare"/);
 });
