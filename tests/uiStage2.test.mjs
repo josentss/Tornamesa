@@ -45,9 +45,11 @@ test('shapes stay serious: no large radii outside the wrapped cards', async () =
   assert.deepEqual(files, []);
 });
 
-test('profile keeps counters and tops in one panel, the footer is plain and covers show about two and a half', () => {
-  assert.match(read('components/profile/ProfileHeaderCard.jsx'), /<ProfileShortcuts/);
-  assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /ProfileShortcuts/);
+test('tops and Compare sit in the tabs, the footer is plain and covers show about two and a half', () => {
+  assert.doesNotMatch(read('components/profile/ProfileHeaderCard.jsx'), /ProfileShortcuts/);
+  const tabs = read('components/profile/ProfileTabsPanel.jsx');
+  assert.match(tabs, /show=\{\["monthly", "yearly"\]\}/);
+  assert.match(tabs, /show=\{\["compare"\]\}/);
   assert.doesNotMatch(read('components/shared.jsx'), /github/i);
   assert.match(read('components/home/DashboardView.jsx'), /stripItemClass = "w-\[clamp\(112px,34vw,148px\)\]/);
 });
@@ -72,4 +74,12 @@ test('Spin suggests one album at a time, respects reduced motion and hides when 
   assert.match(spin, /motion-reduce/);
   assert.match(spin, /pool\.length === 0\) return null/);
   assert.match(read('components/home/DashboardView.jsx'), /<SpinCard/);
+});
+
+test('phone profile has icon actions in one row and a plain stats strip', () => {
+  const header = read('components/profile/ProfileHeaderCard.jsx');
+  assert.match(header, /aria-label="Edit profile"/);
+  assert.match(header, /ShareIcon/);
+  assert.match(header, /divide-x divide-\[#2a3645\]/);
+  assert.doesNotMatch(header, /\$\{panel\}/);
 });
