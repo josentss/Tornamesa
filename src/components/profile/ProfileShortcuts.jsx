@@ -11,30 +11,33 @@ const ICONS = {
   compare: <path d="M4 8h15m0 0l-4-4m4 4l-4 4M20 16H5m0 0l4-4m-4 4l4 4" />,
 };
 
-// Accesses to the tops and to Compare (Compare only makes sense on your own profile).
-export default function ProfileShortcuts({ username, isOwner, className = "" }) {
+// Quiet text links with an icon. On phones they sit where they make sense: the tops under the
+// rating chart (Reviews) and Compare at the end of Activity. `show` picks which ones to render.
+// Compare only makes sense on your own profile.
+export default function ProfileShortcuts({ username, isOwner, show, className = "" }) {
   if (!username) return null;
   const base = `/${encodeURIComponent(username)}`;
   const items = [
-    ["monthly", "Monthly Top", `${base}/monthly-top`],
-    ["yearly", "Yearly Top", `${base}/yearly-top`],
+    ["monthly", "Monthly top", `${base}/monthly-top`],
+    ["yearly", "Yearly top", `${base}/yearly-top`],
     ...(isOwner ? [["compare", "Compare", "/compare"]] : []),
-  ];
+  ].filter(([id]) => !show || show.includes(id));
+  if (items.length === 0) return null;
 
   return (
     <nav
-      aria-label="Tops"
-      className={`grid gap-1 ${items.length === 3 ? "grid-cols-3" : "grid-cols-2"} ${className}`}
+      aria-label="Shortcuts"
+      className={`flex flex-wrap items-center gap-x-5 ${className}`}
     >
       {items.map(([id, label, href]) => (
         <Link
           key={id}
           href={href}
-          className="flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg px-1 text-[13px] font-semibold text-[#f0f9ff] transition-colors hover:bg-[#1f2b3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8] md:min-h-[56px] md:flex-row md:gap-2.5 md:text-sm"
+          className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[#7cc7e8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]"
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-5 w-5 shrink-0 text-[#7cc7e8]"
+            className="h-4 w-4 shrink-0"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -44,7 +47,7 @@ export default function ProfileShortcuts({ username, isOwner, className = "" }) 
           >
             {ICONS[id]}
           </svg>
-          <span className="truncate">{label}</span>
+          {label}
         </Link>
       ))}
     </nav>

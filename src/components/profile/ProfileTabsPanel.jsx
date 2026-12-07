@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/profile/ActivityFeed";
 import MonthlyTopWidget from "@/components/profile/MonthlyTopWidget";
+import ProfileShortcuts from "@/components/profile/ProfileShortcuts";
 import RatingChart from "@/components/profile/RatingChart";
 import ReviewsList from "@/components/profile/ReviewsList";
 import Segmented from "@/components/Segmented";
@@ -95,15 +96,26 @@ export default function ProfileTabsPanel({
             {activeTab === "activity" && canShowActivity && (
               <div>
                 <ActivityFeed activities={stats?.recentActivity || []} />
-                {canShowDiaryLink && hasDiaryContent && (
-                  <button
-                    type="button"
-                    onClick={() => router.push(diaryBase)}
-                    className={moreLink}
-                  >
-                    View full diary
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-x-5">
+                  {canShowDiaryLink && hasDiaryContent ? (
+                    <button
+                      type="button"
+                      onClick={() => router.push(diaryBase)}
+                      className={moreLink}
+                    >
+                      View full diary
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  {/* On phones Compare lives here; wide screens keep it with the profile actions. */}
+                  <ProfileShortcuts
+                    username={profileData.username}
+                    isOwner={isOwner}
+                    show={["compare"]}
+                    className="md:hidden"
+                  />
+                </div>
               </div>
             )}
 
@@ -135,6 +147,13 @@ export default function ProfileTabsPanel({
                 <div className={`${panel} md:hidden mt-6 p-4`}>
                   <h3 className="text-base font-bold text-[#f0f9ff] mb-3">Ratings</h3>
                   <div className="overflow-x-auto">{ratingChart}</div>
+                  {/* The tops live with the ratings on phones. */}
+                  <ProfileShortcuts
+                    username={profileData.username}
+                    isOwner={isOwner}
+                    show={["monthly", "yearly"]}
+                    className="mt-2 border-t border-[#2a3645] pt-1"
+                  />
                 </div>
               </div>
             )}
