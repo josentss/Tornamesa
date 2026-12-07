@@ -17,7 +17,6 @@ export default function HomeClient({ initialLoggedIn = false }) {
   const [friendsReviews, setFriendsReviews] = useState([]);
   const [username, setUsername] = useState(null);
   const [monthlyTop, setMonthlyTop] = useState([]);
-  const [toListen, setToListen] = useState(null);
   const [onThisDay, setOnThisDay] = useState(null);
   const [dataReady, setDataReady] = useState(false);
 
@@ -40,7 +39,6 @@ export default function HomeClient({ initialLoggedIn = false }) {
       setFriendsReviews([]);
       setUsername(null);
       setMonthlyTop([]);
-      setToListen(null);
       setOnThisDay(null);
       setDataReady(false);
       return;
@@ -89,9 +87,8 @@ export default function HomeClient({ initialLoggedIn = false }) {
                 })
                 .catch(() => null)
             : Promise.resolve(null),
-          api.getUserLists(user.id).catch(() => []),
           api.getOnThisDay(user.id).catch(() => null),
-        ]).then(async ([topRes, listsRes, otdRes]) => {
+        ]).then(([topRes, otdRes]) => {
           if (cancelled) return;
 
           setOnThisDay(
@@ -107,53 +104,6 @@ export default function HomeClient({ initialLoggedIn = false }) {
             topRes ||
             [];
           setMonthlyTop(Array.isArray(topEntries) ? topEntries : []);
-
-          const lists = Array.isArray(listsRes)
-            ? listsRes
-            : listsRes?.lists || [];
-          const systemList =
-            lists.find(
-              (l) =>
-                l.isSystem === true ||
-                l.is_system === true ||
-                (l.name || "").toLowerCase() === "to listen"
-            ) || null;
-
-          if (!systemList?.id) {
-            setToListen(null);
-            return;
-          }
-
-          setToListen({
-            id: systemList.id,
-            itemCount: systemList.count ?? 0,
-            items: [],
-          });
-
-          try {
-            const full = await api.getList(systemList.id);
-            if (cancelled) return;
-            const items = full?.albums || full?.items || [];
-            setToListen({
-              id: systemList.id,
-              itemCount:
-                full?.list?.count ?? systemList.count ?? items.length,
-              items: items
-                .slice(0, 6)
-                .map((it) => {
-                  const alb = it.album || it;
-                  return {
-                    id: alb.id || alb.spotify_id || it.album_id,
-                    album_id: alb.id || alb.spotify_id || it.album_id,
-                    title: alb.title || it.title,
-                    artist: alb.artist || it.artist,
-                    cover: alb.cover || alb.cover_url || it.cover,
-                  };
-                })
-                .filter((x) => x.id),
-            });
-          } catch {
-          }
         });
 
         await Promise.all([core, secondary]);
@@ -185,7 +135,6 @@ export default function HomeClient({ initialLoggedIn = false }) {
           stats={stats}
           friendsReviews={friendsReviews}
           monthlyTop={monthlyTop}
-          toListen={toListen}
           dataReady={dataReady}
           onThisDay={onThisDay}
         />

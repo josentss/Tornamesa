@@ -7,13 +7,16 @@ const read = (path) => readFileSync(new URL(path, src), 'utf8');
 
 test('home sections keep the agreed order', () => {
   const text = read('components/home/DashboardView.jsx');
-  const order = ['title="This month"', 'title="Friends activity"', '<OnThisDay', 'title="To listen"', 'title="Your recent activity"', 'title="Reviews from friends"'];
+  const order = ['title="This month"', 'title="Friends activity"', '<OnThisDay', '<SpinCard', 'title="Your recent activity"', 'title="Reviews from friends"'];
   const at = order.map((marker) => text.indexOf(marker));
   assert.ok(at.every((i) => i >= 0), 'every section is present');
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'sections are in order');
-  // Wide screens show six covers in every row of covers.
+  // This month is always a top 5; Friends activity shows six covers on wide screens.
   assert.match(text, /friendsGrouped\.slice\(0, 6\)/);
-  assert.match(text, /\(monthlyTop \|\| \[\]\)\.slice\(0, 6\)/);
+  assert.match(text, /\(monthlyTop \|\| \[\]\)\.slice\(0, 5\)/);
+  // The home has no To listen row, and friends' ratings only show in Reviews from friends.
+  assert.doesNotMatch(text, /To listen/);
+  assert.doesNotMatch(text, /rating=\{item\.rating\}/);
 });
 
 test('profile has Activity, Reviews and Lists tabs and keeps the privacy rules', () => {
@@ -54,4 +57,19 @@ test('wide screens get an icon-only nav and an avatar menu without repeated link
   assert.match(shared, /aria-label=\{label\} title=\{label\}/);
   assert.doesNotMatch(shared, /\['(Diary|Compare|Monthly top)'/);
   assert.match(read('components/profile/ProfileHeaderCard.jsx'), /href="\/compare"/);
+});
+
+test('the logo is Home, search is an icon, and wide profiles show favorites under the buttons', () => {
+  const shared = read('components/shared.jsx');
+  assert.doesNotMatch(shared, /\['home', 'Home'/);
+  assert.doesNotMatch(shared, /Album or artist/);
+  assert.match(read('components/profile/ProfileHeaderCard.jsx'), /favorite_albums/);
+  assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /lg:w-\[300px\][\s\S]*Favorite Albums/);
+});
+
+test('Spin suggests one album at a time, respects reduced motion and hides when empty', () => {
+  const spin = read('components/home/SpinCard.jsx');
+  assert.match(spin, /motion-reduce/);
+  assert.match(spin, /pool\.length === 0\) return null/);
+  assert.match(read('components/home/DashboardView.jsx'), /<SpinCard/);
 });
