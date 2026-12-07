@@ -46,7 +46,7 @@ export default function ProfileTabsPanel({
       <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-6 md:mt-8 flex-1 pb-8 md:pb-12">
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
           <div className="flex-1 min-w-0">
-            {/* Phones show the favorites above the tabs; wide screens move them to the side column. */}
+            {/* Phones show the favorites above the tabs; wide screens show them in the profile header. */}
             {profileData.favorite_albums?.length > 0 && (
               <div className="mb-6 md:hidden">
                 <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff] mb-3.5">
@@ -264,43 +264,6 @@ export default function ProfileTabsPanel({
           </div>
 
           <div className="hidden md:block w-full lg:w-[300px] space-y-4 flex-shrink-0">
-            {profileData.favorite_albums?.length > 0 && (
-              <div className={`${panel} p-4`}>
-                <h3 className="text-base font-bold text-[#f0f9ff] mb-3">
-                  Favorite Albums
-                </h3>
-                <ul className="space-y-3">
-                  {profileData.favorite_albums.map((fav, idx) => (
-                    <li key={idx}>
-                      <Link
-                        href={`/album/${fav.id}`}
-                        className="group flex items-center gap-3"
-                      >
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#1f2b3a]">
-                          {fav.coverUrl && (
-                            <Image
-                              src={fav.coverUrl}
-                              alt=""
-                              fill
-                              sizes="48px"
-                              className="object-cover"
-                            />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[#f0f9ff] transition-colors group-hover:text-[#7cc7e8]">
-                            {fav.title}
-                          </p>
-                          <p className="truncate text-[13px] text-stone-400">
-                            {fav.artist}
-                          </p>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             <div className={`${panel} p-4`}>
               <h3 className="text-base font-bold text-[#f0f9ff] mb-3">
                 Monthly Top

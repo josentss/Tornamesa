@@ -75,13 +75,15 @@ export function Header({ user: initialUser }) {
     : user?.email?.charAt(0).toUpperCase() || '?';
 
   const current = activeTab(pathname, username || '');
+  // Wide screens: the logo is Home, so the cluster beside the avatar holds Search, Diary and People.
+  // On phones all of them live in the tab bar.
   const links = [
-    ['home', 'Home', '/'],
+    ['search', 'Search', '/search'],
     ['diary', 'Diary', '/diary'],
     ['people', 'People', '/discover'],
-  ];
-  // Home, Diary and People already live in the nav (wide screens) or the tab bar (phones),
-  // and the tops and Compare live on the profile, so the menu keeps only what has no other door.
+  ].filter(([id]) => user || id === 'search');
+  // The menu keeps only what has no other door: Home, Diary and People are in the nav or the
+  // tab bar, and the tops and Compare live on the profile.
   const menu = [
     ['Profile', profileHref(username), 'hidden md:flex'],
     ['Settings', '/settings/profile', 'flex'],
@@ -89,31 +91,22 @@ export function Header({ user: initialUser }) {
 
   return (
     <header className="w-full bg-[#0a0f16] border-b border-[#2a3645] sticky top-0 z-50">
-      <div className="max-w-5xl mx-auto flex items-center gap-2 md:gap-4 px-4 md:px-6 h-[60px] md:h-[68px]">
-        <Link href="/" className="shrink-0 mr-auto md:mr-0 hover:opacity-80 transition-opacity">
+      <div className="max-w-5xl mx-auto flex items-center gap-2 px-4 md:px-6 h-[60px] md:h-[68px]">
+        <Link href="/" className="shrink-0 mr-auto hover:opacity-80 transition-opacity">
           <Logo />
         </Link>
 
-        {/* From 768px up. On phones these live in the tab bar. */}
-        {user && (
-          <nav aria-label="Main" className="hidden md:flex items-center gap-1 md:ml-2">
-            {links.map(([id, label, href]) => (
-              <Link key={id} href={href} aria-label={label} title={label} aria-current={current === id ? 'page' : undefined}
-                className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
-                  current === id ? 'bg-[#1f2b3a] text-[#7cc7e8]' : 'text-stone-400 hover:text-[#f0f9ff] hover:bg-[#131e2c]'
-                }`}>
-                <NavIcon name={id} className="w-5 h-5" />
-              </Link>
-            ))}
-          </nav>
-        )}
-
-        {/* Looks like a field and opens Search, which focuses its own. */}
-        <Link href="/search"
-          className="hidden md:flex ml-auto h-11 min-w-0 flex-1 max-w-[300px] items-center gap-2.5 rounded-[10px] bg-[#131e2c] px-4 text-sm text-stone-400 hover:text-[#f0f9ff] transition-colors">
-          <NavIcon name="search" className="w-[18px] h-[18px] shrink-0" />
-          <span className="truncate">Album or artist...</span>
-        </Link>
+        {/* From 768px up, icons only and beside the avatar. On phones these live in the tab bar. */}
+        <nav aria-label="Main" className="hidden md:flex items-center gap-1">
+          {links.map(([id, label, href]) => (
+            <Link key={id} href={href} aria-label={label} title={label} aria-current={current === id ? 'page' : undefined}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
+                current === id ? 'bg-[#1f2b3a] text-[#7cc7e8]' : 'text-stone-400 hover:text-[#f0f9ff] hover:bg-[#131e2c]'
+              }`}>
+              <NavIcon name={id} className="w-5 h-5" />
+            </Link>
+          ))}
+        </nav>
 
         {!user && !loading && (
           <>
