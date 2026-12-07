@@ -13,17 +13,20 @@ function Loading({ label, className, children }) {
 
 export function ProfileSkeleton() {
   return (
-    <Loading label="Loading profile" className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 mt-16 sm:mt-20">
-      <div className={`relative ${card} rounded-xl pt-16 sm:pt-20 pb-8 px-5 sm:px-6 md:px-10`}>
-        <div className="absolute -top-12 sm:-top-16 left-1/2 -translate-x-1/2">
-          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-full bg-[#1f2b3a] border-[4px] sm:border-[5px] border-[#131e2c]" />
-        </div>
-        <div className="flex flex-col items-center gap-4 pt-4">
-          <div className={`h-7 w-48 ${bone}`} />
+    <Loading label="Loading profile" className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-6 md:pt-10">
+      <div className="flex items-center gap-4 md:gap-6">
+        <div className="h-20 w-20 shrink-0 rounded-full bg-[#1f2b3a] md:h-[104px] md:w-[104px]" />
+        <div className="flex-1 space-y-2.5">
+          <div className={`h-7 w-44 ${bone}`} />
           <div className={`h-4 w-28 ${bone}`} />
-          <div className={`h-4 w-40 mt-2 ${bone}`} />
-          <div className={`h-16 w-full max-w-md mt-4 ${bone}`} />
+          <div className={`h-4 w-36 ${bone}`} />
         </div>
+      </div>
+      <div className={`mt-5 md:mt-6 h-[136px] md:h-[84px] ${card} rounded-xl`} />
+      <div className="mt-6 md:mt-8 grid grid-cols-3 gap-3 md:gap-4">
+        {[0, 1, 2].map((cover) => (
+          <div key={cover} className={`aspect-square ${bone}`} />
+        ))}
       </div>
     </Loading>
   );

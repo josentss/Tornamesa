@@ -32,6 +32,13 @@ export default function ProfileHeaderCard({
   const router = useRouter();
   if (!profileData) return null;
 
+  const hasLinks = Boolean(
+    profileData.website ||
+      profileData.instagram ||
+      profileData.twitter ||
+      profileData.rym
+  );
+
   const gear = (
     <Link
       href="/settings/profile"
@@ -147,8 +154,8 @@ export default function ProfileHeaderCard({
         </div>
       </div>
 
-      {!isPrivateLocked && (
-          <div className="mt-3 max-w-xl">
+      {!isPrivateLocked && (profileData.bio || hasLinks) && (
+          <div className="mt-4 max-w-xl">
             {profileData.bio && (
               <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-300">
                 {profileData.bio}
@@ -172,9 +179,10 @@ export default function ProfileHeaderCard({
           </div>
         )}
 
+      {/* Counters and tops share one panel: stacked on phones, side by side on wide screens. */}
       {!isPrivateLocked && (
-        <div className="mt-4 flex flex-col gap-3 md:flex-row">
-          <div className={`${panel} grid grid-cols-3 px-2 py-3 md:w-[320px] md:shrink-0`}>
+        <div className={`${panel} mt-5 divide-y divide-[#2a3645] md:mt-6 md:flex md:divide-x md:divide-y-0`}>
+          <div className="grid grid-cols-3 px-2 py-3 md:w-[340px] md:shrink-0">
             {profileStats.map((s) => {
               const clickable = typeof s.go === "function";
               const Comp = clickable ? "button" : "div";
@@ -209,7 +217,7 @@ export default function ProfileHeaderCard({
           <ProfileShortcuts
             username={profileData.username}
             isOwner={isOwner}
-            className="hidden flex-1 md:grid"
+            className="p-2 md:flex-1"
           />
         </div>
       )}

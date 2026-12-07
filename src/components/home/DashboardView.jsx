@@ -127,7 +127,8 @@ const Section = ({ title, subtitle, href, linkLabel, children }) => (
   </section>
 );
 
-const stripItemClass = "w-[148px] flex-shrink-0";
+// Covers scale with the screen so about two and a half show on a phone and the row clearly scrolls.
+const stripItemClass = "w-[clamp(112px,34vw,148px)] flex-shrink-0";
 const rowsPanel = `${panel} overflow-hidden divide-y divide-[#2a3645]`;
 
 export default function DashboardView({
@@ -188,13 +189,9 @@ export default function DashboardView({
       <Link
         key={id || i}
         href={id ? `/album/${id}` : "#"}
-        className={fixed ? `${stripItemClass} group` : "group min-w-0"}
+        className={fixed ? `${stripItemClass} group block` : "group min-w-0"}
       >
-        <div
-          className={`${
-            fixed ? "relative h-[148px] w-[148px]" : "relative aspect-square"
-          } rounded-lg overflow-hidden bg-[#131e2c] transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50`}
-        >
+        <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-[#131e2c] transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
           {cover ? (
             <Image
               src={cover}
@@ -208,11 +205,7 @@ export default function DashboardView({
             <div className="w-full h-full bg-[#1f2b3a]" />
           )}
         </div>
-        <p
-          className={`mt-2 text-sm font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors ${
-            fixed ? "w-[148px]" : ""
-          }`}
-        >
+        <p className="mt-2 text-sm font-semibold text-[#f0f9ff] truncate group-hover:text-[#7cc7e8] transition-colors">
           {title}
         </p>
         <p className="text-[13px] text-stone-400">
@@ -263,7 +256,7 @@ export default function DashboardView({
   );
 
   return (
-    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-6 md:py-10 space-y-8 md:space-y-10 overflow-x-hidden">
+    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-5 md:py-10 space-y-7 md:space-y-10 overflow-x-hidden">
       <div className="pt-1">
         <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-[#f0f9ff] leading-snug break-words">
           {username ? (

@@ -43,7 +43,7 @@ export default function ProfileSocialLinks({ profile, className = "" }) {
           rel="noopener noreferrer"
           title={label}
           aria-label={label}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-[#1f2b3a] hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-stone-400 transition-colors hover:bg-[#1f2b3a] hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]"
         >
           <Icon className="h-5 w-5" />
         </a>
