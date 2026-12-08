@@ -86,9 +86,15 @@ test('phone profile has an icon column and a plain stats strip', () => {
   assert.doesNotMatch(header, /\$\{panel\}/);
 });
 
-test('the side column starts level with the header: the header lives inside the tabs panel', () => {
+test('the header is one full-width block that holds the figures, and the columns start below it', () => {
   const tabs = read('components/profile/ProfileTabsPanel.jsx');
-  assert.match(tabs, /\{header\}/);
-  assert.match(tabs, /<ProfileFigures/);
+  const header = read('components/profile/ProfileHeaderCard.jsx');
+  // The figures belong to the header, not to the side column.
+  assert.match(header, /<ProfileFigures/);
+  assert.doesNotMatch(tabs, /<ProfileFigures/);
+  // The header comes before the two columns, and favorites fill their column.
+  assert.ok(tabs.includes('{header}'));
+  assert.ok(tabs.indexOf('{header}') < tabs.indexOf('lg:flex-row'), 'header sits above the columns');
+  assert.doesNotMatch(tabs, /md:w-\[148px\]/);
   assert.match(read('app/[username]/UserProfileClient.jsx'), /header=\{headerCard\}/);
 });

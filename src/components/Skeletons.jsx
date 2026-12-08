@@ -14,19 +14,28 @@ function Loading({ label, className, children }) {
 export function ProfileSkeleton() {
   return (
     <Loading label="Loading profile" className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-6 md:pt-10">
-      <div className="flex items-center gap-4 md:gap-6">
-        <div className="h-20 w-20 shrink-0 rounded-full bg-[#1f2b3a] md:h-[104px] md:w-[104px]" />
-        <div className="flex-1 space-y-2.5">
-          <div className={`h-7 w-44 ${bone}`} />
-          <div className={`h-4 w-28 ${bone}`} />
-          <div className={`h-4 w-36 ${bone}`} />
+      {/* The header block: identity and figures. Wide screens frame it as one panel. */}
+      <div className="md:rounded-xl md:border md:border-[#2a3645] md:bg-[#131e2c]/90 md:p-6">
+        <div className="flex items-center gap-4 md:items-start md:gap-6">
+          <div className="h-20 w-20 shrink-0 rounded-full bg-[#1f2b3a] md:h-[104px] md:w-[104px]" />
+          <div className="flex-1 space-y-2.5">
+            <div className={`h-7 w-44 ${bone} md:h-8`} />
+            <div className={`h-4 w-28 ${bone}`} />
+            <div className={`h-4 w-36 ${bone}`} />
+          </div>
         </div>
+        <div className="mt-5 h-16 border-y border-[#2a3645] md:mt-6 md:border-b-0 md:pt-5" />
       </div>
-      <div className={`mt-5 md:mt-6 h-[136px] md:h-[84px] ${card} rounded-xl`} />
-      <div className="mt-6 md:mt-8 grid grid-cols-3 gap-3 md:gap-4">
-        {[0, 1, 2].map((cover) => (
-          <div key={cover} className={`aspect-square ${bone}`} />
-        ))}
+      <div className="mt-6 md:mt-8 flex flex-col gap-6 lg:flex-row lg:gap-8">
+        <div className="flex-1 min-w-0 grid grid-cols-3 gap-3 md:gap-4 content-start">
+          {[0, 1, 2].map((cover) => (
+            <div key={cover} className={`aspect-square ${bone}`} />
+          ))}
+        </div>
+        <div className="hidden w-[300px] shrink-0 space-y-4 lg:block">
+          <div className={`h-[300px] ${card} rounded-xl`} />
+          <div className={`h-[230px] ${card} rounded-xl`} />
+        </div>
       </div>
     </Loading>
   );

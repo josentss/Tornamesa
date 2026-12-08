@@ -27,3 +27,13 @@ Diseño aprobado el 2026-12-05: [guía con maquetas (PDF)](ui-redesign-guia.pdf)
 - `src/components/ui.js` reúne botones y paneles. El control segmentado y los paneles inferior y flotante se crean en la etapa que primero los use.
 - El campo de búsqueda de la cabecera es un enlace a `/search`, que ya enfoca su propio campo.
 - Los títulos y la distribución de cada pantalla cambian en su etapa.
+
+## Notas del perfil (pulido)
+
+- **Una sola cabecera.** Identidad y los tres contadores (This Year, This Month, To Listen) forman un único bloque a todo el ancho. En escritorio es un panel con borde, como los del Yearly Top; en móvil sigue plano. La biografía y los enlaces van bajo el nombre y las acciones quedan solas a la derecha.
+- **Contadores.** En escritorio son tres columnas iguales con números grandes alineados a la izquierda. Ya no hay una tarjeta de contadores suelta en la columna lateral.
+- **Columnas debajo de la cabecera.** A la izquierda, favoritos (tres carátulas que llenan la columna) y pestañas. A la derecha, Monthly Top y notas. Las dos arrancan a la misma altura.
+- **Un solo borde.** Cabecera, paneles laterales, Activity y Lists usan `border-[#2a3645]`.
+- **Gráfico de notas.** Lenguaje del Yearly Top: barras tenues y la nota más repetida en celeste, con la línea «N rated · Most given: X». Los ejes salen de `ratingTicks` (`src/lib/profileFormat.js`), que da valores redondos y evita que dos etiquetas se pisen. Las barras funcionan con teclado.
+- **Activity.** Cada fila muestra el día en que se registró el disco (`formatActivityDay`), leído del texto sin convertir zonas horarias.
+- El esqueleto de carga (`ProfileSkeleton`) copia esta forma.
