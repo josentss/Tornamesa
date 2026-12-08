@@ -48,8 +48,9 @@ const compact = "md:min-h-[38px] md:px-4";
 // Icon-only action for phones: no background, like the top corner icons of music apps.
 const ghostIcon = `inline-flex h-11 w-11 items-center justify-center rounded-lg text-stone-300 transition-colors hover:bg-[#1f2b3a] hover:text-[#7cc7e8] ${focusRing}`;
 
-// The profile header. It does not set its own width: the page puts it at the top of the main
-// column, so the side column can start level with it.
+// The profile header: one block that holds who the person is and their three listening figures,
+// so nothing floats on its own. Phones show it plain on the page background; wide screens frame it
+// as a single panel across the full width, with the same border the Yearly Top panels use.
 export default function ProfileHeaderCard({
   profileData,
   profileStats,
@@ -115,12 +116,13 @@ export default function ProfileHeaderCard({
   );
 
   return (
-    <div className="animate-in fade-in duration-500">
+    <div className="animate-in fade-in duration-500 md:rounded-xl md:border md:border-[#2a3645] md:bg-[#131e2c] md:p-6">
       {/* One grid for both sizes.
           Phones: avatar | name block | icon column, and the bio under the avatar, beside the icons.
-          Wide screens: avatar | name block | actions, with the bio and links under the actions. */}
-      <div className="grid grid-cols-[72px_minmax(0,1fr)_44px] grid-rows-[auto_1fr] gap-x-3.5 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,280px)] md:gap-x-6 md:gap-y-4">
-        <div className="relative col-start-1 row-start-1 h-[72px] w-[72px] self-center overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:row-span-2 md:h-24 md:w-24 md:self-start">
+          Wide screens: avatar | name block | actions, with the bio and links under the name block,
+          so the identity reads as one column and the actions stay alone at the right edge. */}
+      <div className="grid grid-cols-[72px_minmax(0,1fr)_44px] grid-rows-[auto_1fr] gap-x-3.5 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-6 md:gap-y-2">
+        <div className="relative col-start-1 row-start-1 h-[72px] w-[72px] self-center overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:row-span-2 md:h-[104px] md:w-[104px] md:self-start">
           {profileData.avatar_url ? (
             <Image
               src={profileData.avatar_url}
@@ -129,7 +131,7 @@ export default function ProfileHeaderCard({
               height={128}
               className="h-full w-full object-cover"
               priority
-              sizes="96px"
+              sizes="104px"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-4xl font-bold text-[#7cc7e8]">
@@ -138,8 +140,8 @@ export default function ProfileHeaderCard({
           )}
         </div>
 
-        <div className="col-start-2 row-start-1 min-w-0 self-center md:row-span-2 md:self-start">
-          <h1 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight md:text-[28px]">
+        <div className="col-start-2 row-start-1 min-w-0 self-center md:self-start">
+          <h1 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight md:text-[32px]">
             {displayName}
           </h1>
           <p className="truncate text-sm text-stone-400">
@@ -195,7 +197,7 @@ export default function ProfileHeaderCard({
           </span>
         </div>
 
-        {/* Wide screens: labeled buttons, top of the right-hand part of the header. */}
+        {/* Wide screens: labeled buttons at the top right of the header. */}
         <div className="hidden md:col-start-3 md:row-start-1 md:flex md:items-center md:gap-2 md:self-start">
           {isOwner ? (
             <button
@@ -230,7 +232,7 @@ export default function ProfileHeaderCard({
         </div>
 
         {!isPrivateLocked && (profileData.bio || hasLinks) && (
-          <div className="col-span-2 col-start-1 row-start-2 min-w-0 md:col-span-1 md:col-start-3">
+          <div className="col-span-2 col-start-1 row-start-2 min-w-0 md:col-start-2 md:max-w-xl">
             {profileData.bio && (
               <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-300">
                 {profileData.bio}
@@ -271,12 +273,12 @@ export default function ProfileHeaderCard({
         </button>
       )}
 
-      {/* Phones: the three listening figures between hairlines. Wide screens show them as a card
-          at the top of the side column. */}
+      {/* The three listening figures close the header. Phones: between two hairlines. Wide screens:
+          under a single hairline inside the panel, so they belong to the person above them. */}
       {!isPrivateLocked && (
         <ProfileFigures
           stats={profileStats}
-          className="mt-4 border-y border-[#2a3645] md:hidden"
+          className="mt-4 border-y border-[#2a3645] md:mt-6 md:border-b-0 md:pt-5"
         />
       )}
     </div>

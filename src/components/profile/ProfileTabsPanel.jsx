@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/profile/ActivityFeed";
 import MonthlyTopWidget from "@/components/profile/MonthlyTopWidget";
-import ProfileFigures from "@/components/profile/ProfileFigures";
 import ProfileShortcuts from "@/components/profile/ProfileShortcuts";
 import RatingChart from "@/components/profile/RatingChart";
 import ReviewsList from "@/components/profile/ReviewsList";
@@ -14,10 +13,11 @@ import { panel, primaryButton, secondaryButton } from "@/components/ui";
 
 const moreLink =
   "inline-flex min-h-[44px] items-center text-sm font-semibold text-[#7cc7e8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]";
+// Panels of the page share one border, the same one the Yearly Top uses.
+const framed = `${panel} border border-[#2a3645]`;
 
 export default function ProfileTabsPanel({
   header,
-  profileStats,
   profileData,
   stats,
   recentReviews,
@@ -48,41 +48,43 @@ export default function ProfileTabsPanel({
   return (
     <>
       <section className="max-w-5xl mx-auto w-full px-5 md:px-6 pt-3 md:pt-8 flex-1 pb-8 md:pb-12">
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-          <div className="flex-1 min-w-0">
-            {header}
+        {/* The header spans the full width and holds the figures. Below it, the columns start
+            level with each other: favorites and tabs on the left, the summary on the right. */}
+        {header}
 
-            {/* Favorites: a shelf of three covers on every screen size. */}
+        <div className="mt-6 flex flex-col gap-6 md:mt-8 lg:flex-row lg:gap-8">
+          <div className="flex-1 min-w-0">
+            {/* Favorites: a shelf of three covers that fills the column on every screen size. */}
             {profileData.favorite_albums?.length > 0 && (
-              <div className="mt-6 md:mt-8">
-                <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone-400">
+              <div className="mb-6 md:mb-8">
+                <h2 className="mb-3 text-base font-bold text-[#f0f9ff]">
                   Favorite Albums
                 </h2>
-                <div className="grid grid-cols-3 gap-3 md:flex md:gap-5">
+                <div className="grid grid-cols-3 gap-3 md:gap-4">
                   {profileData.favorite_albums.slice(0, 3).map((fav, idx) => (
                     <Link
                       key={idx}
                       href={`/album/${fav.id}`}
-                      className="block group min-w-0 md:w-[148px]"
+                      className="block group min-w-0"
                     >
                       <div className="aspect-square rounded-lg overflow-hidden mb-2 transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
                         {fav.coverUrl ? (
                           <Image
                             src={fav.coverUrl}
                             alt={fav.title || ""}
-                            width={240}
-                            height={240}
+                            width={320}
+                            height={320}
                             className="object-cover w-full h-full"
-                            sizes="(max-width: 767px) 30vw, 148px"
+                            sizes="(max-width: 1023px) 30vw, 210px"
                           />
                         ) : (
                           <div className="w-full h-full bg-[#1f2b3a]" />
                         )}
                       </div>
-                      <p className="text-sm font-semibold truncate group-hover:text-[#7cc7e8]">
+                      <p className="text-sm md:text-base font-semibold truncate group-hover:text-[#7cc7e8]">
                         {fav.title}
                       </p>
-                      <p className="text-[13px] text-stone-400 truncate">
+                      <p className="text-[13px] md:text-sm text-stone-400 truncate">
                         {fav.artist}
                       </p>
                     </Link>
@@ -91,7 +93,7 @@ export default function ProfileTabsPanel({
               </div>
             )}
 
-            <div className="mt-6 mb-5 flex items-center justify-between gap-4 md:mt-8">
+            <div className="mb-5 flex items-center justify-between gap-4">
               <Segmented
                 label="Profile sections"
                 items={tabs}
@@ -158,7 +160,7 @@ export default function ProfileTabsPanel({
                   </button>
                 )}
                 {/* On phones the rating chart lives here; wide screens have the side column. */}
-                <div className={`${panel} md:hidden mt-6 p-4`}>
+                <div className={`${framed} md:hidden mt-6 p-4`}>
                   <h3 className="text-base font-bold text-[#f0f9ff] mb-3">Ratings</h3>
                   <div className="overflow-x-auto">{ratingChart}</div>
                   {/* The tops live with the ratings on phones. */}
@@ -231,7 +233,7 @@ export default function ProfileTabsPanel({
                     )}
 
                     {userLists.length > 0 ? (
-                      <div className={`${panel} overflow-hidden divide-y divide-[#2a3645]`}>
+                      <div className={`${framed} overflow-hidden divide-y divide-[#2a3645]`}>
                         {userLists.map((list) => (
                           <button
                             key={list.id}
@@ -297,10 +299,7 @@ export default function ProfileTabsPanel({
           </div>
 
           <div className="hidden md:block w-full lg:w-[300px] space-y-4 flex-shrink-0">
-            {profileStats && (
-              <ProfileFigures stats={profileStats} className={`${panel} py-3`} />
-            )}
-            <div className={`${panel} p-4`}>
+            <div className={`${framed} p-4`}>
               <h3 className="text-base font-bold text-[#f0f9ff] mb-3">
                 Monthly Top
               </h3>
@@ -309,7 +308,7 @@ export default function ProfileTabsPanel({
                 username={profileData.username}
               />
             </div>
-            <div className={`${panel} p-4`}>
+            <div className={`${framed} p-4`}>
               <h3 className="text-base font-bold text-[#f0f9ff] mb-3">Ratings</h3>
               <div className="overflow-x-auto">{ratingChart}</div>
             </div>
