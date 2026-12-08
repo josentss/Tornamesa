@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/profile/ActivityFeed";
 import MonthlyTopWidget from "@/components/profile/MonthlyTopWidget";
+import ProfileFigures from "@/components/profile/ProfileFigures";
 import ProfileShortcuts from "@/components/profile/ProfileShortcuts";
 import RatingChart from "@/components/profile/RatingChart";
 import ReviewsList from "@/components/profile/ReviewsList";
@@ -15,6 +16,8 @@ const moreLink =
   "inline-flex min-h-[44px] items-center text-sm font-semibold text-[#7cc7e8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]";
 
 export default function ProfileTabsPanel({
+  header,
+  profileStats,
   profileData,
   stats,
   recentReviews,
@@ -44,21 +47,23 @@ export default function ProfileTabsPanel({
 
   return (
     <>
-      <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-6 md:mt-8 flex-1 pb-8 md:pb-12">
+      <section className="max-w-5xl mx-auto w-full px-5 md:px-6 pt-3 md:pt-8 flex-1 pb-8 md:pb-12">
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
           <div className="flex-1 min-w-0">
-            {/* Phones show the favorites above the tabs; wide screens show them in the profile header. */}
+            {header}
+
+            {/* Favorites: a shelf of three covers on every screen size. */}
             {profileData.favorite_albums?.length > 0 && (
-              <div className="mb-6 md:hidden">
-                <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff] mb-3.5">
+              <div className="mt-6 md:mt-8">
+                <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone-400">
                   Favorite Albums
                 </h2>
-                <div className="grid grid-cols-3 gap-3 md:gap-4">
-                  {profileData.favorite_albums.map((fav, idx) => (
+                <div className="grid grid-cols-3 gap-3 md:flex md:gap-5">
+                  {profileData.favorite_albums.slice(0, 3).map((fav, idx) => (
                     <Link
                       key={idx}
                       href={`/album/${fav.id}`}
-                      className="block group min-w-0"
+                      className="block group min-w-0 md:w-[148px]"
                     >
                       <div className="aspect-square rounded-lg overflow-hidden mb-2 transition-all duration-300 ease-out group-hover:shadow-md group-hover:shadow-black/25 group-hover:ring-1 group-hover:ring-[#7cc7e8]/50">
                         {fav.coverUrl ? (
@@ -68,7 +73,7 @@ export default function ProfileTabsPanel({
                             width={240}
                             height={240}
                             className="object-cover w-full h-full"
-                            sizes="(max-width: 767px) 30vw, (max-width: 1023px) 230px, 210px"
+                            sizes="(max-width: 767px) 30vw, 148px"
                           />
                         ) : (
                           <div className="w-full h-full bg-[#1f2b3a]" />
@@ -86,13 +91,22 @@ export default function ProfileTabsPanel({
               </div>
             )}
 
-            <Segmented
-              label="Profile sections"
-              items={tabs}
-              value={activeTab}
-              onChange={setActiveTab}
-              className="mb-5 md:max-w-sm"
-            />
+            <div className="mt-6 mb-5 flex items-center justify-between gap-4 md:mt-8">
+              <Segmented
+                label="Profile sections"
+                items={tabs}
+                value={activeTab}
+                onChange={setActiveTab}
+                className="min-w-0 flex-1 md:max-w-sm"
+              />
+              {/* Compare: wide screens keep it beside the tabs; phones have it at the end of Activity. */}
+              <ProfileShortcuts
+                username={profileData.username}
+                isOwner={isOwner}
+                show={["compare"]}
+                className="hidden shrink-0 md:flex"
+              />
+            </div>
             {activeTab === "activity" && canShowActivity && (
               <div>
                 <ActivityFeed activities={stats?.recentActivity || []} />
@@ -283,6 +297,9 @@ export default function ProfileTabsPanel({
           </div>
 
           <div className="hidden md:block w-full lg:w-[300px] space-y-4 flex-shrink-0">
+            {profileStats && (
+              <ProfileFigures stats={profileStats} className={`${panel} py-3`} />
+            )}
             <div className={`${panel} p-4`}>
               <h3 className="text-base font-bold text-[#f0f9ff] mb-3">
                 Monthly Top

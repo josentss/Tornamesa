@@ -275,6 +275,22 @@ export default function UserProfileClient({ params }) {
 
   const displayName = profileData.full_name || profileData.username;
 
+  // The header goes inside the tabs panel, so the side column can start level with it.
+  const headerCard = (
+    <ProfileHeaderCard
+      profileData={profileData}
+      profileStats={profileStats}
+      displayName={displayName}
+      isOwner={isOwner}
+      isPrivateLocked={isPrivateLocked}
+      actionLoading={actionLoading}
+      shareCopied={shareCopied}
+      onShare={handleShare}
+      onFollowToggle={handleFollowToggle}
+      onEditProfile={() => router.push("/settings/profile")}
+    />
+  );
+
   return (
     <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff]">
       <Header user={currentUser} />
@@ -287,20 +303,11 @@ export default function UserProfileClient({ params }) {
         />
       )}
 
-      <ProfileHeaderCard
-        profileData={profileData}
-        profileStats={profileStats}
-        displayName={displayName}
-        isOwner={isOwner}
-        isPrivateLocked={isPrivateLocked}
-        actionLoading={actionLoading}
-        shareCopied={shareCopied}
-        onShare={handleShare}
-        onFollowToggle={handleFollowToggle}
-        onEditProfile={() => router.push("/settings/profile")}
-      />
-
-{isPrivateLocked ? (
+      {isPrivateLocked ? (
+        <>
+        <div className="max-w-5xl mx-auto w-full px-5 md:px-6 pt-3 md:pt-8">
+          {headerCard}
+        </div>
         <section className="max-w-5xl mx-auto w-full px-5 md:px-6 mt-8 pb-20">
           <div className="bg-[#131e2c] rounded-xl p-8 text-center">
             <p className="text-[#f0f9ff] text-base font-semibold">
@@ -311,10 +318,13 @@ export default function UserProfileClient({ params }) {
             </p>
           </div>
         </section>
+        </>
       ) : (
         <>
 
         <ProfileTabsPanel
+          header={headerCard}
+          profileStats={profileStats}
           profileData={profileData}
           stats={stats}
           recentReviews={recentReviews}

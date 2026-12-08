@@ -58,14 +58,15 @@ test('wide screens get an icon-only nav and an avatar menu without repeated link
   const shared = read('components/shared.jsx');
   assert.match(shared, /aria-label=\{label\} title=\{label\}/);
   assert.doesNotMatch(shared, /\['(Diary|Compare|Monthly top)'/);
-  assert.match(read('components/profile/ProfileHeaderCard.jsx'), /href="\/compare"/);
+  assert.match(read('components/profile/ProfileShortcuts.jsx'), /"\/compare"/);
 });
 
-test('the logo is Home, search is an icon, and wide profiles show favorites under the buttons', () => {
+test('the logo is Home, search is an icon, and profile favorites are a shelf above the tabs', () => {
   const shared = read('components/shared.jsx');
   assert.doesNotMatch(shared, /\['home', 'Home'/);
   assert.doesNotMatch(shared, /Album or artist/);
-  assert.match(read('components/profile/ProfileHeaderCard.jsx'), /favorite_albums/);
+  assert.doesNotMatch(read('components/profile/ProfileHeaderCard.jsx'), /favorite_albums/);
+  assert.match(read('components/profile/ProfileTabsPanel.jsx'), /favorite_albums/);
   assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /lg:w-\[300px\][\s\S]*Favorite Albums/);
 });
 
@@ -76,10 +77,18 @@ test('Spin suggests one album at a time, respects reduced motion and hides when 
   assert.match(read('components/home/DashboardView.jsx'), /<SpinCard/);
 });
 
-test('phone profile has icon actions in one row and a plain stats strip', () => {
+test('phone profile has an icon column and a plain stats strip', () => {
   const header = read('components/profile/ProfileHeaderCard.jsx');
   assert.match(header, /aria-label="Edit profile"/);
   assert.match(header, /ShareIcon/);
-  assert.match(header, /divide-x divide-\[#2a3645\]/);
+  assert.match(header, /<ProfileFigures/);
+  assert.match(read('components/profile/ProfileFigures.jsx'), /divide-x divide-\[#2a3645\]/);
   assert.doesNotMatch(header, /\$\{panel\}/);
+});
+
+test('the side column starts level with the header: the header lives inside the tabs panel', () => {
+  const tabs = read('components/profile/ProfileTabsPanel.jsx');
+  assert.match(tabs, /\{header\}/);
+  assert.match(tabs, /<ProfileFigures/);
+  assert.match(read('app/[username]/UserProfileClient.jsx'), /header=\{headerCard\}/);
 });
