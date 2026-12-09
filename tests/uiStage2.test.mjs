@@ -77,32 +77,39 @@ test('Spin suggests one album at a time, respects reduced motion and hides when 
   assert.match(read('components/home/DashboardView.jsx'), /<SpinCard/);
 });
 
-test('the header is centered, has no card around it and keeps actions and figures together', () => {
+test('the header is identity and actions only: centered on phones, left-aligned on wide screens', () => {
   const header = read('components/profile/ProfileHeaderCard.jsx');
   assert.match(header, /text-center/);
+  assert.match(header, /lg:text-left/);
   assert.match(header, /Edit Profile/);
   assert.match(header, /aria-label="Settings"/);
-  assert.match(header, /<ProfileFigures/);
-  assert.match(header, /max-w-\[520px\]/);
+  // The figures live in the hero grid of the tabs panel, not in the header.
+  assert.doesNotMatch(header, /ProfileFigures/);
   assert.doesNotMatch(header, /bg-\[#131e2c\]/);
   assert.doesNotMatch(header, /\$\{panel\}/);
   assert.match(read('components/profile/ProfileFigures.jsx'), /divide-x divide-\[#2a3645\]/);
 });
 
-test('the page goes header, favorites, then the tabs and the summary column', () => {
+test('the page goes hero (header, figures, favorites), then the tabs and the summary column', () => {
   const tabs = read('components/profile/ProfileTabsPanel.jsx');
-  const at = ['{header}', 'Favorite Albums', 'lg:flex-row', '<Segmented', '<MonthlyTopWidget'].map((m) => tabs.indexOf(m));
+  const at = ['cloneElement(header', '<ProfileFigures', 'Favorite Albums', 'lg:flex-row', '<Segmented', '<MonthlyTopWidget'].map((m) => tabs.indexOf(m));
   assert.ok(at.every((i) => i >= 0), 'every block is present');
   assert.deepEqual([...at].sort((x, y) => x - y), at, 'blocks are in order');
-  // The figures belong to the header; favorites stay contained; tabs use the full column.
-  assert.doesNotMatch(tabs, /<ProfileFigures/);
+  // Wide screens: identity and figures left, favorites right. Phones stack them in the same order.
+  assert.match(tabs, /lg:grid-cols-\[minmax\(0,1fr\)_560px\]/);
+  assert.match(tabs, /lg:col-start-2 lg:row-span-2 lg:row-start-1/);
+  assert.match(tabs, /max-w-\[520px\]/);
   assert.match(tabs, /max-w-\[568px\]/);
+  // Without favorites the hero stays centered on wide screens too.
+  assert.match(tabs, /const split = favorites\.length > 0/);
+  assert.match(tabs, /cloneElement\(header, \{ split \}\)/);
   assert.doesNotMatch(tabs, /md:w-\[148px\]/);
   assert.match(tabs, /className="mb-4 w-full"/);
-  // Compare appears once, at the end of Activity, and the tops sit under the header on phones.
+  // Compare appears once, at the end of Activity, and the tops sit under the figures on phones.
   assert.equal((tabs.match(/show=\{\["compare"\]\}/g) || []).length, 1);
   assert.match(tabs, /className="mt-1 justify-center md:hidden"/);
   assert.match(read('app/[username]/UserProfileClient.jsx'), /header=\{headerCard\}/);
+  assert.match(read('app/[username]/UserProfileClient.jsx'), /profileStats=\{profileStats\}/);
 });
 
 test('the profile skeleton follows the same order as the page', () => {
@@ -111,4 +118,5 @@ test('the profile skeleton follows the same order as the page', () => {
   assert.match(profile, /max-w-\[520px\]/);
   assert.match(profile, /max-w-\[568px\]/);
   assert.match(profile, /w-\[320px\]/);
+  assert.match(profile, /lg:grid-cols-\[minmax\(0,1fr\)_560px\]/);
 });

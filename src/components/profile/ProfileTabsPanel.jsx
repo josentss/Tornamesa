@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { cloneElement } from "react";
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/profile/ActivityFeed";
 import MonthlyTopWidget from "@/components/profile/MonthlyTopWidget";
+import ProfileFigures from "@/components/profile/ProfileFigures";
 import ProfileShortcuts from "@/components/profile/ProfileShortcuts";
 import RatingChart from "@/components/profile/RatingChart";
 import ReviewsList from "@/components/profile/ReviewsList";
@@ -18,6 +20,7 @@ const framed = `${panel} border border-[#2a3645]`;
 
 export default function ProfileTabsPanel({
   header,
+  profileStats,
   profileData,
   stats,
   recentReviews,
@@ -45,28 +48,51 @@ export default function ProfileTabsPanel({
     />
   );
   const favorites = profileData.favorite_albums?.slice(0, 3) || [];
+  // Wide screens split the hero in two (identity | favorites) only when there are favorites to show;
+  // without them the hero stays centered, as on phones.
+  const split = favorites.length > 0;
 
   return (
     <>
       <section className="max-w-5xl mx-auto w-full px-5 md:px-6 pt-6 md:pt-10 flex-1 pb-10 md:pb-14">
-        {/* 1. The centered header, with the three figures. */}
-        {header}
+        {/* 1. The hero. Phones and tablets: one centered column (header, figures, tops, favorites).
+            Wide screens: identity and figures on the left, favorites on the right. */}
+        <div
+          className={
+            split
+              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_560px] lg:items-center lg:gap-x-10 lg:gap-y-6"
+              : ""
+          }
+        >
+          <div className="lg:col-start-1 lg:row-start-1">
+            {cloneElement(header, { split })}
+          </div>
 
-        {/* Phones: the tops sit under the figures. Wide screens have them in the Monthly Top panel. */}
-        <ProfileShortcuts
-          username={profileData.username}
-          isOwner={isOwner}
-          show={["monthly", "yearly"]}
-          className="mt-1 justify-center md:hidden"
-        />
+          <ProfileFigures
+            stats={profileStats}
+            split={split}
+            className={`mx-auto mt-6 max-w-[520px] border-y border-[#2a3645] ${
+              split
+                ? "lg:col-start-1 lg:row-start-2 lg:mx-0 lg:mt-0 lg:max-w-none lg:grid-cols-[repeat(3,auto)] lg:justify-start lg:border-b-0 lg:pt-5"
+                : ""
+            }`}
+          />
+
+          {/* Phones: the tops sit under the figures. Wide screens have them in the Monthly Top panel. */}
+          <ProfileShortcuts
+            username={profileData.username}
+            isOwner={isOwner}
+            show={["monthly", "yearly"]}
+            className="mt-1 justify-center md:hidden"
+          />
 
         {/* 2. Favorites: three covers in a centered row, never wider than 568px. */}
         {favorites.length > 0 && (
-          <div className="mt-8 md:mt-10">
-            <h2 className="mb-3 text-center text-base font-bold text-[#f0f9ff]">
+          <div className="mt-8 md:mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+            <h2 className="mb-3 text-center text-base font-bold text-[#f0f9ff] lg:text-left">
               Favorite Albums
             </h2>
-            <div className="mx-auto grid max-w-[568px] grid-cols-3 gap-4 md:gap-5">
+            <div className="mx-auto grid max-w-[568px] grid-cols-3 gap-4 md:gap-5 lg:mx-0 lg:max-w-none">
               {favorites.map((fav, idx) => (
                 <Link
                   key={idx}
@@ -96,6 +122,7 @@ export default function ProfileTabsPanel({
             </div>
           </div>
         )}
+        </div>
 
         {/* 3. The body: tabs on the left, the summary on the right (wide screens). */}
         <div className="mt-10 flex flex-col gap-8 md:mt-12 lg:flex-row lg:gap-8">

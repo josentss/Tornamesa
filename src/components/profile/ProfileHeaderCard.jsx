@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import ProfileFigures from "@/components/profile/ProfileFigures";
 import ProfileSocialLinks from "@/components/profile/ProfileSocialLinks";
 import { iconButton, primaryButton, secondaryButton } from "@/components/ui";
 
@@ -17,12 +16,12 @@ const GearIcon = () => (
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]";
 
-// The profile header, centered: who the person is, what they can do here and their three listening
-// figures, in one column on the page background (no card around it). The favorites and the two
-// columns of the page come right after it, in ProfileTabsPanel.
+// The profile header: who the person is and what they can do here, on the page background (no card
+// around it). Centered on phones and tablets; on wide screens the avatar sits beside the name and
+// everything is left-aligned. The listening figures, the favorites and the two columns of the page
+// come right after it, in ProfileTabsPanel.
 export default function ProfileHeaderCard({
   profileData,
-  profileStats,
   displayName,
   isOwner,
   isPrivateLocked,
@@ -31,6 +30,7 @@ export default function ProfileHeaderCard({
   onShare,
   onFollowToggle,
   onEditProfile,
+  split = true,
 }) {
   const router = useRouter();
   if (!profileData) return null;
@@ -64,8 +64,9 @@ export default function ProfileHeaderCard({
     Boolean(profileData.instagram || profileData.twitter || profileData.rym);
 
   return (
-    <div className="animate-in fade-in text-center duration-500 motion-reduce:animate-none">
-      <div className="relative mx-auto h-24 w-24 overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:h-28 md:w-28">
+    <div className={`animate-in fade-in text-center duration-500 motion-reduce:animate-none ${split ? "lg:text-left" : ""}`}>
+      <div className={split ? "lg:flex lg:items-center lg:gap-6" : ""}>
+      <div className={`relative mx-auto h-24 w-24 shrink-0 overflow-hidden rounded-full bg-[#1f2b3a] ring-2 ring-[#7cc7e8]/40 md:h-28 md:w-28 ${split ? "lg:mx-0" : ""}`}>
         {profileData.avatar_url ? (
           <Image
             src={profileData.avatar_url}
@@ -83,11 +84,12 @@ export default function ProfileHeaderCard({
         )}
       </div>
 
-      <h1 className="mx-auto mt-4 line-clamp-2 max-w-full break-words text-[28px] font-extrabold leading-tight tracking-tight md:text-[34px]">
+      <div className="min-w-0">
+      <h1 className={`mx-auto mt-4 line-clamp-2 max-w-full break-words text-[28px] font-extrabold leading-tight tracking-tight md:text-[34px] ${split ? "lg:mx-0 lg:mt-0" : ""}`}>
         {displayName}
       </h1>
 
-      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
+      <div className={`mt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 ${split ? "lg:justify-start" : ""}`}>
         <span className="max-w-full truncate text-[15px] text-stone-400">
           @{profileData.username}
         </span>
@@ -103,20 +105,22 @@ export default function ProfileHeaderCard({
         )}
       </div>
 
-      <div className="mt-0.5 flex items-center justify-center gap-3">
+      <div className={`mt-0.5 flex items-center justify-center gap-3 ${split ? "lg:justify-start" : ""}`}>
         {followLink("followers", profileData.followers, "Followers")}
         <span aria-hidden="true" className="text-stone-600">·</span>
         {followLink("following", profileData.following, "Following")}
       </div>
+      </div>
+      </div>
 
       {showBio && (
-        <p className="mx-auto mt-2 max-w-[440px] whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-300">
+        <p className={`mx-auto mt-2 max-w-[440px] whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-300 ${split ? "lg:mx-0" : ""}`}>
           {profileData.bio}
         </p>
       )}
 
       {(showWebsite || showSocial) && (
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1">
+        <div className={`mt-1 flex flex-wrap items-center justify-center gap-x-1 ${split ? "lg:-ml-2.5 lg:justify-start" : ""}`}>
           {showWebsite && (
             <a
               href={profileData.website}
@@ -134,7 +138,7 @@ export default function ProfileHeaderCard({
       )}
 
       {/* Actions: two equal buttons and the gear on phones; compact and centered on wide screens. */}
-      <div className="mx-auto mt-4 flex w-full max-w-sm items-center gap-2 md:w-auto md:max-w-none md:justify-center">
+      <div className={`mx-auto mt-4 flex w-full max-w-sm items-center gap-2 md:w-auto md:max-w-none md:justify-center ${split ? "lg:justify-start" : ""}`}>
         {isOwner && (
           <button
             type="button"
@@ -179,14 +183,6 @@ export default function ProfileHeaderCard({
           {shareCopied ? "Link copied" : ""}
         </span>
       </div>
-
-      {/* The listening figures close the header, in a band that is as wide as the identity above. */}
-      {!isPrivateLocked && (
-        <ProfileFigures
-          stats={profileStats}
-          className="mx-auto mt-6 max-w-[520px] border-y border-[#2a3645]"
-        />
-      )}
     </div>
   );
 }

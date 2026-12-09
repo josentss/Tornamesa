@@ -14,23 +14,30 @@ function Loading({ label, className, children }) {
 export function ProfileSkeleton() {
   return (
     <Loading label="Loading profile" className="w-full max-w-5xl mx-auto px-5 md:px-6 pt-6 md:pt-10">
-      {/* Same order as the profile: centered identity, figures, favorites, then tabs and summary. */}
-      <div className="flex flex-col items-center">
-        <div className="h-24 w-24 rounded-full bg-[#1f2b3a] md:h-28 md:w-28" />
-        <div className={`mt-4 h-8 w-48 ${bone} md:h-9`} />
-        <div className={`mt-3 h-4 w-40 ${bone}`} />
-        <div className={`mt-4 h-4 w-56 ${bone}`} />
-        <div className="mt-5 flex w-full max-w-sm items-center gap-2 md:w-auto">
-          <div className={`h-11 flex-1 md:w-32 md:flex-none ${bone}`} />
-          <div className={`h-11 flex-1 md:w-24 md:flex-none ${bone}`} />
-          <div className={`h-11 w-11 ${bone}`} />
+      {/* Same order as the profile. Wide screens: identity and figures left, favorites right. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_560px] lg:items-center lg:gap-x-10 lg:gap-y-6">
+        <div className="flex flex-col items-center lg:items-start">
+          <div className="flex flex-col items-center lg:flex-row lg:gap-6">
+            <div className="h-24 w-24 shrink-0 rounded-full bg-[#1f2b3a] md:h-28 md:w-28" />
+            <div className="flex flex-col items-center lg:items-start">
+              <div className={`mt-4 h-8 w-48 ${bone} md:h-9 lg:mt-0`} />
+              <div className={`mt-3 h-4 w-40 ${bone}`} />
+              <div className={`mt-3 h-4 w-44 ${bone}`} />
+            </div>
+          </div>
+          <div className={`mt-4 h-4 w-56 ${bone}`} />
+          <div className="mt-5 flex w-full max-w-sm items-center gap-2 md:w-auto">
+            <div className={`h-11 flex-1 md:w-32 md:flex-none ${bone}`} />
+            <div className={`h-11 flex-1 md:w-24 md:flex-none ${bone}`} />
+            <div className={`h-11 w-11 ${bone}`} />
+          </div>
         </div>
-      </div>
-      <div className="mx-auto mt-6 h-[74px] max-w-[520px] border-y border-[#2a3645]" />
-      <div className="mx-auto mt-8 grid max-w-[568px] grid-cols-3 gap-4 md:mt-10 md:gap-5">
-        {[0, 1, 2].map((cover) => (
-          <div key={cover} className={`aspect-square ${bone}`} />
-        ))}
+        <div className="mx-auto mt-6 h-[74px] max-w-[520px] border-y border-[#2a3645] lg:mx-0 lg:mt-0 lg:h-[64px] lg:max-w-none lg:border-b-0" />
+        <div className="mx-auto mt-8 grid max-w-[568px] grid-cols-3 gap-4 md:mt-10 md:gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:mt-0 lg:max-w-none">
+          {[0, 1, 2].map((cover) => (
+            <div key={cover} className={`aspect-square ${bone}`} />
+          ))}
+        </div>
       </div>
       <div className="mt-10 flex flex-col gap-8 md:mt-12 lg:flex-row">
         <div className="min-w-0 flex-1">
