@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase-server';
 import { getRequestUser } from '@/lib/apiAuth';
 import { canView } from '@/lib/canView';
 import { getMutualFollowIds } from '@/lib/visibilityAccess';
+import { loadLikeState } from '@/lib/reviewLikes';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -77,6 +78,12 @@ export async function GET(request, { params }) {
         avatarUrl: r.profiles?.avatar_url || null,
       },
     }));
+
+    const likeState = await loadLikeState(supabase, viewer?.id, reviews.map((r) => r.id));
+    for (const r of reviews) {
+      r.likeCount = likeState.counts.get(r.id) || 0;
+      r.likedByMe = likeState.mine.has(r.id);
+    }
 
     return NextResponse.json(
       { reviews },

@@ -13,6 +13,7 @@ import Link from "next/link";
 import Toast from "@/components/Toast";
 import SaveToListModal from "@/components/album/SaveToListModal";
 import ArtistLinks from "@/components/ArtistLinks";
+import ReviewLikeButton from "@/components/album/ReviewLikeButton";
 
 function StarRating({ value, onChange, size = "md" }) {
   const [hovered, setHovered] = useState(0);
@@ -651,6 +652,17 @@ export default function AlbumPage({ params }) {
                         <p className="text-sm text-stone-300 leading-relaxed whitespace-pre-wrap break-words mt-1">
                           {review.reviewText}
                         </p>
+                      )}
+                      {review.reviewText && (
+                        <div className="mt-3">
+                          <ReviewLikeButton
+                            reviewId={review.id}
+                            count={review.likeCount || 0}
+                            liked={Boolean(review.likedByMe)}
+                            canLike={Boolean(user) && user.id !== review.user?.id}
+                            onError={(message) => setToast({ message, type: "error" })}
+                          />
+                        </div>
                       )}
                     </div>
                   ))}
