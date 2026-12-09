@@ -275,7 +275,7 @@ export default function UserProfileClient({ params }) {
 
   const displayName = profileData.full_name || profileData.username;
 
-  // The header goes inside the tabs panel, so the side column can start level with it.
+  // The header is passed into the tabs panel, which places the favorites and the two columns under it.
   const headerCard = (
     <ProfileHeaderCard
       profileData={profileData}

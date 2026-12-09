@@ -35,7 +35,7 @@ test('settings gear and Compare only appear on your own profile', () => {
 test('rating chart sits in Reviews on phones and in the side column on wide screens', () => {
   const tabs = read('components/profile/ProfileTabsPanel.jsx');
   assert.match(tabs, /md:hidden mt-6 p-4/);
-  assert.match(tabs, /hidden md:block w-full lg:w-\[300px\]/);
+  assert.match(tabs, /hidden md:block w-full lg:w-\[320px\]/);
 });
 
 test('shapes stay serious: no large radii outside the wrapped cards', async () => {
@@ -67,7 +67,7 @@ test('the logo is Home, search is an icon, and profile favorites are a shelf abo
   assert.doesNotMatch(shared, /Album or artist/);
   assert.doesNotMatch(read('components/profile/ProfileHeaderCard.jsx'), /favorite_albums/);
   assert.match(read('components/profile/ProfileTabsPanel.jsx'), /favorite_albums/);
-  assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /lg:w-\[300px\][\s\S]*Favorite Albums/);
+  assert.doesNotMatch(read('components/profile/ProfileTabsPanel.jsx'), /lg:w-\[320px\][\s\S]*Favorite Albums/);
 });
 
 test('Spin suggests one album at a time, respects reduced motion and hides when empty', () => {
@@ -77,24 +77,38 @@ test('Spin suggests one album at a time, respects reduced motion and hides when 
   assert.match(read('components/home/DashboardView.jsx'), /<SpinCard/);
 });
 
-test('phone profile has an icon column and a plain stats strip', () => {
+test('the header is centered, has no card around it and keeps actions and figures together', () => {
   const header = read('components/profile/ProfileHeaderCard.jsx');
-  assert.match(header, /aria-label="Edit profile"/);
-  assert.match(header, /ShareIcon/);
+  assert.match(header, /text-center/);
+  assert.match(header, /Edit Profile/);
+  assert.match(header, /aria-label="Settings"/);
   assert.match(header, /<ProfileFigures/);
-  assert.match(read('components/profile/ProfileFigures.jsx'), /divide-x divide-\[#2a3645\]/);
+  assert.match(header, /max-w-\[520px\]/);
+  assert.doesNotMatch(header, /bg-\[#131e2c\]/);
   assert.doesNotMatch(header, /\$\{panel\}/);
+  assert.match(read('components/profile/ProfileFigures.jsx'), /divide-x divide-\[#2a3645\]/);
 });
 
-test('the header is one full-width block that holds the figures, and the columns start below it', () => {
+test('the page goes header, favorites, then the tabs and the summary column', () => {
   const tabs = read('components/profile/ProfileTabsPanel.jsx');
-  const header = read('components/profile/ProfileHeaderCard.jsx');
-  // The figures belong to the header, not to the side column.
-  assert.match(header, /<ProfileFigures/);
+  const at = ['{header}', 'Favorite Albums', 'lg:flex-row', '<Segmented', '<MonthlyTopWidget'].map((m) => tabs.indexOf(m));
+  assert.ok(at.every((i) => i >= 0), 'every block is present');
+  assert.deepEqual([...at].sort((x, y) => x - y), at, 'blocks are in order');
+  // The figures belong to the header; favorites stay contained; tabs use the full column.
   assert.doesNotMatch(tabs, /<ProfileFigures/);
-  // The header comes before the two columns, and favorites fill their column.
-  assert.ok(tabs.includes('{header}'));
-  assert.ok(tabs.indexOf('{header}') < tabs.indexOf('lg:flex-row'), 'header sits above the columns');
+  assert.match(tabs, /max-w-\[568px\]/);
   assert.doesNotMatch(tabs, /md:w-\[148px\]/);
+  assert.match(tabs, /className="mb-4 w-full"/);
+  // Compare appears once, at the end of Activity, and the tops sit under the header on phones.
+  assert.equal((tabs.match(/show=\{\["compare"\]\}/g) || []).length, 1);
+  assert.match(tabs, /className="mt-1 justify-center md:hidden"/);
   assert.match(read('app/[username]/UserProfileClient.jsx'), /header=\{headerCard\}/);
+});
+
+test('the profile skeleton follows the same order as the page', () => {
+  const sk = read('components/Skeletons.jsx');
+  const profile = sk.slice(sk.indexOf('export function ProfileSkeleton'), sk.indexOf('export function AlbumSkeleton'));
+  assert.match(profile, /max-w-\[520px\]/);
+  assert.match(profile, /max-w-\[568px\]/);
+  assert.match(profile, /w-\[320px\]/);
 });

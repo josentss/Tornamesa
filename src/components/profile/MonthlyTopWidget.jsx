@@ -5,7 +5,7 @@ export default function MonthlyTopWidget({ albums, username }) {
   if (!albums || albums.length === 0) {
     return (
       <div className="text-center py-6">
-        <p className="text-xs text-stone-400">No data this month</p>
+        <p className="text-sm text-stone-400">No data this month</p>
         {username && (
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Link href={`/${encodeURIComponent(username)}/monthly-top`}
@@ -31,11 +31,11 @@ export default function MonthlyTopWidget({ albums, username }) {
           className="flex min-h-[48px] items-center gap-3 hover:bg-white/5 rounded-[10px] p-1 -mx-1 transition-colors group"
         >
           <span className="text-sm font-bold text-[#7cc7e8] w-4">{i + 1}</span>
-          <div className="w-10 h-10 rounded-[10px] overflow-hidden bg-[#1f2b3a] flex-shrink-0 border border-transparent transition-all duration-300 ease-out group-hover:border-[#7cc7e8]/40 group-hover:shadow-sm group-hover:shadow-black/20">
+          <div className="w-10 h-10 rounded-[10px] overflow-hidden bg-[#1f2b3a] flex-shrink-0 border border-white/10 transition-all duration-300 ease-out group-hover:border-[#7cc7e8]/40 group-hover:shadow-sm group-hover:shadow-black/20">
             {album.cover && (
               <Image
                 src={album.cover}
-                alt={album.title}
+                alt=""
                 width={40}
                 height={40}
                 sizes="40px"
