@@ -430,6 +430,18 @@ export const api = {
     });
   },
 
+  likeReview: async (reviewId) =>
+    fetchApi(`/api/reviews/${encodeURIComponent(reviewId)}/like`, {
+      method: 'POST',
+      headers: await authHeaders(),
+    }),
+
+  unlikeReview: async (reviewId) =>
+    fetchApi(`/api/reviews/${encodeURIComponent(reviewId)}/like`, {
+      method: 'DELETE',
+      headers: await authHeaders(),
+    }),
+
   checkHealth: () =>
     fetchApi('/api/health').catch(() => ({ status: 'offline' })),
 };
