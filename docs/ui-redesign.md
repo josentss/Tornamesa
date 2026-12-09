@@ -28,12 +28,24 @@ Diseño aprobado el 2026-12-05: [guía con maquetas (PDF)](ui-redesign-guia.pdf)
 - El campo de búsqueda de la cabecera es un enlace a `/search`, que ya enfoca su propio campo.
 - Los títulos y la distribución de cada pantalla cambian en su etapa.
 
-## Notas del perfil (pulido)
+## Perfil (centrado)
 
-- **Una sola cabecera.** Identidad y los tres contadores (This Year, This Month, To Listen) forman un único bloque a todo el ancho. En escritorio es un panel con borde, como los del Yearly Top; en móvil sigue plano. La biografía y los enlaces van bajo el nombre y las acciones quedan solas a la derecha.
-- **Contadores.** En escritorio son tres columnas iguales con números grandes alineados a la izquierda. Ya no hay una tarjeta de contadores suelta en la columna lateral.
-- **Columnas debajo de la cabecera.** A la izquierda, favoritos (tres carátulas que llenan la columna) y pestañas. A la derecha, Monthly Top y notas. Las dos arrancan a la misma altura.
-- **Un solo borde.** Cabecera, paneles laterales, Activity y Lists usan `border-[#2a3645]`.
-- **Gráfico de notas.** Lenguaje del Yearly Top: barras tenues y la nota más repetida en celeste, con la línea «N rated · Most given: X». Los ejes salen de `ratingTicks` (`src/lib/profileFormat.js`), que da valores redondos y evita que dos etiquetas se pisen. Las barras funcionan con teclado.
-- **Activity.** Cada fila muestra el día en que se registró el disco (`formatActivityDay`), leído del texto sin convertir zonas horarias.
-- El esqueleto de carga (`ProfileSkeleton`) copia esta forma.
+Diseño aprobado el 2026-12-08, tras revisar los perfiles de Spotify, Letterboxd, Musicboard, Bandcamp e Instagram: identidad breve, la música enseguida y un solo ritmo.
+
+Orden, igual en móvil y escritorio:
+
+1. **Identidad centrada, sin tarjeta:** avatar, nombre, @usuario con pronombres, seguidores, bio, enlaces y botones (Edit Profile, Share y ajustes; Follow en el de otra persona).
+2. **Contadores** (This Year, This Month, To Listen) en una banda de 520 px bajo dos líneas finas. Todos del mismo color; los que llevan a otra pantalla muestran una flecha. This Year y This Month abren el diario con ese periodo.
+3. **Tops en móvil:** los enlaces Monthly top y Yearly top van bajo los contadores. En escritorio están en el panel Monthly Top.
+4. **Favorite Albums:** tres carátulas centradas, de 176 px como máximo (568 px de fila), con un borde sutil para que las oscuras no se pierdan.
+5. **Cuerpo:** pestañas Activity, Reviews y Lists a todo el ancho de su columna. En escritorio (1024 px o más) hay una columna derecha de 320 px con Monthly Top, en lista numerada para no repetir la fila de favoritos, y el gráfico de notas. En móvil el gráfico va en Reviews.
+6. **Compare** (solo en tu perfil) va al final de Activity, junto a «View full diary».
+
+Reglas:
+
+- Todo el contenido usa el ancho de la cabecera (1080 px) y queda alineado con ella.
+- Un solo borde (`#2a3645`) para los paneles; sin tarjeta alrededor de la identidad.
+- Los números grandes usan `tabular-nums` y se escriben con separador de miles.
+- Gráfico de notas: barras tenues y la nota más repetida en celeste. Los ejes salen de `ratingTicks` (`src/lib/profileFormat.js`).
+- Activity muestra el día de cada registro (`formatActivityDay`), leído del texto sin convertir zonas horarias.
+- El esqueleto de carga (`ProfileSkeleton`) copia este orden.

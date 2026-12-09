@@ -42,7 +42,7 @@ export default function ActivityFeed({ activities }) {
             href={`/album/${act.album.id}`}
             className="flex min-h-[68px] items-center gap-3 px-3 py-2.5 hover:bg-[#1f2b3a] transition-colors group"
           >
-            <div className="w-[52px] h-[52px] rounded-[10px] overflow-hidden bg-[#1f2b3a] flex-shrink-0">
+            <div className="w-[52px] h-[52px] rounded-[10px] overflow-hidden bg-[#1f2b3a] border border-white/10 flex-shrink-0">
               {act.album.cover && (
                 <Image
                   src={act.album.cover}
