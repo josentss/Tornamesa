@@ -3,7 +3,8 @@ import { createSupabaseServer } from '@/lib/supabase-server';
 import { getRequestUser, unauthorized } from '@/lib/apiAuth';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import { canViewWithFollows } from '@/lib/visibilityAccess';
-import { countLikes } from '@/lib/reviewLikes';
+import { getVoteSummary } from '@/lib/reviewVoteState';
+import { parseVote } from '@/lib/reviewVotes.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +12,8 @@ function notFound() {
   return NextResponse.json({ error: 'Review not found' }, { status: 404 });
 }
 
-// Loads the review only if the authenticated viewer is allowed to see it.
-// A hidden review answers 404, same as a missing one, so its existence is not leaked.
+// Loads the review only if the authenticated viewer may see it. A hidden review
+// answers 404, same as a missing one, so its existence is not leaked.
 async function loadVisibleReview(supabase, viewer, reviewId) {
   const { data: review, error } = await supabase
     .from('reviews')
@@ -33,7 +34,16 @@ async function loadVisibleReview(supabase, viewer, reviewId) {
   return allowed ? review : null;
 }
 
-async function handle(request, params, mode) {
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+// Body: { "value": 1 | -1 | 0 }. 0 removes the vote. Answers { score, myVote }.
+export async function PUT(request, { params }) {
   // reviews.id is a bigint: anything else cannot be a review.
   const reviewId = String(params?.reviewId || '');
   if (!/^[1-9][0-9]{0,17}$/.test(reviewId)) return notFound();
@@ -42,53 +52,56 @@ async function handle(request, params, mode) {
     const viewer = await getRequestUser(request);
     if (!viewer) return unauthorized();
 
-    const rl = await rateLimit(clientKey(request, 'review-like', viewer.id), {
+    const rl = await rateLimit(clientKey(request, 'review-vote', viewer.id), {
       limit: 60,
       windowMs: 60_000,
-      name: 'review-like',
+      name: 'review-vote',
     });
     if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
+
+    const payload = await readJson(request);
+    const value = parseVote(payload?.value);
+    if (value === null) {
+      return NextResponse.json(
+        { error: 'Vote must be 1, -1 or 0' },
+        { status: 400 }
+      );
+    }
 
     const supabase = createSupabaseServer();
     const review = await loadVisibleReview(supabase, viewer, reviewId);
     if (!review) return notFound();
 
-    if (mode === 'like') {
-      if (review.user_id === viewer.id) {
-        return NextResponse.json(
-          { error: 'You cannot mark your own review' },
-          { status: 400 }
-        );
-      }
-      const { error } = await supabase
-        .from('review_likes')
-        .insert([{ review_id: review.id, user_id: viewer.id }]);
-      // 23505: already marked. Treat as success so retries are harmless.
-      if (error && error.code !== '23505') throw error;
-    } else {
+    if (review.user_id === viewer.id) {
+      return NextResponse.json(
+        { error: 'You cannot vote on your own review' },
+        { status: 400 }
+      );
+    }
+
+    if (value === 0) {
       const { error } = await supabase
         .from('review_likes')
         .delete()
         .eq('review_id', review.id)
         .eq('user_id', viewer.id);
       if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from('review_likes')
+        .upsert(
+          { review_id: review.id, user_id: viewer.id, value },
+          { onConflict: 'review_id,user_id' }
+        );
+      if (error) throw error;
     }
 
-    const likeCount = await countLikes(supabase, review.id);
-    return NextResponse.json({ liked: mode === 'like', likeCount });
+    return NextResponse.json(await getVoteSummary(supabase, viewer.id, review.id));
   } catch (error) {
-    console.error('review like:', error);
+    console.error('review vote:', error);
     return NextResponse.json(
       { error: 'Could not update this review' },
       { status: 500 }
     );
   }
-}
-
-export async function POST(request, { params }) {
-  return handle(request, params, 'like');
-}
-
-export async function DELETE(request, { params }) {
-  return handle(request, params, 'unlike');
 }

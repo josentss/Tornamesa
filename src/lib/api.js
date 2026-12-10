@@ -430,16 +430,11 @@ export const api = {
     });
   },
 
-  likeReview: async (reviewId) =>
-    fetchApi(`/api/reviews/${encodeURIComponent(reviewId)}/like`, {
-      method: 'POST',
+  voteReview: async (reviewId, value) =>
+    fetchApi(`/api/reviews/${encodeURIComponent(reviewId)}/vote`, {
+      method: 'PUT',
       headers: await authHeaders(),
-    }),
-
-  unlikeReview: async (reviewId) =>
-    fetchApi(`/api/reviews/${encodeURIComponent(reviewId)}/like`, {
-      method: 'DELETE',
-      headers: await authHeaders(),
+      body: JSON.stringify({ value }),
     }),
 
   checkHealth: () =>
