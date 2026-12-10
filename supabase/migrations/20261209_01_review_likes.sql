@@ -8,7 +8,9 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.review_likes (
   review_id bigint NOT NULL REFERENCES public.reviews(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  -- auth.users, not public.profiles: a second FK to profiles would make this a
+  -- junction table for PostgREST and break every reviews+profiles embed (PGRST201).
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (review_id, user_id)
 );

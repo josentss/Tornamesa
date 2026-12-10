@@ -13,7 +13,7 @@ import Link from "next/link";
 import Toast from "@/components/Toast";
 import SaveToListModal from "@/components/album/SaveToListModal";
 import ArtistLinks from "@/components/ArtistLinks";
-import ReviewLikeButton from "@/components/album/ReviewLikeButton";
+import ReviewsSection from "@/components/album/ReviewsSection";
 
 function StarRating({ value, onChange, size = "md" }) {
   const [hovered, setHovered] = useState(0);
@@ -255,7 +255,11 @@ export default function AlbumPage({ params }) {
 
       setReviews((prev) => {
         const filtered = prev.filter((r) => r.user.id !== user.id);
-        return [newReview, ...filtered];
+        const previous = prev.find((r) => r.user.id === user.id);
+        return [
+          { ...newReview, voteScore: previous?.voteScore ?? 0 },
+          ...filtered,
+        ];
       });
       setUserReview(newReview);
 
@@ -597,78 +601,7 @@ export default function AlbumPage({ params }) {
               </div>
             </div>
 
-            <section id="reviews" className="scroll-mt-24">
-              <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-4 sm:mb-5 pb-2 border-b border-[#2a3645]">
-                Reviews ({reviews.length})
-              </h3>
-
-              {reviews.length === 0 ? (
-                <div className="bg-[#131e2c]/50 border border-[#2a3645] rounded-xl p-6 sm:p-8 text-center">
-                  <p className="text-stone-400 text-sm">No reviews yet</p>
-                  <p className="text-stone-400 text-xs mt-1">
-                    Be the first to rate this album.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3 sm:space-y-4">
-                  {reviews.map((review) => (
-                    <div
-                      key={review.id}
-                      id={`review-${review.id}`}
-                      className="scroll-mt-24 bg-[#131e2c]/60 border border-[#2a3645] rounded-xl p-4 sm:p-5 hover:border-[#3d5068] transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <Link
-                          href={`/${review.user?.username || ""}`}
-                          className="flex items-center gap-2.5 min-w-0 group"
-                        >
-                          <div className="w-8 h-8 rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] flex-shrink-0">
-                            {review.user?.avatarUrl ? (
-                              <Image
-                                src={review.user.avatarUrl}
-                                alt={review.user.username || "User"}
-                                width={32}
-                                height={32}
-                                sizes="32px"
-                                className="object-cover w-full h-full"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-xs font-bold text-stone-400">
-                                {(review.user?.username || "?")
-                                  .charAt(0)
-                                  .toUpperCase()}
-                              </div>
-                            )}
-                          </div>
-                          <span className="text-sm font-medium text-white group-hover:text-[#7cc7e8] transition-colors truncate">
-                            {review.user?.username || "User"}
-                          </span>
-                        </Link>
-                        <span className="text-yellow-400 text-sm font-semibold flex-shrink-0">
-                          ★ {review.rating}/10
-                        </span>
-                      </div>
-                      {review.reviewText && (
-                        <p className="text-sm text-stone-300 leading-relaxed whitespace-pre-wrap break-words mt-1">
-                          {review.reviewText}
-                        </p>
-                      )}
-                      {review.reviewText && (
-                        <div className="mt-3">
-                          <ReviewLikeButton
-                            reviewId={review.id}
-                            count={review.likeCount || 0}
-                            liked={Boolean(review.likedByMe)}
-                            canLike={Boolean(user) && user.id !== review.user?.id}
-                            onError={(message) => setToast({ message, type: "error" })}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+            <ReviewsSection reviews={reviews} user={user} onToast={setToast} />
           </div>
         </div>
       </main>

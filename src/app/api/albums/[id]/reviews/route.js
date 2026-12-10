@@ -3,7 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase-server';
 import { getRequestUser } from '@/lib/apiAuth';
 import { canView } from '@/lib/canView';
 import { getMutualFollowIds } from '@/lib/visibilityAccess';
-import { loadLikeState } from '@/lib/reviewLikes';
+import { loadVoteState } from '@/lib/reviewVoteState';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -79,10 +79,12 @@ export async function GET(request, { params }) {
       },
     }));
 
-    const likeState = await loadLikeState(supabase, viewer?.id, reviews.map((r) => r.id));
+    // Votes are attached only to reviews the viewer may already see (filtered above).
+    const votes = await loadVoteState(supabase, viewer?.id, reviews.map((r) => r.id));
     for (const r of reviews) {
-      r.likeCount = likeState.counts.get(r.id) || 0;
-      r.likedByMe = likeState.mine.has(r.id);
+      const v = votes.get(r.id);
+      r.voteScore = v ? v.score : 0;
+      r.myVote = v ? v.myVote : 0;
     }
 
     return NextResponse.json(
