@@ -53,7 +53,9 @@ test('sorting is stable, never mutates and breaks ties by newest', () => {
 
 test('long reviews fold, short ones do not', () => {
   assert.equal(shouldCollapse('Short.'), false);
-  assert.equal(shouldCollapse('a'.repeat(601)), true);
+  assert.equal(shouldCollapse('a'.repeat(500)), false);
+  assert.equal(shouldCollapse('a'.repeat(501)), true);
+  assert.equal(shouldCollapse('a\n'.repeat(5)), false);
   assert.equal(shouldCollapse('a\n'.repeat(7)), true);
   assert.equal(shouldCollapse(null), false);
 });
@@ -125,6 +127,11 @@ test('the album page delegates to ReviewsSection and keeps its anchors', () => {
   assert.match(section, /<section id="reviews" className="scroll-mt-24">/);
   assert.match(section, /id=\{"review-" \+ review\.id\}/);
   assert.match(section, /aria-expanded=\{open\}/);
+  // Compact cards: four-line fold, and 44px tap areas around smaller controls.
+  assert.match(section, /line-clamp-4/);
+  assert.match(section, /after:-inset-y-2\.5/);
+  assert.match(section, /aria-pressed=\{active\}/);
+  assert.match(read('../src/components/album/ReviewVote.jsx'), /after:-inset-1/);
   const vote = read('../src/components/album/ReviewVote.jsx');
   assert.match(vote, /aria-pressed=\{myVote === 1\}/);
   assert.match(vote, /aria-label="Upvote review"/);

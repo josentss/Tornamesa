@@ -36,9 +36,10 @@ export function sortReviews(reviews, mode) {
   return list.sort(recent);
 }
 
-// Long reviews fold to six lines with a Read more control.
+// Long reviews fold to four lines with a Read more control. The limits leave
+// short reviews alone, so nothing folds to hide less than a line.
 export function shouldCollapse(text) {
-  return typeof text === 'string' && (text.length > 600 || text.split('\n').length > 6);
+  return typeof text === 'string' && (text.length > 500 || text.split('\n').length > 6);
 }
 
 export function formatReviewDate(value, timeZone) {

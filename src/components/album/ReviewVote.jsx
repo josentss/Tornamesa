@@ -23,8 +23,9 @@ function Chevron({ direction }) {
   );
 }
 
+// 36px to look at, 44px to tap: the pseudo-element adds 4px of hit area per side.
 const arrow =
-  "flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7cc7e8]/60 disabled:opacity-60";
+  "relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors after:absolute after:-inset-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7cc7e8]/60 disabled:opacity-60";
 
 // Up and down arrows around one net score. The parent owns the numbers, so the
 // order and the totals stay in one place. Pressing an arrow again clears the
