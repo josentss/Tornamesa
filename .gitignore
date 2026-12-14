@@ -24,3 +24,7 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# parches y archivos de herramientas locales
+*.patch
+.aider*
