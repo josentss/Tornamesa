@@ -181,19 +181,31 @@ function YearlyContent() {
         <span aria-current="page" className="border-b-2 border-[#7cc7e8] px-4 py-3 text-[#7cc7e8]">Yearly</span>
       </nav>
 
-      <section aria-label="Year in review" className="mt-6 rounded-xl border border-[#2a3645] bg-[#131e2c] p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#7cc7e8]">
-          {data.year} in albums
-        </p>
-        <div className="mt-3 flex items-baseline gap-3">
-          <span className="text-4xl font-bold tabular-nums tracking-tight text-white sm:text-5xl">{fmt(s?.totalListens)}</span>
-          <span className="text-sm text-stone-400">album listens</span>
+      {/* Stats: three equal tiles — listens in accent blue */}
+      <section aria-label="Year in review" className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
+        <div className="rounded-xl border border-[#7cc7e8]/50 bg-[#7cc7e8]/15 p-4 sm:p-5 min-h-[80px] flex flex-col items-center justify-center">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-[#7cc7e8] leading-tight">
+            {fmt(s?.totalListens)}
+          </span>
+          <span className="text-xs sm:text-sm font-medium text-[#7cc7e8] mt-1">
+            {s?.totalListens === 1 ? 'listen' : 'listens'}
+          </span>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#2a3645] pt-5 sm:grid-cols-4">
-          {countItems.map(([label, count]) => <div key={label}>
-            <p className="text-xl font-bold tabular-nums text-white sm:text-2xl">{fmt(count)}</p>
-            <p className="mt-0.5 text-xs text-stone-400">{label}</p>
-          </div>)}
+        <div className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 sm:p-5 min-h-[80px] flex flex-col items-center justify-center">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white leading-tight">
+            {fmt(s?.uniqueAlbums)}
+          </span>
+          <span className="text-xs sm:text-sm font-medium text-stone-400 mt-1">
+            {s?.uniqueAlbums === 1 ? 'album' : 'albums'}
+          </span>
+        </div>
+        <div className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 sm:p-5 min-h-[80px] flex flex-col items-center justify-center">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white leading-tight">
+            {fmt(s?.uniqueArtists)}
+          </span>
+          <span className="text-xs sm:text-sm font-medium text-stone-400 mt-1">
+            {s?.uniqueArtists === 1 ? 'artist' : 'artists'}
+          </span>
         </div>
       </section>
       <div className="mt-3 flex justify-end">
@@ -214,9 +226,46 @@ function YearlyContent() {
               <h2 id="yearly-albums" className="text-base font-semibold">Most listened albums</h2>
               <span className="text-xs text-stone-400">Top {albums.length} of {fmt(s?.uniqueAlbums)} albums</span>
             </div>
-            <div id="yearly-album-list" className="space-y-2">
-              {(allAlbums ? albums : albums.slice(0, 10)).map((album) =>
-                <AlbumRow key={album.albumId} album={album} featured={album.rank === 1} />)}
+            <div id="yearly-album-list" className="space-y-3 sm:space-y-4">
+              {/* #1 — Protagonist card */}
+              {(allAlbums ? albums : albums.slice(0, 10)).length > 0 && (() => {
+                const first = (allAlbums ? albums : albums.slice(0, 10))[0];
+                return (
+                  <Link
+                    key={`${first.rank}-${first.albumId}`}
+                    href={"/album/" + encodeURIComponent(first.albumId)}
+                    className="group flex items-start gap-4 sm:gap-5 rounded-xl p-4 sm:p-5 bg-[#131e2c] border-2 border-[#7cc7e8]/60 shadow-[0_0_24px_-8px_rgba(124,199,232,0.35)] transition-colors hover:border-[#7cc7e8] hover:shadow-[0_0_32px_-6px_rgba(124,199,232,0.45)] min-w-0"
+                  >
+                    <span className="w-10 sm:w-12 flex-shrink-0 text-center font-bold tabular-nums text-3xl sm:text-4xl text-[#7cc7e8] leading-none">
+                      {first.rank}
+                    </span>
+                    <div className="rounded-lg overflow-hidden bg-[#1f2b3a] flex-shrink-0 relative w-28 h-28 sm:w-32 sm:h-32">
+                      {first.cover && <Image src={first.cover} alt="" fill className="object-cover" sizes="128px" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors text-base sm:text-lg">
+                        {first.title}
+                      </p>
+                      <p className="text-sm text-stone-400 truncate mt-0.5">{first.artist}</p>
+                    </div>
+                    <div className="flex flex-col items-end flex-shrink-0 gap-1">
+                      <span className="text-xl sm:text-2xl font-bold text-[#7cc7e8] tabular-nums">
+                        ×{fmt(first.count)}
+                      </span>
+                      {first.rating != null && (
+                        <span className="text-sm text-yellow-400 font-medium">
+                          ★ {Number(first.rating).toFixed(1)}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })()}
+
+              {/* Rows 2–N — consistent style */}
+              {(allAlbums ? albums.slice(1) : albums.slice(1, 10)).map((album) => (
+                <AlbumRow key={album.albumId} album={album} featured={false} />
+              ))}
             </div>
             {albums.length > 10 && <button type="button" aria-controls="yearly-album-list" aria-expanded={allAlbums}
               onClick={() => setAllAlbums((value) => !value)}
@@ -228,18 +277,84 @@ function YearlyContent() {
             <section aria-labelledby="yearly-artists">
               <h2 id="yearly-artists" className="text-base font-semibold">Top artists</h2>
               <p className="mb-3 mt-1 text-xs text-stone-400">Based on each album&apos;s main artist</p>
-              {artists.length ? <div className="overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]/60">
-                {artists.map((artist, index) => <div key={artist.name}
-                  className={"flex min-w-0 items-center gap-3 px-4 py-3 " +
-                    (index ? "border-t border-[#2a3645]" : "")}>
-                  <span className="w-5 text-center text-xs font-bold text-[#7cc7e8]">{index + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">{artist.name}</p>
-                    <p className="text-xs text-stone-400">{fmt(artist.albums)} albums</p>
-                  </div>
-                  <span className="text-xs font-semibold tabular-nums text-stone-300">×{fmt(artist.listens)}</span>
-                </div>)}
-              </div> : <p className="text-sm text-stone-400">No artist data available.</p>}
+              {artists.length ? (
+                <div className="space-y-3">
+                  {/* #1 — Protagonist artist card */}
+                  {(() => {
+                    const first = artists[0];
+                    const maxListens = Math.max(1, Number(first.listens) || 0);
+                    const initial = first.name?.trim()?.[0]?.toUpperCase() || '?';
+                    return (
+                      <div className="rounded-xl border-2 border-[#7cc7e8]/60 bg-[#131e2c] p-4 sm:p-5 shadow-[0_0_24px_-8px_rgba(124,199,232,0.35)]">
+                        <div className="flex items-start gap-4 sm:gap-5">
+                          <span className="w-10 sm:w-12 flex-shrink-0 text-center font-bold tabular-nums text-3xl sm:text-4xl text-[#7cc7e8] leading-none mt-1">
+                            1
+                          </span>
+                          <div className="flex-shrink-0 relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[#7cc7e8]/20 border-2 border-[#7cc7e8]/40 flex items-center justify-center">
+                            <span className="text-4xl sm:text-5xl font-bold text-[#7cc7e8]">{initial}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-white truncate text-base sm:text-lg">{first.name}</p>
+                            <p className="text-sm text-stone-400 truncate mt-0.5">{fmt(first.albums)} {first.albums === 1 ? 'album' : 'albums'}</p>
+                          </div>
+                          <div className="flex flex-col items-end flex-shrink-0 gap-1">
+                            <span className="text-xl sm:text-2xl font-bold text-[#7cc7e8] tabular-nums">
+                              ×{fmt(first.listens)}
+                            </span>
+                            <span className="text-xs text-stone-400">listens</span>
+                          </div>
+                        </div>
+                        {/* Progress bar (full for #1) */}
+                        <div className="mt-3 h-2 bg-[#0a0f16] rounded-full overflow-hidden">
+                          <div className="h-full bg-[#7cc7e8] rounded-full" style={{ width: '100%' }} />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Artists 2–5 — consistent rows with circular avatar, progress bar */}
+                  {artists.slice(1, 5).map((artist, index) => {
+                    const rank = index + 2;
+                    const listens = Number(artist.listens) || 0;
+                    const maxListens = Math.max(1, Number(artists[0]?.listens) || 1);
+                    const progress = Math.min(1, listens / maxListens);
+                    const initial = artist.name?.trim()?.[0]?.toUpperCase() || '?';
+                    return (
+                      <div key={artist.name} className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-3 sm:p-4">
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <span className="w-8 sm:w-10 flex-shrink-0 text-center font-bold tabular-nums text-[#7cc7e8] text-sm sm:text-base">
+                            {rank}
+                          </span>
+                          <div className="flex-shrink-0 relative w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#2a3645] border border-[#3d5068] flex items-center justify-center">
+                            <span className="text-2xl sm:text-3xl font-bold text-stone-300">{initial}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-white truncate text-sm">{artist.name}</p>
+                            <p className="text-xs text-stone-400 truncate mt-0.5">{fmt(artist.albums)} {artist.albums === 1 ? 'album' : 'albums'}</p>
+                          </div>
+                          <div className="flex flex-col items-end flex-shrink-0 gap-0.5 w-[70px] sm:w-[80px]">
+                            <span className="text-xs sm:text-sm font-bold text-[#7cc7e8] tabular-nums text-right w-full">
+                              ×{fmt(listens)}
+                            </span>
+                          </div>
+                        </div>
+                        {/* Progress bar */}
+                        <div className="mt-2 h-1.5 bg-[#0a0f16] rounded-full overflow-hidden">
+                          <div className="h-full bg-[#7cc7e8] rounded-full transition-all duration-300" style={{ width: `${progress * 100}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {artists.length > 5 && (
+                    <p className="text-xs text-stone-400 text-center py-2">
+                      +{artists.length - 5} more artists
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-stone-400">No artist data available.</p>
+              )}
             </section>
             <section aria-labelledby="yearly-rated">
               <h2 id="yearly-rated" className="text-base font-semibold">Highest rated</h2>

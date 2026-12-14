@@ -499,24 +499,31 @@ function MonthlyTopContent({ username: usernameProp }) {
         </Link>
       </nav>
 
-      <div className="mt-6 flex flex-wrap gap-4 sm:gap-6 text-sm">
-        <div>
-          <span className="text-white font-semibold">
+      {/* Stats: three equal tiles — listens in accent blue */}
+      <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
+        <div className="rounded-xl border border-[#7cc7e8]/50 bg-[#7cc7e8]/15 p-4 sm:p-5 min-h-[80px] flex flex-col items-center justify-center">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-[#7cc7e8] leading-tight">
             {wrappedStats.totalListens}
-          </span>{" "}
-          <span className="text-stone-400 text-xs">listens</span>
+          </span>
+          <span className="text-xs sm:text-sm font-medium text-[#7cc7e8] mt-1">
+            {wrappedStats.totalListens === 1 ? 'listen' : 'listens'}
+          </span>
         </div>
-        <div>
-          <span className="text-white font-semibold">
+        <div className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 sm:p-5 min-h-[80px] flex flex-col items-center justify-center">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white leading-tight">
             {wrappedStats.uniqueAlbums}
-          </span>{" "}
-          <span className="text-stone-400 text-xs">albums</span>
+          </span>
+          <span className="text-xs sm:text-sm font-medium text-stone-400 mt-1">
+            {wrappedStats.uniqueAlbums === 1 ? 'album' : 'albums'}
+          </span>
         </div>
-        <div>
-          <span className="text-white font-semibold">
+        <div className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 sm:p-5 min-h-[80px] flex flex-col items-center justify-center">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white leading-tight">
             {wrappedStats.uniqueArtists}
-          </span>{" "}
-          <span className="text-stone-400 text-xs">artists</span>
+          </span>
+          <span className="text-xs sm:text-sm font-medium text-stone-400 mt-1">
+            {wrappedStats.uniqueArtists === 1 ? 'artist' : 'artists'}
+          </span>
         </div>
       </div>
 
@@ -555,7 +562,7 @@ function MonthlyTopContent({ username: usernameProp }) {
         </p>
       )}
 
-      <div className="mt-8 space-y-2 sm:space-y-3">
+      <div className="mt-8 space-y-3 sm:space-y-4">
         {loading && (
           <p className="text-stone-400 text-sm text-center py-4">Updating...</p>
         )}
@@ -564,74 +571,92 @@ function MonthlyTopContent({ username: usernameProp }) {
             <p className="text-stone-400 text-sm">No listens in this period</p>
           </div>
         )}
-        {albums.map((item) => {
-          const isFirst = item.rank === 1;
+
+        {/* #1 — Protagonist card */}
+        {albums.length > 0 && (() => {
+          const first = albums[0];
           return (
             <Link
-              key={`${item.rank}-${item.albumId}`}
-              href={`/album/${item.albumId}`}
-              className={`flex items-center gap-3 sm:gap-4 rounded-xl p-3 sm:p-4 transition-colors group min-w-0 ${
-                isFirst
-                  ? "bg-[#131e2c] border border-[#7cc7e8]/40 shadow-[0_0_24px_-8px_rgba(124,199,232,0.35)] sm:p-5"
-                  : "bg-[#131e2c]/60 border border-[#2a3645] hover:border-[#3d5068]"
-              }`}
+              key={`${first.rank}-${first.albumId}`}
+              href={`/album/${first.albumId}`}
+              className="group flex items-start gap-4 sm:gap-5 rounded-xl p-4 sm:p-5 bg-[#131e2c] border-2 border-[#7cc7e8]/60 shadow-[0_0_24px_-8px_rgba(124,199,232,0.35)] transition-colors hover:border-[#7cc7e8] hover:shadow-[0_0_32px_-6px_rgba(124,199,232,0.45)] min-w-0"
             >
-              <span
-                className={`w-7 sm:w-8 flex-shrink-0 text-center font-bold tabular-nums ${
-                  isFirst
-                    ? "text-[#7cc7e8] text-lg sm:text-xl"
-                    : item.rank <= 3
-                    ? "text-white text-base"
-                    : "text-stone-400 text-sm"
-                }`}
-              >
-                {item.rank}
+              <span className="w-10 sm:w-12 flex-shrink-0 text-center font-bold tabular-nums text-3xl sm:text-4xl text-[#7cc7e8] leading-none">
+                {first.rank}
               </span>
-              <div
-                className={`rounded-lg overflow-hidden bg-[#1f2b3a] flex-shrink-0 relative ${
-                  isFirst
-                    ? "w-14 h-14 sm:w-16 sm:h-16"
-                    : "w-11 h-11 sm:w-14 sm:h-14"
-                }`}
-              >
-                {item.cover && (
+              <div className="rounded-lg overflow-hidden bg-[#1f2b3a] flex-shrink-0 relative w-28 h-28 sm:w-32 sm:h-32">
+                {first.cover && (
                   <Image
-                    src={item.cover}
-                    alt={item.title}
+                    src={first.cover}
+                    alt={first.title}
                     fill
                     className="object-cover"
-                    sizes={isFirst ? "64px" : "56px"}
+                    sizes="128px"
                   />
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                {isFirst && (
-                  <p className="text-xs uppercase tracking-widest text-[#7cc7e8] font-bold mb-0.5">
-                    #1 this period
-                  </p>
-                )}
-                <p
-                  className={`font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors ${
-                    isFirst ? "text-sm sm:text-base" : "text-sm"
-                  }`}
-                >
-                  {item.title}
+                <p className="text-xs uppercase tracking-widest text-[#7cc7e8] font-bold mb-1">
+                  #1 this period
                 </p>
-                <p className="text-xs text-stone-400 truncate">{item.artist}</p>
+                <p className="font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors text-base sm:text-lg">
+                  {first.title}
+                </p>
+                <p className="text-sm text-stone-400 truncate mt-0.5">{first.artist}</p>
               </div>
-              <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
-                <span className="text-xs font-bold text-[#7cc7e8]">
-                  ×{item.count}
+              <div className="flex flex-col items-end flex-shrink-0 gap-1">
+                <span className="text-xl sm:text-2xl font-bold text-[#7cc7e8] tabular-nums">
+                  ×{first.count}
                 </span>
-                {item.rating != null && (
-                  <span className="text-xs text-yellow-400">
-                    ★ {Number(item.rating).toFixed(1)}
+                {first.rating != null && (
+                  <span className="text-sm text-yellow-400 font-medium">
+                    ★ {Number(first.rating).toFixed(1)}
                   </span>
                 )}
               </div>
             </Link>
           );
-        })}
+        })()}
+
+        {/* Rows 2–N — consistent style */}
+        {albums.slice(1).map((item) => (
+          <Link
+            key={`${item.rank}-${item.albumId}`}
+            href={`/album/${item.albumId}`}
+            className="group flex items-center gap-3 sm:gap-4 rounded-xl p-3 sm:p-4 bg-[#131e2c]/60 border border-[#2a3645] hover:border-[#3d5068] transition-colors min-w-0"
+          >
+            <span className="w-8 sm:w-10 flex-shrink-0 text-center font-bold tabular-nums text-stone-400 text-sm sm:text-base">
+              {item.rank}
+            </span>
+            <div className="rounded-lg overflow-hidden bg-[#1f2b3a] flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16">
+              {item.cover && (
+                <Image
+                  src={item.cover}
+                  alt={item.title}
+                  fill
+                  className="object-cover"
+                  sizes="64px"
+                />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-white truncate group-hover:text-[#7cc7e8] transition-colors text-sm">
+                {item.title}
+              </p>
+              <p className="text-xs text-stone-400 truncate mt-0.5">{item.artist}</p>
+            </div>
+            <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
+              <span className="text-xs sm:text-sm font-bold text-[#7cc7e8] tabular-nums">
+                ×{item.count}
+              </span>
+              {item.rating != null && (
+                <span className="text-xs text-yellow-400">
+                  ★ {Number(item.rating).toFixed(1)}
+                </span>
+              )}
+            </div>
+          </Link>
+        ))}
       </div>
 
       {wrappedOpen && (
