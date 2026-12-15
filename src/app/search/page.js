@@ -9,7 +9,21 @@ import { Header, Footer } from "@/components/shared";
 import ArtistLinks from "@/components/ArtistLinks";
 import ArtistResults from "@/components/artist/ArtistResults";
 
-function AlbumCard({ album }) {
+const TYPE_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "album", label: "Albums" },
+  { id: "single", label: "Singles / EPs" },
+  { id: "compilation", label: "Compilations" },
+  { id: "artist", label: "Artists" },
+];
+
+const TYPE_LABEL = {
+  single: "Single / EP",
+  compilation: "Compilation",
+};
+
+function AlbumCard({ album, showTypeBadge }) {
+  const typeLabel = showTypeBadge ? TYPE_LABEL[album.albumType] : null;
   return (
     <div className="min-w-0">
       <Link href={`/album/${album.id}`} className="group block">
@@ -40,6 +54,9 @@ function AlbumCard({ album }) {
       <p className="text-xs text-stone-400 mt-0.5 break-words">
         <ArtistLinks album={album} />
       </p>
+      {typeLabel && (
+        <p className="text-[11px] text-stone-500 mt-0.5">{typeLabel}</p>
+      )}
     </div>
   );
 }
@@ -50,6 +67,7 @@ const GRID =
 export default function SearchPage() {
   const { user } = useAuth();
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -58,8 +76,10 @@ export default function SearchPage() {
   const [artistsLoading, setArtistsLoading] = useState(false);
   // Only the latest search may write its results.
   const searchRef = useRef(0);
+  const lastQueryRef = useRef("");
+  const artistsQueryRef = useRef("");
 
-  const performSearch = useCallback(async (q) => {
+  const performSearch = useCallback(async (q, activeFilter = "all") => {
     const trimmed = q.trim();
     if (trimmed.length < 2) {
       setError("Type at least 2 characters");
@@ -68,20 +88,38 @@ export default function SearchPage() {
 
     const search = ++searchRef.current;
     const current = () => searchRef.current === search;
-    setLoading(true);
+    const queryChanged = lastQueryRef.current !== trimmed;
+    lastQueryRef.current = trimmed;
+
     setError(null);
     setSearched(true);
-    setArtists([]);
-    setArtistsLoading(true);
 
-    // Independent from albums: if it fails, the albums are still shown.
-    api.searchArtists(trimmed)
-      .then((found) => current() && setArtists(Array.isArray(found) ? found : []))
-      .catch((err) => console.error("Artist search error:", err))
-      .finally(() => current() && setArtistsLoading(false));
+    const needsArtists = activeFilter === "all" || activeFilter === "artist";
+    const needsReleases = activeFilter !== "artist";
 
+    if (needsArtists && (queryChanged || artistsQueryRef.current !== trimmed)) {
+      artistsQueryRef.current = trimmed;
+      setArtists([]);
+      setArtistsLoading(true);
+      // Independent from albums: if it fails, the albums are still shown.
+      api.searchArtists(trimmed)
+        .then((found) => current() && setArtists(Array.isArray(found) ? found : []))
+        .catch((err) => console.error("Artist search error:", err))
+        .finally(() => current() && setArtistsLoading(false));
+    } else if (queryChanged) {
+      artistsQueryRef.current = "";
+      setArtists([]);
+      setArtistsLoading(false);
+    }
+
+    if (!needsReleases) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     try {
-      const albums = await api.searchAlbums(trimmed, "album");
+      const albums = await api.searchAlbums(trimmed, activeFilter);
       if (current()) setResults(Array.isArray(albums) ? albums : []);
     } catch (err) {
       if (!current()) return;
@@ -95,8 +133,22 @@ export default function SearchPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    performSearch(query);
+    performSearch(query, filter);
   };
+
+  const handleFilterChange = (nextFilter) => {
+    if (nextFilter === filter) return;
+    setFilter(nextFilter);
+    const activeQuery = query.trim() || lastQueryRef.current;
+    if (searched && activeQuery.length >= 2) {
+      performSearch(activeQuery, nextFilter);
+    }
+  };
+
+  const showArtists = filter === "all" || filter === "artist";
+  const showReleases = filter !== "artist";
+  const visibleArtists = showArtists ? artists : [];
+  const visibleResults = showReleases ? results : [];
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0a0f16]">
@@ -122,14 +174,50 @@ export default function SearchPage() {
             />
           </form>
 
+          <div
+            role="group"
+            aria-label="Filter results by type"
+            className="mt-3 flex flex-wrap items-center justify-center gap-2"
+          >
+            {TYPE_FILTERS.map((item) => {
+              const active = filter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleFilterChange(item.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                    active
+                      ? "bg-[#7cc7e8]/15 border-[#7cc7e8] text-[#7cc7e8]"
+                      : "bg-[#131e2c] border-[#2a3645] text-stone-400 hover:text-[#f0f9ff] hover:border-stone-500"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
           {error && (
             <p className="mt-3 text-xs text-stone-400">{error}</p>
           )}
         </div>
 
-        <ArtistResults artists={artists} />
+        {showArtists && <ArtistResults artists={artists} />}
 
-        {loading && (
+        {filter === "artist" && artistsLoading && (
+          <div className="flex gap-4 sm:gap-5 overflow-hidden pb-1 mb-8">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="w-24 sm:w-28 shrink-0 animate-pulse flex flex-col items-center">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#131e2c] border border-[#2a3645]" />
+                <div className="h-3 w-16 bg-[#1a2433] rounded mt-2" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showReleases && loading && (
           <div className={GRID}>
             {Array.from({ length: 20 }).map((_, i) => (
               <div key={i} className="animate-pulse">
@@ -141,23 +229,23 @@ export default function SearchPage() {
           </div>
         )}
 
-        {!loading && searched && results.length > 0 && (
+        {showReleases && !loading && searched && visibleResults.length > 0 && (
           <>
-            {artists.length > 0 && (
+            {showArtists && visibleArtists.length > 0 && (
               <h2 className="text-sm font-semibold text-[#f0f9ff] mb-1">Albums</h2>
             )}
-            <p className={`text-xs text-stone-400 mb-4 sm:text-left ${artists.length > 0 ? "" : "text-center"}`}>
-              {results.length} result{results.length === 1 ? "" : "s"}
+            <p className={`text-xs text-stone-400 mb-4 sm:text-left ${showArtists && visibleArtists.length > 0 ? "" : "text-center"}`}>
+              {visibleResults.length} result{visibleResults.length === 1 ? "" : "s"}
             </p>
             <div className={GRID}>
-              {results.map((album) => (
-                <AlbumCard key={album.id} album={album} />
+              {visibleResults.map((album) => (
+                <AlbumCard key={album.id} album={album} showTypeBadge={filter === "all"} />
               ))}
             </div>
           </>
         )}
 
-        {!loading && !artistsLoading && searched && results.length === 0 && artists.length === 0 && !error && (
+        {!loading && !(showArtists && artistsLoading) && searched && visibleResults.length === 0 && visibleArtists.length === 0 && !error && (
           <p className="text-center text-stone-400 text-sm py-12">
             No results found
           </p>

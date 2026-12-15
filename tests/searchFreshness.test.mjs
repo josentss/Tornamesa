@@ -99,9 +99,9 @@ test('search UI has no manual Spotify button or technical status', () => {
   const api = read('../src/lib/api.js');
   const page = read('../src/app/search/page.js');
   const route = read('../src/app/api/search/route.js');
-  assert.match(api, /searchAlbums: \(query, type = 'album'\)/);
+  assert.match(api, /searchAlbums: \(query, type = 'all'\)/);
   assert.doesNotMatch(api, /searchAlbumsWithStatus|forceSpotify/);
-  assert.match(page, /api\.searchAlbums\(trimmed, "album"\)/);
+  assert.match(page, /api\.searchAlbums\(trimmed, activeFilter\)/);
   assert.doesNotMatch(page, /Check Spotify for newer albums|Catalog checked with Spotify/);
   assert.doesNotMatch(page, /Showing recently refreshed|recently-refreshed|remoteSearched|freshness/);
   assert.match(route, /reserveAlbumSearch\(trimmed\)/);

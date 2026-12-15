@@ -39,6 +39,21 @@ function clampSearchLimit(limit, fallback = 15) {
   return n;
 }
 
+const VALID_SEARCH_TYPES = new Set(['all', 'album', 'single', 'compilation']);
+const ALBUM_TYPES = new Set(['album', 'single', 'compilation']);
+
+export function normalizeSearchType(type) {
+  const t = String(type || '').trim().toLowerCase();
+  return VALID_SEARCH_TYPES.has(t) ? t : 'all';
+}
+
+export function matchesAlbumType(album, type = 'all') {
+  const t = normalizeSearchType(type);
+  if (t === 'all') return true;
+  if (t === 'album') return album?.albumType === 'album' || album?.albumType == null;
+  return album?.albumType === t;
+}
+
 // mappers
 function mapSpotifyAlbum(album) {
   if (!album?.id) return null;
@@ -50,6 +65,7 @@ function mapSpotifyAlbum(album) {
     releaseDate: album.release_date
       ? String(album.release_date).split('-')[0]
       : 'N/A',
+    albumType: ALBUM_TYPES.has(album.album_type) ? album.album_type : null,
     spotifyLink: album.external_urls?.spotify || '',
   };
 }
@@ -62,6 +78,7 @@ function mapDbRow(row) {
     artist: row.artist || 'Unknown',
     coverUrl: row.cover_url || null,
     releaseDate: row.release_date ? String(row.release_date).split('-')[0] : 'N/A',
+    albumType: ALBUM_TYPES.has(row.album_type) ? row.album_type : null,
     spotifyLink: `https://open.spotify.com/album/${row.spotify_id}`,
     source: 'db',
   };
@@ -208,7 +225,7 @@ export async function getAlbumByIdResolved(id, { allowSpotify = true } = {}) {
     const supabase = createSupabaseServer();
     const { data: existing } = await supabase
       .from('albums')
-      .select('spotify_id, title, artist, cover_url, duration_ms')
+      .select('spotify_id, title, artist, cover_url, duration_ms, release_date, album_type')
       .eq('spotify_id', id)
       .maybeSingle();
 
@@ -227,15 +244,41 @@ export async function getAlbumByIdResolved(id, { allowSpotify = true } = {}) {
 }
 
 // local search
-const LOCAL_ALBUM_COLUMNS = 'spotify_id, title, artist, cover_url, release_date';
+const LOCAL_ALBUM_COLUMNS = 'spotify_id, title, artist, cover_url, release_date, album_type';
 // Every word of the query must appear in "title artist"; accents, case and
 // punctuation are ignored (see search_albums_local in the migrations).
-async function fetchLocalCandidates(supabase, tokens, pool) {
+async function enrichMissingAlbumTypes(supabase, rows) {
+  if (!rows.length || Object.prototype.hasOwnProperty.call(rows[0], 'album_type')) {
+    return rows;
+  }
+  const ids = rows.map((r) => r.spotify_id).filter(Boolean);
+  if (!ids.length) return rows;
+  const { data, error } = await supabase
+    .from('albums')
+    .select('spotify_id, album_type')
+    .in('spotify_id', ids);
+  if (error || !data) return rows;
+  const byId = new Map(data.map((r) => [r.spotify_id, r.album_type ?? null]));
+  return rows.map((r) => ({ ...r, album_type: byId.get(r.spotify_id) ?? null }));
+}
+
+async function fetchLocalCandidates(supabase, tokens, pool, type = 'all') {
+  const searchType = normalizeSearchType(type);
   const { data, error } = await supabase.rpc('search_albums_local', {
     p_tokens: tokens,
     p_limit: pool,
+    p_type: searchType === 'all' ? null : searchType,
   });
   if (!error) return data || [];
+
+  // Compatibility bridge if 20261215_02 (3-arg RPC) is not deployed yet.
+  if (error.code === 'PGRST202') {
+    const legacy = await supabase.rpc('search_albums_local', {
+      p_tokens: tokens,
+      p_limit: pool,
+    });
+    if (!legacy.error) return enrichMissingAlbumTypes(supabase, legacy.data || []);
+  }
 
   // Any failure of the function (not deployed yet, a type mismatch, a timeout)
   // must not silence local search: log it and use the plain query instead.
@@ -245,25 +288,36 @@ async function fetchLocalCandidates(supabase, tokens, pool) {
   // (letters and digits only), so the filter cannot be broken by parentheses,
   // commas or quotes typed by the user.
   const phrase = tokens.join(' ');
-  const fallback = await supabase
+  let query = supabase
     .from('albums')
     .select(LOCAL_ALBUM_COLUMNS)
-    .or(`title.ilike.%${phrase}%,artist.ilike.%${phrase}%`)
-    .limit(pool);
+    .or(`title.ilike.%${phrase}%,artist.ilike.%${phrase}%`);
+  if (searchType === 'album') {
+    query = query.or('album_type.eq.album,album_type.is.null');
+  } else if (searchType === 'single' || searchType === 'compilation') {
+    query = query.eq('album_type', searchType);
+  }
+  const fallback = await query.limit(pool);
   if (fallback.error) throw fallback.error;
   return fallback.data || [];
 }
 
-export async function searchLocalAlbums(query, limit = 15) {
+export async function searchLocalAlbums(query, limit = 15, { type = 'all' } = {}) {
   const tokens = searchTokens(query);
   if (!tokens.length) return [];
 
   const take = clampSearchLimit(limit, 15);
+  const searchType = normalizeSearchType(type);
   const q = tokens.join(' ');
 
   try {
     const supabase = createSupabaseServer();
-    const rows = await fetchLocalCandidates(supabase, tokens, Math.max(take * 4, 80));
+    const rows = await fetchLocalCandidates(
+      supabase,
+      tokens,
+      Math.max(take * 4, 80),
+      searchType
+    );
 
     const minScore = q.length <= 3 ? 5 : 8;
 
@@ -272,8 +326,15 @@ export async function searchLocalAlbums(query, limit = 15) {
         album: mapDbRow(row),
         score: scoreLocalMatch(query, row),
       }))
-      .filter((x) => x.album && x.score >= minScore)
-      .sort((a, b) => b.score - a.score)
+      .filter((x) => x.album && x.score >= minScore && matchesAlbumType(x.album, searchType))
+      .sort((a, b) => {
+        if (searchType === 'album') {
+          const aLegacy = a.album.albumType == null ? 1 : 0;
+          const bLegacy = b.album.albumType == null ? 1 : 0;
+          if (aLegacy !== bLegacy) return aLegacy - bLegacy;
+        }
+        return b.score - a.score;
+      })
       .slice(0, take)
       .map((x) => ({ ...x.album, _score: x.score }));
   } catch (e) {
@@ -346,7 +407,7 @@ export async function getLocalAlbumsByIds(ids) {
   try {
     const supabase = createSupabaseServer();
     const { data, error } = await supabase.from('albums')
-      .select('spotify_id, title, artist, cover_url')
+      .select(LOCAL_ALBUM_COLUMNS)
       .in('spotify_id', safe);
     if (error) throw error;
     const byId = new Map((data || []).map((album) => [album.spotify_id, album]));

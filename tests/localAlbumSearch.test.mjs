@@ -81,7 +81,7 @@ test('local search uses the RPC and degrades to a plain query on any RPC failure
 });
 
 test('the route searches the catalog and reserves freshness concurrently', () => {
-  assert.match(route, /Promise\.all\(\[\s*searchLocalAlbums\(trimmed, 40\),\s*reserveAlbumSearch\(trimmed\),?\s*\]\)/);
+  assert.match(route, /Promise\.all\(\[\s*searchLocalAlbums\(trimmed, 40, \{ type: searchType \}\),\s*reserveAlbumSearch\(trimmed\),?\s*\]\)/);
 });
 
 test('JS and SQL normalisers fold the same letters', () => {
@@ -108,4 +108,46 @@ test('the RPC returns text whatever the column types are (varchar columns broke 
   }
   assert.match(fix, /REVOKE ALL ON FUNCTION public\.search_albums_local\(text\[\], integer\) FROM PUBLIC, anon, authenticated/);
   assert.match(fix, /GRANT EXECUTE ON FUNCTION public\.search_albums_local\(text\[\], integer\) TO service_role/);
+});
+
+test('type filter helpers and 20261215_02 migration handle album types, legacy nulls and catalog extras', async () => {
+  const typeBlock = resolve.slice(resolve.indexOf('const VALID_SEARCH_TYPES'), resolve.indexOf('// mappers'));
+  const { normalizeSearchType, matchesAlbumType } = await import(
+    'data:text/javascript,' + encodeURIComponent(typeBlock)
+  );
+
+  assert.equal(normalizeSearchType(undefined), 'all');
+  assert.equal(normalizeSearchType(''), 'all');
+  assert.equal(normalizeSearchType('weird'), 'all');
+  assert.equal(normalizeSearchType('ALBUM'), 'album');
+  assert.equal(normalizeSearchType('single'), 'single');
+  assert.equal(normalizeSearchType('compilation'), 'compilation');
+
+  const album = { albumType: 'album' };
+  const single = { albumType: 'single' };
+  const comp = { albumType: 'compilation' };
+  const legacy = { albumType: null };
+
+  assert.ok([album, single, comp, legacy].every((a) => matchesAlbumType(a, 'all')));
+  assert.equal(matchesAlbumType(album, 'album'), true);
+  assert.equal(matchesAlbumType(legacy, 'album'), true);
+  assert.equal(matchesAlbumType(single, 'album'), false);
+  assert.equal(matchesAlbumType(single, 'single'), true);
+  assert.equal(matchesAlbumType(legacy, 'single'), false);
+  assert.equal(matchesAlbumType(comp, 'compilation'), true);
+  assert.equal(matchesAlbumType(legacy, 'compilation'), false);
+
+  const typeMig = read('../supabase/migrations/20261215_02_search_albums_local_type_filter.sql');
+  assert.match(typeMig, /DROP FUNCTION IF EXISTS public\.search_albums_local\(text\[\], integer\)/);
+  assert.match(typeMig, /p_type text DEFAULT NULL/);
+  assert.match(typeMig, /\(a\.album_type IS NULL\) ASC/);
+  for (const col of ['spotify_id', 'title', 'artist', 'cover_url', 'release_date', 'album_type']) {
+    assert.match(typeMig, new RegExp(`a\\.${col}::text`), `${col} must be cast to text`);
+  }
+  assert.match(typeMig, /REVOKE ALL ON FUNCTION public\.search_albums_local\(text\[\], integer, text\) FROM PUBLIC, anon, authenticated/);
+  assert.match(typeMig, /GRANT EXECUTE ON FUNCTION public\.search_albums_local\(text\[\], integer, text\) TO service_role/);
+
+  assert.match(route, /if \(searchType === 'album'\)/);
+  assert.match(route, /mergeVaried\(remoteConfirmed, extrasClean, localConfirmed\)/);
+  assert.match(route, /const album = known\.get\(id\) \|\| await getAlbumByIdResolved\(id, \{ allowSpotify: false \}\)/);
 });

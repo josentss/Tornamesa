@@ -9,6 +9,8 @@ import {
   searchSpotifyAlbums,
   getLocalAlbumsByIds,
   dedupeAlbums,
+  normalizeSearchType,
+  matchesAlbumType,
 } from '@/lib/albumResolve';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 import {
@@ -43,6 +45,7 @@ export async function GET(request) {
 
   try {
     const trimmed = q.trim();
+    const searchType = normalizeSearchType(searchParams.get('type'));
 
     const directId = extractSpotifyAlbumId(trimmed);
     if (directId) {
@@ -52,9 +55,10 @@ export async function GET(request) {
 
     // Global local catalog first, but never infer freshness from how many
     // albums it contains. Any query with expired freshness can refresh Spotify.
-    // Independent of each other, so they run together.
+    // Freshness stays keyed by query only so switching type filters never
+    // triggers additional Spotify requests.
     const [local, decision] = await Promise.all([
-      searchLocalAlbums(trimmed, 40),
+      searchLocalAlbums(trimmed, 40, { type: searchType }),
       reserveAlbumSearch(trimmed),
     ]);
 
@@ -82,24 +86,29 @@ export async function GET(request) {
       remote = await getLocalAlbumsByIds(await getRecentAlbumSearchIds(trimmed));
     }
 
+    // Curated hidden releases stay visible even when they already exist in local
+    // search results, so generic local matches cannot push them past TOTAL.
     const extras = [];
     try {
-      for (const id of matchCatalogExtras(trimmed)) {
-        if (
-          local.some((a) => a.id === id) ||
-          remote.some((a) => a.id === id)
-        ) {
-          continue;
+      const extraIds = matchCatalogExtras(trimmed);
+      if (extraIds.length) {
+        const known = new Map();
+        for (const a of [...remote, ...local]) {
+          if (a?.id && !known.has(a.id)) known.set(a.id, a);
         }
-        const album = await getAlbumByIdResolved(id, { allowSpotify: false });
-        if (album) extras.push(album);
+        for (const id of extraIds) {
+          const album = known.get(id) || await getAlbumByIdResolved(id, { allowSpotify: false });
+          if (album) extras.push(album);
+        }
       }
     } catch (e) {
       console.warn('catalog extras:', e.message);
     }
 
     const strip = (list) =>
-      (list || []).map(({ _score, _noise, ...rest }) => rest);
+      (list || [])
+        .map(({ _score, _noise, ...rest }) => rest)
+        .filter((album) => matchesAlbumType(album, searchType));
 
     const remoteClean = strip(remote);
     const localClean = strip(local);
@@ -120,18 +129,35 @@ export async function GET(request) {
       }
     };
 
-    if (localClean.length === 0 && extrasClean.length === 0) {
-      take(remoteClean, TOTAL);
-    } else if (remoteClean.length === 0) {
-      take(extrasClean, TOTAL);
-      take(localClean, TOTAL - out.length);
+    const mergeVaried = (remoteList, extrasList, localList) => {
+      if (localList.length === 0 && extrasList.length === 0) {
+        take(remoteList, TOTAL);
+      } else if (remoteList.length === 0) {
+        take(extrasList, TOTAL);
+        take(localList, TOTAL - out.length);
+      } else {
+        take(remoteList, SPOTIFY_SLOTS);
+        take(extrasList, LOCAL_SLOTS);
+        take(localList, TOTAL - out.length);
+        take(remoteList, TOTAL - out.length);
+        take(localList, TOTAL - out.length);
+        take(extrasList, TOTAL - out.length);
+      }
+    };
+
+    if (searchType === 'album') {
+      const remoteConfirmed = remoteClean.filter((a) => a.albumType === 'album');
+      const remoteLegacy = remoteClean.filter((a) => a.albumType == null);
+      const localConfirmed = localClean.filter((a) => a.albumType === 'album');
+      const localLegacy = localClean.filter((a) => a.albumType == null);
+
+      mergeVaried(remoteConfirmed, extrasClean, localConfirmed);
+      if (out.length < TOTAL) {
+        take(remoteLegacy, TOTAL - out.length);
+        take(localLegacy, TOTAL - out.length);
+      }
     } else {
-      take(remoteClean, SPOTIFY_SLOTS);
-      take(extrasClean, LOCAL_SLOTS);
-      take(localClean, TOTAL - out.length);
-      take(remoteClean, TOTAL - out.length);
-      take(localClean, TOTAL - out.length);
-      take(extrasClean, TOTAL - out.length);
+      mergeVaried(remoteClean, extrasClean, localClean);
     }
 
     const clean = dedupeAlbums(out).slice(0, TOTAL);
@@ -160,6 +186,7 @@ export async function GET(request) {
     else res.headers.set('X-Search-Source', 'local');
 
     res.headers.set('X-Search-Freshness', searchFreshness);
+    res.headers.set('X-Search-Type', searchType);
     if (!decision.fetchRemote) res.headers.set('X-Search-Remote-Skipped', searchFreshness);
 
     if (spotifyErrMsg) {

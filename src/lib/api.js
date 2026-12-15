@@ -50,9 +50,9 @@ async function authHeadersOptional() {
 }
 
 export const api = {
-  searchAlbums: (query, type = 'album') =>
+  searchAlbums: (query, type = 'all') =>
     fetchApi(
-      `/api/search?q=${encodeURIComponent(query)}&type=${encodeURIComponent(type || 'album')}`,
+      `/api/search?q=${encodeURIComponent(query)}&type=${encodeURIComponent(type || 'all')}`,
       { cache: 'no-store' }
     ),
 
