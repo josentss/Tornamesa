@@ -228,23 +228,22 @@ export async function getAlbumByIdResolved(id, { allowSpotify = true } = {}) {
 
 // local search
 const LOCAL_ALBUM_COLUMNS = 'spotify_id, title, artist, cover_url, release_date';
-// PostgREST / Postgres codes for "function not found": the code can be deployed
-// before the migration, in which case search degrades instead of failing.
-const RPC_MISSING = new Set(['PGRST202', '42883']);
-
 // Every word of the query must appear in "title artist"; accents, case and
-// punctuation are ignored (see search_albums_local in the migration).
+// punctuation are ignored (see search_albums_local in the migrations).
 async function fetchLocalCandidates(supabase, tokens, pool) {
   const { data, error } = await supabase.rpc('search_albums_local', {
     p_tokens: tokens,
     p_limit: pool,
   });
   if (!error) return data || [];
-  if (!RPC_MISSING.has(error.code)) throw error;
 
-  // Before the migration: the whole phrase must sit inside one column. Tokens
-  // are normalised (letters and digits only), so the filter cannot be broken
-  // by parentheses, commas or quotes typed by the user.
+  // Any failure of the function (not deployed yet, a type mismatch, a timeout)
+  // must not silence local search: log it and use the plain query instead.
+  console.warn('search_albums_local failed, using plain search:', error.code, error.message);
+
+  // The whole phrase must sit inside one column. Tokens are normalised
+  // (letters and digits only), so the filter cannot be broken by parentheses,
+  // commas or quotes typed by the user.
   const phrase = tokens.join(' ');
   const fallback = await supabase
     .from('albums')
