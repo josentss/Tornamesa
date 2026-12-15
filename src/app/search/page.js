@@ -55,7 +55,7 @@ function AlbumCard({ album, showTypeBadge }) {
         <ArtistLinks album={album} />
       </p>
       {typeLabel && (
-        <p className="text-[11px] text-stone-500 mt-0.5">{typeLabel}</p>
+        <p className="text-xs text-stone-400 mt-0.5">{typeLabel}</p>
       )}
     </div>
   );
