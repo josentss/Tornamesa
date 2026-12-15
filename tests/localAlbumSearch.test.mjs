@@ -68,9 +68,10 @@ test('scoring: noise words only sink results the person did not ask for', () => 
   assert.ok(scoreLocalMatch('tenacious d tribute', tribute) > 0);
 });
 
-test('local search uses the RPC and degrades safely when the migration is missing', () => {
+test('local search uses the RPC and degrades to a plain query on any RPC failure', () => {
   assert.match(resolve, /rpc\('search_albums_local'/);
-  assert.match(resolve, /RPC_MISSING\.has\(error\.code\)/);
+  assert.doesNotMatch(resolve, /RPC_MISSING/);
+  assert.match(resolve, /search_albums_local failed, using plain search/);
   assert.match(resolve, /const tokens = searchTokens\(query\)/);
   // The user's raw text is never interpolated into a PostgREST filter again.
   const fn = resolve.slice(resolve.indexOf('export async function searchLocalAlbums'),
@@ -98,4 +99,13 @@ test('the migration is server-only and cannot be fed raw SQL', () => {
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.search_albums_local\(text\[\], integer\) TO service_role/);
   assert.match(migration, /format\(' AND %s LIKE %L'/);
   assert.match(migration, /gin_trgm_ops/);
+});
+
+test('the RPC returns text whatever the column types are (varchar columns broke it in production)', () => {
+  const fix = readFileSync(new URL('../supabase/migrations/20261215_01_fix_search_albums_local_types.sql', import.meta.url), 'utf8');
+  for (const col of ['spotify_id', 'title', 'artist', 'cover_url', 'release_date']) {
+    assert.match(fix, new RegExp(`a\\.${col}::text`), `${col} must be cast to text`);
+  }
+  assert.match(fix, /REVOKE ALL ON FUNCTION public\.search_albums_local\(text\[\], integer\) FROM PUBLIC, anon, authenticated/);
+  assert.match(fix, /GRANT EXECUTE ON FUNCTION public\.search_albums_local\(text\[\], integer\) TO service_role/);
 });
