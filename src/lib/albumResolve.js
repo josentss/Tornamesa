@@ -2,18 +2,12 @@ import { createSupabaseServer } from '@/lib/supabase-server';
 import { spotifyFetch } from '@/lib/spotify';
 import { persistArtistCredits } from '@/lib/artistCredits.mjs';
 import { albumRowFromSpotify } from '@/lib/albumMetadata.mjs';
+import { normalizeText, searchTokens } from '@/lib/searchText.mjs';
 
 // text helpers
-export function normalizeText(s) {
-  return String(s || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+// normalizeText lives in searchText.mjs (shared with the SQL normaliser); it is
+// re-exported here so existing imports keep working.
+export { normalizeText };
 
 export function extractSpotifyAlbumId(q) {
   const s = String(q || '').trim();
@@ -67,7 +61,7 @@ function mapDbRow(row) {
     title: row.title,
     artist: row.artist || 'Unknown',
     coverUrl: row.cover_url || null,
-    releaseDate: 'N/A',
+    releaseDate: row.release_date ? String(row.release_date).split('-')[0] : 'N/A',
     spotifyLink: `https://open.spotify.com/album/${row.spotify_id}`,
     source: 'db',
   };
@@ -79,7 +73,9 @@ export function scoreLocalMatch(query, row) {
   const title = normalizeText(row.title);
   const artist = normalizeText(row.artist);
 
-  if (NOISE_RE.test(row.title || '') || NOISE_RE.test(row.artist || '')) {
+  // "tribute", "karaoke"... only sink a result when the person did not ask for it.
+  if (!NOISE_RE.test(String(query || '')) &&
+      (NOISE_RE.test(row.title || '') || NOISE_RE.test(row.artist || ''))) {
     return -50;
   }
 
@@ -98,6 +94,15 @@ export function scoreLocalMatch(query, row) {
     if (artist === t || artist.startsWith(t + ' ')) score += 12;
     else if (artist.includes(t)) score += 3;
     if (title.includes(t)) score += 4;
+  }
+
+  // "artist title" or "title artist" typed in full is the strongest signal; a
+  // query whose every word is covered by the pair beats a single-word overlap.
+  if (tokens.length > 1) {
+    const pair = `${artist} ${title}`;
+    const reversed = `${title} ${artist}`;
+    if (pair === q || reversed === q) score += 120;
+    else if (tokens.every((t) => pair.includes(t))) score += 30;
   }
 
   if (artist.split(' ').length > 6 && !artist.startsWith(q)) score -= 15;
@@ -222,31 +227,51 @@ export async function getAlbumByIdResolved(id, { allowSpotify = true } = {}) {
 }
 
 // local search
+const LOCAL_ALBUM_COLUMNS = 'spotify_id, title, artist, cover_url, release_date';
+// PostgREST / Postgres codes for "function not found": the code can be deployed
+// before the migration, in which case search degrades instead of failing.
+const RPC_MISSING = new Set(['PGRST202', '42883']);
+
+// Every word of the query must appear in "title artist"; accents, case and
+// punctuation are ignored (see search_albums_local in the migration).
+async function fetchLocalCandidates(supabase, tokens, pool) {
+  const { data, error } = await supabase.rpc('search_albums_local', {
+    p_tokens: tokens,
+    p_limit: pool,
+  });
+  if (!error) return data || [];
+  if (!RPC_MISSING.has(error.code)) throw error;
+
+  // Before the migration: the whole phrase must sit inside one column. Tokens
+  // are normalised (letters and digits only), so the filter cannot be broken
+  // by parentheses, commas or quotes typed by the user.
+  const phrase = tokens.join(' ');
+  const fallback = await supabase
+    .from('albums')
+    .select(LOCAL_ALBUM_COLUMNS)
+    .or(`title.ilike.%${phrase}%,artist.ilike.%${phrase}%`)
+    .limit(pool);
+  if (fallback.error) throw fallback.error;
+  return fallback.data || [];
+}
+
 export async function searchLocalAlbums(query, limit = 15) {
-  const q = sanitizeIlike(query);
-  if (q.length < 2) return [];
+  const tokens = searchTokens(query);
+  if (!tokens.length) return [];
 
   const take = clampSearchLimit(limit, 15);
+  const q = tokens.join(' ');
 
   try {
     const supabase = createSupabaseServer();
-    const { data, error } = await supabase
-      .from('albums')
-      .select('spotify_id, title, artist, cover_url')
-      .or(`title.ilike.%${q}%,artist.ilike.%${q}%`)
-      .limit(Math.max(take * 4, 40));
-
-    if (error) {
-      console.warn('searchLocalAlbums:', error.message);
-      return [];
-    }
+    const rows = await fetchLocalCandidates(supabase, tokens, Math.max(take * 4, 80));
 
     const minScore = q.length <= 3 ? 5 : 8;
 
-    return (data || [])
+    return rows
       .map((row) => ({
         album: mapDbRow(row),
-        score: scoreLocalMatch(q, row),
+        score: scoreLocalMatch(query, row),
       }))
       .filter((x) => x.album && x.score >= minScore)
       .sort((a, b) => b.score - a.score)
