@@ -52,8 +52,11 @@ export async function GET(request) {
 
     // Global local catalog first, but never infer freshness from how many
     // albums it contains. Any query with expired freshness can refresh Spotify.
-    const local = await searchLocalAlbums(trimmed, 40);
-    const decision = await reserveAlbumSearch(trimmed);
+    // Independent of each other, so they run together.
+    const [local, decision] = await Promise.all([
+      searchLocalAlbums(trimmed, 40),
+      reserveAlbumSearch(trimmed),
+    ]);
 
     let remote = [];
     let rateLimited = false;
