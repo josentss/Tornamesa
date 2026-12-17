@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
+import { iconButton, primaryButton, secondaryButton } from "@/components/ui";
 
 export default function SaveToListModal({
   open,
@@ -119,16 +120,17 @@ export default function SaveToListModal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-[#131e2c] border border-[#2a3645] rounded-t-2xl sm:rounded-xl shadow-2xl max-h-[80vh] flex flex-col"
+        className="w-full sm:max-w-md bg-[#131e2c] border border-[#2a3645] rounded-t-xl sm:rounded-xl shadow-2xl max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a3645]">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#2a3645]">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#f0f9ff]">
             Save to list
           </h3>
           <button
             onClick={onClose}
-            className="text-stone-400 hover:text-white text-lg leading-none"
+            aria-label="Close"
+            className={iconButton}
             type="button"
           >
             ✕
@@ -146,7 +148,7 @@ export default function SaveToListModal({
                     type="button"
                     onClick={() => toggleList(list)}
                     disabled={busyId === list.id}
-                    className="w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[#1f2b3a] transition-colors text-left disabled:opacity-50"
+                    className="w-full min-h-[48px] flex items-center gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[#1f2b3a] transition-colors text-left disabled:opacity-50"
                   >
                     <span
                       className={`w-5 h-5 rounded border flex items-center justify-center flex-shrink-0 text-xs ${
@@ -158,7 +160,7 @@ export default function SaveToListModal({
                       ✓
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-sm text-white truncate">
+                      <span className="block text-sm text-[#f0f9ff] truncate">
                         {list.name}
                       </span>
                       <span className="text-xs text-stone-400">
@@ -180,12 +182,12 @@ export default function SaveToListModal({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="List name"
-                className="flex-1 min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
+                className="flex-1 min-w-0 min-h-[44px] bg-[#0a0f16] border border-[#2a3645] rounded-[10px] px-3 py-2 text-base text-[#f0f9ff] placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
               />
               <button
                 type="submit"
                 disabled={creating || !newName.trim()}
-                className="text-sm font-semibold px-3 py-2 rounded-lg bg-[#7cc7e8] text-[#0a121c] disabled:opacity-50"
+                className={`${primaryButton} px-4 disabled:opacity-50`}
               >
                 {creating ? "..." : "Add"}
               </button>
@@ -194,7 +196,7 @@ export default function SaveToListModal({
             <button
               type="button"
               onClick={() => setShowCreate(true)}
-              className="w-full text-sm text-[#7cc7e8] hover:underline py-1"
+              className={`${secondaryButton} w-full text-[#7cc7e8]`}
             >
               + Create new list
             </button>

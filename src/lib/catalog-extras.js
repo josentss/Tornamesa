@@ -110,6 +110,96 @@ export const CATALOG_EXTRAS = [
     ],
   },
 
+  {
+    id: '30bTXMxsMsYn7QbwmDW3rj',
+    title: 'Allelujah! Dont Bend! Ascend!',
+    artist: 'Godspeed You! Black Emperor',
+    keywords: [
+      'allelujah! dont bend! ascend!',
+      'allelujah dont bend ascend',
+      'allelujah gybe',
+      'allelujah!',
+      'gybe',
+      'godspeed you black emperor',
+      'godspeed you',
+    ],
+  },
+
+  {
+    id: '7sh2Z8jj1iySpHRAnGd9w5',
+    title: 'F♯ A♯ ∞',
+    artist: 'Godspeed You! Black Emperor',
+    keywords: [
+      'f# a# ∞',
+      'f sharp a sharp infinity',
+      'f# a# infinity',
+      'fa sharp',
+      'gybe',
+      'godspeed you black emperor',
+      'godspeed you',
+    ],
+  },
+
+  {
+    id: '3ld6n4RnKT8mYYOhAOg2Kf',
+    title: 'Asunder, Sweet and Other Distress',
+    artist: 'Godspeed You! Black Emperor',
+    keywords: [
+      'asunder sweet and other distress',
+      'asunder sweet',
+      'asunder',
+      'other distress',
+      'gybe',
+      'godspeed you black emperor',
+      'godspeed you',
+    ],
+  },
+
+  {
+    id: '2eOMttZbB9lBc9LLMj56xj',
+    title: 'Luciferian Towers',
+    artist: 'Godspeed You! Black Emperor',
+    keywords: [
+      'luciferian towers',
+      'luciferian',
+      'luciferian towers gybe',
+      'gybe',
+      'godspeed you black emperor',
+      'godspeed you',
+    ],
+  },
+
+  {
+    id: '1RDLG5wi0a2Lrgdxs32tKL',
+    title: "G_d's Pee AT STATE'S END!",
+    artist: 'Godspeed You! Black Emperor',
+    keywords: [
+      "g_d's pee at state's end",
+      'gds pee at states end',
+      'gds pee',
+      'states end',
+      'gybe',
+      'godspeed you black emperor',
+      'godspeed you',
+    ],
+  },
+
+  {
+    id: '1qG30zCAZ30hsmA5wAlaQ3',
+    title: '“NO TITLE AS OF 13 FEBRUARY 2024 28,340 DEAD”',
+    artist: 'Godspeed You! Black Emperor',
+    keywords: [
+      'no title as of 13 february 2024 28340 dead',
+      'no title as of 13 february 2024',
+      '28,340 dead',
+      '28340 dead',
+      'no title gybe',
+      'gybe',
+      'godspeed you black emperor',
+      'godspeed you',
+    ],
+  },
+
   // agregar más:
   // {
   //   id: 'SPOTIFY_ALBUM_ID_22CHARS',

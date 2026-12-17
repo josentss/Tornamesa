@@ -14,14 +14,17 @@ import Toast from "@/components/Toast";
 import SaveToListModal from "@/components/album/SaveToListModal";
 import ArtistLinks from "@/components/ArtistLinks";
 import ReviewsSection from "@/components/album/ReviewsSection";
+import { panel, primaryButton, secondaryButton } from "@/components/ui";
 
-function StarRating({ value, onChange, size = "md" }) {
+function StarRating({ value, onChange }) {
   const [hovered, setHovered] = useState(0);
   const display = hovered || value || 0;
-  const starSize = size === "lg" ? "w-7 h-7" : "w-6 h-6";
 
   return (
-    <div className="flex items-center gap-0.5" onMouseLeave={() => setHovered(0)}>
+    <div
+      className="grid grid-cols-5 gap-1.5"
+      onMouseLeave={() => setHovered(0)}
+    >
       {Array.from({ length: 10 }, (_, i) => {
         const n = i + 1;
         const active = n <= display;
@@ -31,15 +34,16 @@ function StarRating({ value, onChange, size = "md" }) {
             type="button"
             onClick={() => onChange(n)}
             onMouseEnter={() => setHovered(n)}
-            className={`${starSize} flex items-center justify-center transition-transform hover:scale-110 focus:outline-none`}
+            className="min-h-[44px] w-full flex items-center justify-center rounded-[10px] bg-[#0a0f16]/70 border border-[#2a3645] hover:bg-[#1f2b3a] hover:border-[#3d5068] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cc7e8]"
             aria-label={`Rate ${n} out of 10`}
+            aria-pressed={value === n}
           >
             <svg
               viewBox="0 0 24 24"
-              className={`w-full h-full transition-colors duration-100 ${
+              className={`w-6 h-6 transition-colors duration-100 ${
                 active
                   ? "fill-yellow-400 text-yellow-400"
-                  : "fill-transparent text-stone-600"
+                  : "fill-transparent text-stone-400"
               }`}
               stroke="currentColor"
               strokeWidth="1.5"
@@ -53,11 +57,6 @@ function StarRating({ value, onChange, size = "md" }) {
           </button>
         );
       })}
-      {value > 0 && (
-        <span className="ml-2 text-sm font-semibold text-yellow-400 tabular-nums">
-          {value}/10
-        </span>
-      )}
     </div>
   );
 }
@@ -362,7 +361,7 @@ export default function AlbumPage({ params }) {
         <div className="flex flex-col md:flex-row gap-6 sm:gap-8 md:gap-10">
           {/* left */}
           <div className="w-full md:w-72 flex-shrink-0 flex flex-col gap-4 sm:gap-5 md:sticky md:top-24 self-start">
-            <div className="w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#1f2b3a] shadow-2xl shadow-black/50">
+            <div className="w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-lg overflow-hidden border border-[#2a3645] bg-[#131e2c] shadow-2xl shadow-black/50">
               {album.coverUrl && album.coverUrl !== failedCover ? (
                 <Image
                   onError={() => setFailedCover(album.coverUrl)}
@@ -375,28 +374,30 @@ export default function AlbumPage({ params }) {
                   sizes="(max-width: 768px) 280px, 288px"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-stone-600 text-sm">
+                <div className="w-full h-full flex items-center justify-center text-stone-400 text-sm">
                   No cover
                 </div>
               )}
             </div>
 
-            <div className="bg-[#131e2c]/90 backdrop-blur-sm border border-[#2a3645] rounded-xl p-4 sm:p-5 space-y-3">
+            <div className={`${panel} border border-[#2a3645] p-4 sm:p-5 space-y-2.5`}>
               {user ? (
                 <>
                   {!showRatePanel ? (
                     <>
                       <button
+                        type="button"
                         onClick={handleQuickLog}
                         disabled={isLogging}
-                        className="w-full bg-[#7cc7e8] text-[#0a121c] text-sm font-semibold py-2.5 rounded-lg hover:bg-[#a5d8f0] transition-all disabled:opacity-50 shadow-lg shadow-[#7cc7e8]/15"
+                        className={`${primaryButton} w-full disabled:opacity-50`}
                       >
                         {isLogging ? "Logging..." : "Log listen"}
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => setShowRatePanel(true)}
-                        className="w-full bg-[#1f2b3a] hover:bg-[#2a3645] text-sm font-semibold py-2.5 rounded-lg border border-[#2a3645] hover:border-[#3d5068] transition-all"
+                        className={`${secondaryButton} w-full`}
                       >
                         {userReview ? "Update rating" : "Rate & review"}
                       </button>
@@ -404,7 +405,7 @@ export default function AlbumPage({ params }) {
                       <button
                         type="button"
                         onClick={() => setSaveOpen(true)}
-                        className="w-full flex items-center justify-center gap-2 bg-[#1f2b3a] hover:bg-[#2a3645] text-sm font-semibold py-2.5 rounded-lg border border-[#2a3645] hover:border-[#3d5068] transition-all"
+                        className={`${secondaryButton} w-full`}
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -426,7 +427,7 @@ export default function AlbumPage({ params }) {
                       {userReview && (
                         <p className="text-xs text-stone-400 text-center pt-1">
                           Your rating:{" "}
-                          <span className="text-yellow-400 font-medium">
+                          <span className="text-yellow-400 font-semibold tabular-nums">
                             ★ {userReview.rating}/10
                           </span>
                         </p>
@@ -434,44 +435,55 @@ export default function AlbumPage({ params }) {
                     </>
                   ) : (
                     <form onSubmit={handleSubmitRating} className="space-y-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest">
                           {userReview ? "Update rating" : "Rate album"}
                         </h3>
                         <button
                           type="button"
                           onClick={() => setShowRatePanel(false)}
-                          className="text-stone-400 hover:text-white text-xs"
+                          className="min-h-[44px] px-3 -mr-2 inline-flex items-center rounded-[10px] text-xs font-semibold text-stone-400 hover:text-[#f0f9ff] hover:bg-[#1f2b3a] transition-colors"
                         >
                           Cancel
                         </button>
                       </div>
 
                       <div>
-                        <p className="text-xs text-stone-400 mb-2.5">
-                          Tap a star to rate
-                        </p>
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-xs text-stone-400">
+                            Tap a star to rate
+                          </p>
+                          {rating > 0 && (
+                            <span className="text-sm font-semibold text-yellow-400 tabular-nums">
+                              {rating}/10
+                            </span>
+                          )}
+                        </div>
                         <StarRating value={rating} onChange={setRating} />
                       </div>
 
                       <div>
-                        <label className="text-xs text-stone-400 block mb-1.5">
+                        <label
+                          htmlFor="album-review-text"
+                          className="text-xs text-stone-400 block mb-1.5"
+                        >
                           Review (optional)
                         </label>
                         <textarea
+                          id="album-review-text"
                           value={reviewText}
                           onChange={(e) => setReviewText(e.target.value)}
                           rows={4}
                           placeholder="What did you think?"
                           disabled={isSubmitting}
-                          className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-2.5 text-sm text-white resize-none focus:outline-none focus:border-[#7cc7e8] transition-colors leading-relaxed"
+                          className="w-full bg-[#0a0f16] border border-[#2a3645] rounded-[10px] p-3 text-base text-[#f0f9ff] placeholder:text-stone-400 resize-none focus:outline-none focus:border-[#7cc7e8] transition-colors leading-relaxed"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={isSubmitting || !rating}
-                        className="w-full bg-[#7cc7e8] text-[#0a121c] text-sm font-semibold py-2.5 rounded-lg hover:bg-[#a5d8f0] transition-all disabled:opacity-50"
+                        className={`${primaryButton} w-full disabled:opacity-50`}
                       >
                         {isSubmitting
                           ? "Saving..."
@@ -483,8 +495,8 @@ export default function AlbumPage({ params }) {
                   )}
                 </>
               ) : (
-                <p className="text-center text-sm text-stone-400 py-4">
-                  <Link href="/" className="text-[#7cc7e8] hover:underline">
+                <p className="text-center text-sm text-stone-400 py-2">
+                  <Link href="/auth/login" className="text-[#7cc7e8] font-semibold hover:underline">
                     Log in
                   </Link>{" "}
                   to log this album.
@@ -497,7 +509,7 @@ export default function AlbumPage({ params }) {
                 href={album.spotifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-center text-xs text-stone-400 hover:text-[#1db954] transition-colors"
+                className="min-h-[44px] flex items-center justify-center text-xs text-stone-400 hover:text-[#f0f9ff] hover:underline transition-colors"
               >
                 Open in Spotify ↗
               </a>
@@ -518,17 +530,17 @@ export default function AlbumPage({ params }) {
                 <span>{album.releaseDate}</span>
                 {album.totalDuration && (
                   <>
-                    <span className="text-stone-600">·</span>
-                    <span>{album.totalDuration}</span>
+                    <span className="text-stone-400" aria-hidden="true">·</span>
+                    <span className="tabular-nums">{album.totalDuration}</span>
                   </>
                 )}
                 {averageRating && (
                   <>
-                    <span className="text-stone-600">·</span>
-                    <span className="text-yellow-400 font-medium">
+                    <span className="text-stone-400" aria-hidden="true">·</span>
+                    <span className="text-yellow-400 font-semibold tabular-nums">
                       ★ {averageRating}/10
                     </span>
-                    <span className="text-stone-400 text-xs">
+                    <span className="text-stone-400 text-xs tabular-nums">
                       ({reviews.length})
                     </span>
                   </>
@@ -540,7 +552,7 @@ export default function AlbumPage({ params }) {
                   {album.genres.map((genre, idx) => (
                     <span
                       key={idx}
-                      className="bg-[#1f2b3a]/80 border border-[#2a3645] text-stone-300 px-2.5 py-0.5 rounded-full text-xs capitalize"
+                      className="bg-[#1f2b3a] border border-[#2a3645] text-stone-300 px-3 py-1 rounded-full text-xs capitalize"
                     >
                       {genre}
                     </span>
@@ -559,7 +571,11 @@ export default function AlbumPage({ params }) {
                     ? "Loading tracklist…"
                     : "Tracklist temporarily unavailable. Basic album details are shown."}
                   {!tracklistWaiting && isTracklistPaused(album) && (
-                    <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 underline hover:text-stone-300">
+                    <button
+                      type="button"
+                      onClick={() => setAttempt((n) => n + 1)}
+                      className="ml-2 inline-flex min-h-[44px] items-center underline text-[#7cc7e8] hover:text-[#a5d8f0]"
+                    >
                       Try again
                     </button>
                   )}
@@ -574,24 +590,24 @@ export default function AlbumPage({ params }) {
                 {groupTracksByDisc(album.tracks).discs.map(({ disc, tracks: discTracks }) => (
                   <div key={disc}>
                     {groupTracksByDisc(album.tracks).multi && (
-                      <p className="text-xs font-bold text-stone-400 uppercase tracking-widest pt-4 pb-1 px-2 sm:px-3">
+                      <p className="text-xs font-bold text-stone-400 uppercase tracking-widest pt-4 pb-1 px-2.5 sm:px-3">
                         Disc {disc}
                       </p>
                     )}
                     {discTracks.map((track, index) => (
                       <div
                         key={index}
-                        className="flex justify-between items-center py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg hover:bg-white/5 transition-colors"
+                        className="flex justify-between items-center min-h-[44px] py-2 px-2.5 sm:px-3 rounded-[10px] hover:bg-[#1f2b3a]/60 transition-colors"
                       >
-                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                          <span className="text-stone-600 text-xs w-5 text-right font-mono flex-shrink-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-stone-400 text-xs w-6 text-right tabular-nums flex-shrink-0">
                             {index + 1}
                           </span>
-                          <span className="text-sm text-stone-200 truncate">
+                          <span className="text-sm text-[#f0f9ff] truncate">
                             {track.name}
                           </span>
                         </div>
-                        <span className="text-stone-400 text-xs flex-shrink-0 ml-2 sm:ml-3">
+                        <span className="text-stone-400 text-xs tabular-nums flex-shrink-0 ml-3">
                           {track.duration}
                         </span>
                       </div>

@@ -58,7 +58,7 @@ export function AlbumSkeleton() {
     <Loading label="Loading album" className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-8 sm:pt-10 md:pt-14 pb-14">
       <div className="flex flex-col md:flex-row gap-6 sm:gap-8 md:gap-10">
         <div className="w-full md:w-72 flex-shrink-0 flex flex-col gap-4">
-          <div className={`w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-xl ${bone}`} />
+          <div className={`w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-lg ${bone}`} />
           <div className={`h-36 ${card} rounded-xl`} />
         </div>
         <div className="flex-1 min-w-0 space-y-4">
