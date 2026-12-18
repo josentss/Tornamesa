@@ -69,7 +69,7 @@ export default function ArtistHeader({ artist }) {
         <div className="min-w-0">
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight break-words leading-tight">{artist.name}</h1>
           <a href={artist.spotifyUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center text-sm text-stone-400 hover:text-stone-200 hover:underline mt-1">Open in Spotify ↗</a>
+            className="inline-block text-sm text-stone-400 hover:text-stone-200 hover:underline mt-2">Open in Spotify ↗</a>
         </div>
       </section>
     </>

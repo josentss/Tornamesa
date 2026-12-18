@@ -30,7 +30,7 @@ export default function ArtistReleasesClient({ id, group }) {
         </StatusScreen>
       ) : !artist ? <ReleasesSkeleton /> : (
         <main className="w-full max-w-6xl mx-auto flex-1 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 min-w-0">
-          <Link href={`/artist/${id}`} prefetch={false} className="inline-flex min-h-[44px] items-center text-sm text-stone-400 hover:text-stone-200 hover:underline">‹ {artist.name}</Link>
+          <Link href={`/artist/${id}`} prefetch={false} className="text-sm text-stone-400 hover:text-stone-200 hover:underline">‹ {artist.name}</Link>
           <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight">{label}</h1>
           {unverified && <p className="mt-2 text-xs text-stone-400">Saved releases · type unverified</p>}
           {albums.length > 0 ? (
