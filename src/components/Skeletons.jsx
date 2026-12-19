@@ -62,7 +62,7 @@ export function AlbumSkeleton() {
           <div className={`h-8 md:h-12 w-4/5 mx-auto md:mx-0 ${bone}`} />
           <div className={`h-5 w-1/2 mx-auto md:mx-0 ${bone}`} />
           <div className={`h-4 w-2/5 mx-auto md:mx-0 ${bone}`} />
-          <div className="flex gap-2 pt-2"><div className={`h-[50px] flex-1 md:max-w-[160px] ${bone}`} /><div className={`w-[50px] h-[50px] ${bone}`} /><div className={`w-[50px] h-[50px] ${bone}`} /></div>
+          <div className="flex gap-2 pt-2"><div className={`h-11 flex-1 md:max-w-[160px] ${bone}`} /><div className={`w-11 h-11 ${bone}`} /><div className={`w-11 h-11 ${bone}`} /></div>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-10 lg:items-start">

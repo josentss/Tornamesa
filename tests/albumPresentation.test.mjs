@@ -103,9 +103,9 @@ test('mobile action sheets sit against the bottom with safe-area padding and com
   assert.doesNotMatch(modal,/max-w-\[420px\]|100%_-_24px/);
   assert.match(modal,/h-11 w-11/);
   assert.match(modal,/md:max-w-2xl/);
-  assert.match(read('../src/components/album/AlbumOptions.jsx'),/min-h-\[48px\]/);
-  assert.match(read('../src/components/album/SaveToListModal.jsx'),/min-h-\[52px\]/);
-  assert.match(read('../src/app/album/[id]/page.js'),/w-full min-h-\[44px\] md:min-h-\[50px\]/);
+  assert.match(read('../src/components/album/AlbumOptions.jsx'),/min-h-\[44px\]/);
+  assert.match(read('../src/components/album/SaveToListModal.jsx'),/min-h-\[48px\]/);
+  assert.match(read('../src/app/album/[id]/page.js'),/w-full min-h-\[44px\] rounded-lg/);
 });
 
 test('full review offers Escape guidance on desktop and only textual reviews expose votes', () => {
@@ -115,4 +115,15 @@ test('full review offers Escape guidance on desktop and only textual reviews exp
   assert.match(section,/heading=\{<ReviewIdentity review=\{review\} stacked/);
   assert.match(section,/hidden md:inline text-sm text-stone-400">Esc to close/);
   assert.doesNotMatch(section.slice(section.indexOf('<AlbumDialog title="Full review"'),section.indexOf('</AlbumDialog>')),/line-clamp/);
+});
+
+test('track names are secondary to section headings and action dialogs stay compact', () => {
+  const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+  const page=read('../src/app/album/[id]/page.js');
+  assert.match(page,/font-normal text-stone-300 [^"]*">\{track.name\}/);
+  assert.match(page,/text-stone-400 font-normal [^"]*"><ArtistLinks/);
+  assert.match(page,/text-yellow-400 font-semibold">★ \{averageRating\}/);
+  const modal=read('../src/components/album/AlbumDialog.jsx');
+  assert.match(modal,/md:max-w-\[384px\]/);
+  assert.match(modal,/name="close" className="w-4 h-4"/);
 });

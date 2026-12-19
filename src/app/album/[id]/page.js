@@ -33,7 +33,7 @@ function StarRating({ value, onChange }) {
             className="min-w-0 h-11 flex items-center justify-center rounded focus-visible:outline focus-visible:outline-[#7cc7e8]"
             aria-label={`Rate ${n} out of 10`}>
             <AlbumIcon name="star" filled={n <= display}
-              className={`w-full max-w-[24px] h-6 md:max-w-[28px] md:h-7 ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
+              className={`w-full max-w-[20px] h-5 md:max-w-[22px] md:h-[22px] ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
           </button>
         );
       })}
@@ -41,7 +41,7 @@ function StarRating({ value, onChange }) {
   );
 }
 
-const secondary = "inline-flex min-h-[50px] items-center justify-center gap-2 px-3 md:px-4 rounded-xl bg-[#1f2b3a] border border-[#2a3645] text-[#f0f9ff] font-semibold text-sm sm:text-base hover:border-[#7cc7e8]/50 focus-visible:outline focus-visible:outline-[#7cc7e8] transition-colors";
+const secondary = "inline-flex min-h-[44px] items-center justify-center gap-2 px-2 md:px-3 rounded-lg bg-[#1f2b3a] border border-[#2a3645] text-[#f0f9ff] font-semibold text-sm hover:border-[#7cc7e8]/50 focus-visible:outline focus-visible:outline-[#7cc7e8] transition-colors";
 
 export default function AlbumPage({ params }) {
   const { user } = useAuth();
@@ -327,23 +327,23 @@ export default function AlbumPage({ params }) {
         userId={user.id} albumId={album.id} />}
       {user && activePanel === "rate" && (
         <AlbumDialog title="Rate & review" onClose={closePanel} busy={isSubmitting}>
-          <form onSubmit={handleSubmitRating} className="space-y-3.5 md:space-y-5">
+          <form onSubmit={handleSubmitRating} className="space-y-3">
             <div>
-              <div className="flex items-baseline justify-between gap-3 mb-1 md:mb-2">
+              <div className="flex items-baseline justify-between gap-3 mb-0.5">
                 <span className="text-sm text-stone-400">Your rating</span>
-                <output className="text-lg md:text-xl font-bold tabular-nums text-yellow-400">{rating || 0}/10</output>
+                <output className="text-base font-semibold tabular-nums text-yellow-400">{rating || 0}/10</output>
               </div>
               <StarRating value={rating} onChange={setRating} />
             </div>
             <div>
-              <label htmlFor="album-review-text" className="block text-sm font-semibold mb-1.5 md:mb-2">Review <span className="font-normal text-stone-400">(optional)</span></label>
+              <label htmlFor="album-review-text" className="block text-sm font-semibold mb-1">Review <span className="font-normal text-stone-400">(optional)</span></label>
               <textarea id="album-review-text" value={reviewText} rows={3} onChange={(event) => setReviewText(event.target.value)}
                 placeholder="What did you think?" disabled={isSubmitting}
-                className="w-full bg-[#0a121c] border-[#2a3645] rounded-lg p-2.5 md:p-3 leading-relaxed focus:border-[#7cc7e8] resize-y min-h-[88px] md:min-h-[120px]" />
+                className="w-full bg-[#0a121c] border-[#2a3645] rounded-lg block p-2 leading-snug focus:border-[#7cc7e8] resize-y min-h-[76px]" />
             </div>
             {ratingError && <p role="alert" className="text-sm text-red-300 break-words">{ratingError}</p>}
             <button type="submit" disabled={isSubmitting || !rating}
-              className="w-full min-h-[44px] md:min-h-[50px] rounded-lg bg-[#7cc7e8] text-[#0a121c] text-sm md:text-base font-semibold hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
+              className="w-full min-h-[44px] rounded-lg bg-[#7cc7e8] text-[#0a121c] text-sm font-semibold hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
               {isSubmitting ? "Saving..." : userReview ? "Update rating" : "Save rating"}
             </button>
           </form>
@@ -379,7 +379,7 @@ export default function AlbumPage({ params }) {
 
             <div className="flex-1 min-w-0 text-center md:text-left">
               <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.12] break-words [overflow-wrap:anywhere]">{album.title}</h1>
-              <p className="text-base sm:text-lg md:text-xl text-[#7cc7e8] font-medium mt-2 md:mt-3 break-words [overflow-wrap:anywhere]"><ArtistLinks album={album} /></p>
+              <p className="text-base md:text-lg text-stone-400 font-normal mt-2 md:mt-3 break-words [overflow-wrap:anywhere]"><ArtistLinks album={album} /></p>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-1 mt-2 text-sm md:text-base text-stone-400 tabular-nums">
                 {album.releaseDate && album.releaseDate !== "N/A" && <span>{album.releaseDate}</span>}
                 {album.totalDuration && <span>{album.releaseDate && album.releaseDate !== "N/A" && <span aria-hidden="true" className="mr-2">·</span>}{album.totalDuration}</span>}
@@ -393,24 +393,24 @@ export default function AlbumPage({ params }) {
                 {user ? (
                   <>
                     <button type="button" onClick={handleQuickLog} disabled={isLogging}
-                      className="flex flex-1 md:flex-none min-w-0 min-h-[50px] items-center justify-center gap-2 px-3 md:px-5 rounded-xl bg-[#7cc7e8] text-[#0a121c] font-semibold text-sm sm:text-base hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
-                      <AlbumIcon name="plus" className="w-5 h-5 shrink-0" /> {isLogging ? "Logging..." : "Log listen"}
+                      className="flex flex-1 md:flex-none min-w-0 min-h-[44px] items-center justify-center gap-2 px-3 md:px-4 rounded-lg bg-[#7cc7e8] text-[#0a121c] font-semibold text-sm hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
+                      <AlbumIcon name="plus" className="w-4 h-4 shrink-0" /> {isLogging ? "Logging..." : "Log listen"}
                     </button>
                     <button type="button" onClick={openRate} aria-label={userReview ? `Update rating, ${userReview.rating} out of 10` : "Rate & review"}
-                      title={userReview ? "Update rating" : "Rate & review"} aria-haspopup="dialog" className={secondary + " shrink-0 w-[50px] md:w-auto"}>
-                      <AlbumIcon name="star" filled={Boolean(userReview)} className={`w-6 h-6 md:w-5 md:h-5 ${userReview ? "text-yellow-400" : ""}`} />
+                      title={userReview ? "Update rating" : "Rate & review"} aria-haspopup="dialog" className={secondary + " shrink-0 w-11 md:w-auto"}>
+                      <AlbumIcon name="star" filled={Boolean(userReview)} className={`w-[18px] h-[18px] shrink-0 ${userReview ? "text-yellow-400" : ""}`} />
                       <span className="hidden md:inline whitespace-nowrap">{userReview ? `Rate · ${userReview.rating}/10` : "Rate & review"}</span>
                     </button>
                     <button type="button" onClick={() => setActivePanel("save")} aria-label={savedSomewhere ? "Saved to list, manage lists" : "Save to list"} title="Save to list"
-                      aria-haspopup="dialog" className={secondary + " shrink-0 w-[50px] md:w-auto"}>
-                      <AlbumIcon name="bookmark" filled={savedSomewhere} className={`w-6 h-6 md:w-5 md:h-5 ${savedSomewhere ? "text-[#7cc7e8]" : ""}`} />
+                      aria-haspopup="dialog" className={secondary + " shrink-0 w-11 md:w-auto"}>
+                      <AlbumIcon name="bookmark" filled={savedSomewhere} className={`w-[18px] h-[18px] shrink-0 ${savedSomewhere ? "text-[#7cc7e8]" : ""}`} />
                       <span className="hidden md:inline whitespace-nowrap">{savedSomewhere ? "Saved" : "Save to list"}</span>
                     </button>
                   </>
                 ) : <Link href="/auth/login" className="min-h-[44px] flex items-center justify-center text-[#7cc7e8] hover:underline mx-auto md:mx-0">Log in to log this album</Link>}
                 <button type="button" onClick={() => setActivePanel("options")} aria-label="Album options" title="Album options" aria-haspopup="dialog"
-                  className={secondary.replace("inline-flex ", "") + " hidden md:inline-flex w-[50px] !px-0 shrink-0"}>
-                  <AlbumIcon name="more" />
+                  className={secondary.replace("inline-flex ", "") + " hidden md:inline-flex w-11 !px-0 shrink-0"}>
+                  <AlbumIcon name="more" className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -437,7 +437,7 @@ export default function AlbumPage({ params }) {
                     {discTracks.map((track, index) => (
                       <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto] md:grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 md:gap-2 min-h-[52px] md:min-h-[40px] py-3 md:py-1.5 border-b border-[#2a3645]">
                         <span className="text-sm text-stone-400 tabular-nums">{index + 1}</span>
-                        <span className="text-base font-medium leading-snug break-words [overflow-wrap:anywhere]">{track.name}</span>
+                        <span className="text-[15px] font-normal text-stone-300 leading-snug break-words [overflow-wrap:anywhere]">{track.name}</span>
                         <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">{track.duration}</span>
                       </li>
                     ))}

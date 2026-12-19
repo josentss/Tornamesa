@@ -75,3 +75,6 @@ Diseño definitivo proporcionado por el propietario el 19/12/2026. Se conservan 
 - Sin cambios de cuota, esquema ni catálogo extra; la API de votos refuerza la restricción existente de la interfaz: solo reseñas con texto admiten votos nuevos (se permite retirar un voto antiguo). Se preservan permisos y privacidad.
 
 - Pulido visual tras revisión del propietario: pistas de 40 px en escritorio (52 px en móvil), distancias más contenidas en escritorio y Open in Spotify exclusivamente en los tres puntos. Los paneles de acciones móviles ocupan todo el ancho y se unen al borde inferior con radio superior moderado; controles de al menos 44 px, textos legibles y cierre/teclado/área segura sin cambios. La ventana de lectura completa de reseñas conserva su tamaño.
+
+- Jerarquía de la ficha: encabezados en negrita, canciones en gris claro de peso normal y artistas en gris con acento al interactuar. Acciones de 44 px, diálogos de acción de hasta 384 px en escritorio y cierre visual reducido sin perder superficie táctil.
+- Navegación móvil global: cinco SVG de 20 px en una fila de 48 px más borde y área segura. Los nombres se conservan como etiquetas accesibles, sin texto visible.

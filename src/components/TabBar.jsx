@@ -25,18 +25,17 @@ export default function TabBar() {
   return (
     <>
       {/* Keeps the end of every page reachable above the fixed bar. */}
-      <div aria-hidden="true" className="md:hidden shrink-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))]" />
+      <div aria-hidden="true" className="md:hidden shrink-0 h-[calc(3rem+1px+env(safe-area-inset-bottom,0px))]" />
       <nav aria-label="Main"
         className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[#2a3645] bg-[#0a0f16]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]">
-        <ul className="flex h-16">
+        <ul className="flex h-12">
           {tabs.map(([id, label, href]) => (
             <li key={id} className="flex-1 min-w-0">
-              <Link href={href} aria-current={current === id ? 'page' : undefined}
-                className={`flex h-full flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
+              <Link href={href} aria-label={label} title={label} aria-current={current === id ? 'page' : undefined}
+                className={`flex h-full items-center justify-center focus-visible:outline focus-visible:outline-offset-[-3px] focus-visible:outline-[#7cc7e8] transition-colors ${
                   current === id ? 'text-[#7cc7e8]' : 'text-stone-400'
                 }`}>
-                <NavIcon name={id} />
-                {label}
+                <NavIcon name={id} className="w-5 h-5" />
               </Link>
             </li>
           ))}

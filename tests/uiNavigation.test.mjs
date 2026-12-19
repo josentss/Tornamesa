@@ -46,3 +46,12 @@ test('one set of tones, 12px minimum text and 16px fields', () => {
   }
   assert.match(read('app/globals.css'), /textarea \{\s*font-size: 16px !important;/);
 });
+
+test('icon-only phone tabs keep their accessible names and reserve space below the page', () => {
+  const bar = read('components/TabBar.jsx');
+  assert.match(bar, /aria-label=\{label\}/);
+  assert.match(bar, /aria-current=\{current === id/);
+  assert.match(bar, /<NavIcon name=\{id\} className="w-5 h-5" \/>[\s]*<\/Link>/);
+  assert.match(bar, /flex h-12/);
+  assert.match(bar, /3rem\+1px\+env\(safe-area-inset-bottom/);
+});
