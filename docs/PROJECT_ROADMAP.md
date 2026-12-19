@@ -1,6 +1,6 @@
 # Tornamesa — hoja de ruta
 
-**Actualizado:** 2026-12-05 · Aquí solo va lo que está **en proceso** y lo que **falta**. Lo terminado sale de esta guía y queda en el historial de PR y en los documentos de `docs/`.
+**Actualizado:** 2026-12-19 · Aquí solo va lo que está **en proceso** y lo que **falta**. Lo terminado sale de esta guía y queda en el historial de PR y en los documentos de `docs/`.
 
 **Estados:** En curso = PR abierto · Verificar = fusionado o entregado, falta comprobarlo · Pendiente = aceptado, sin empezar · Idea = sin aprobar ni diseñar.
 
@@ -8,13 +8,13 @@
 
 | Tarea | Estado | Para cerrarla |
 |---|---|---|
-| **Rediseño de la interfaz · etapas 1 y 2 de 5** ([detalle](ui-redesign.md)) | Verificar | Etapas 1, 2 y 2b aplicadas; este parche suaviza el tono (esquinas de 12 px en paneles y 10 px en botones). Revisar inicio y perfil en móvil y escritorio. |
+| **Rediseño de la interfaz · etapas 1, 2 y 3A de 5** ([detalle](ui-redesign.md)) | Verificar | Etapas 1, 2 y 2b aplicadas; este parche suaviza el tono (esquinas de 12 px en paneles y 10 px en botones). Revisar inicio y perfil en móvil y escritorio; verificar búsqueda dinámica (3A) y restauración al volver. |
 
 ## Siguiente, en este orden
 
 | Orden | Tarea | Estado | Alcance |
 |---|---|---|---|
-| 1 | **Rediseño · etapas 3 a 5** | Pendiente | Búsqueda (con conservar resultados al volver), álbum y artista; diario, tops y social; cuenta y acceso. Vista previa antes de cada pantalla sin maqueta. |
+| 1 | **Rediseño · etapas 3B a 5** | Pendiente | Álbum y artista; diario, tops y social; cuenta y acceso. Vista previa antes de cada pantalla sin maqueta. |
 | 2 | **Top personalizado** | Pendiente | Pantalla sobre `top_albums`: hasta 24 meses no consecutivos, atajos, mínimo y orden (escuchas, nota, reescuchas), filtros en la URL. Con 12 meses equivalentes debe dar lo mismo que el anual. |
 | 3 | **A4 · Lo popular en Tornamesa en la página de artista** | Pendiente | Hasta cinco lanzamientos según escuchas reales, con umbrales mínimos y sin exponer datos de perfiles privados. |
 | 4 | **SEO** | Pendiente | Por etapas: (1) inventario de qué se puede indexar sin exponer nada privado; (2) metadatos de álbum desde el servidor; (3) `sitemap` y `robots`, que hoy no existen; (4) rendimiento y Search Console. |

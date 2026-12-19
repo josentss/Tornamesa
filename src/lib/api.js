@@ -22,7 +22,7 @@ const fetchApi = async (endpoint, options = {}) => {
     });
     return await handleResponse(response);
   } catch (error) {
-    console.error(`API Error [${endpoint}]:`, error.message);
+    if (error.name !== 'AbortError') console.error(`API Error [${endpoint}]:`, error.message);
     throw error;
   }
 };
@@ -50,14 +50,14 @@ async function authHeadersOptional() {
 }
 
 export const api = {
-  searchAlbums: (query, type = 'all') =>
+  searchAlbums: (query, type = 'all', { signal, localOnly = false } = {}) =>
     fetchApi(
-      `/api/search?q=${encodeURIComponent(query)}&type=${encodeURIComponent(type || 'all')}`,
-      { cache: 'no-store' }
+      `/api/search?q=${encodeURIComponent(query)}&type=${encodeURIComponent(type || 'all')}${localOnly ? '&scope=local' : ''}`,
+      { cache: 'no-store', signal }
     ),
 
-  searchArtists: (query) =>
-    fetchApi(`/api/search/artists?q=${encodeURIComponent(query)}`, { cache: 'no-store' }),
+  searchArtists: (query, { signal, localOnly = false } = {}) =>
+    fetchApi(`/api/search/artists?q=${encodeURIComponent(query)}${localOnly ? '&scope=local' : ''}`, { cache: 'no-store', signal }),
 
   getAlbumDetails: (id) => fetchApi(`/api/albums/${id}`, { cache: 'no-store' }),
 

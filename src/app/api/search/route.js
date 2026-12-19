@@ -47,10 +47,12 @@ export async function GET(request) {
   try {
     const trimmed = q.trim();
     const searchType = normalizeSearchType(searchParams.get('type'));
+    // Live typing previews must never reserve or spend a Spotify request.
+    const localOnly = searchParams.get('scope') === 'local';
 
     const directId = extractSpotifyAlbumId(trimmed);
     if (directId) {
-      const album = await getAlbumByIdResolved(directId);
+      const album = await getAlbumByIdResolved(directId, { allowSpotify: !localOnly });
       return NextResponse.json(album ? await attachAlbumArtistCredits(createSupabaseServer(), [album]) : []);
     }
 
@@ -58,13 +60,15 @@ export async function GET(request) {
     // albums it contains. Any query with expired freshness can refresh Spotify.
     // Freshness stays keyed by query only so switching type filters never
     // triggers additional Spotify requests.
-    const [local, decision] = await Promise.all([
+    const [local, decision] = localOnly
+      ? [await searchLocalAlbums(trimmed, 40, { type: searchType }), { fetchRemote: false, reason: 'local-preview' }]
+      : await Promise.all([
       searchLocalAlbums(trimmed, 40, { type: searchType }),
       reserveAlbumSearch(trimmed),
     ]);
 
     const exactExtraId = matchExactCatalogExtraId(trimmed);
-    const canFetchExtras = searchType === 'all' || searchType === 'album';
+    const canFetchExtras = !localOnly && (searchType === 'all' || searchType === 'album');
     const loadExtras = (known, allowRemote, exactOnly = false) =>
       resolveCatalogExtras(trimmed, {
         known,
@@ -103,7 +107,7 @@ export async function GET(request) {
         if (err?.status === 429) rateLimited = true;
         searchFreshness = 'spotify-unavailable';
       }
-    } else {
+    } else if (!localOnly) {
       // A recent Spotify search should not disappear from the list on reload.
       // Recover its ordered IDs from short-lived cache, then read Supabase.
       remote = await getLocalAlbumsByIds(await getRecentAlbumSearchIds(trimmed));

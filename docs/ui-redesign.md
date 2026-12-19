@@ -18,7 +18,8 @@ Diseño aprobado el 2026-12-05: [guía con maquetas (PDF)](ui-redesign-guia.pdf)
 |---|---|---|
 | 1 | Colores, tamaños, botones y paneles comunes, cabecera y barra inferior | Hecha |
 | 2 | Inicio y perfil | Verificar |
-| 3 | Búsqueda (filtro, «+», conservar resultados), álbum y artista | Pendiente |
+| 3A | Búsqueda dinámica adaptable, filtros y restauración al volver | Verificar |
+| 3B–3C | Álbum y artista | Pendiente |
 | 4 | Diario, tops, comparar, descubrir, listas y reseñas | Pendiente |
 | 5 | Ajustes, bienvenida, registro, acceso y páginas restantes | Pendiente |
 
@@ -55,3 +56,11 @@ Reglas:
 - Gráfico de notas: barras tenues y la nota más repetida en celeste. Los ejes salen de `ratingTicks` (`src/lib/profileFormat.js`).
 - Activity muestra el día de cada registro (`formatActivityDay`), leído del texto sin convertir zonas horarias.
 - El esqueleto de carga (`ProfileSkeleton`) copia este orden y la rejilla de escritorio.
+
+## Búsqueda (3A)
+
+Dirección visual aprobada: campo único con lupa y limpiar, sin botón Search visible ni registro rápido («+» descartado hasta nueva aprobación).
+- Filtros de 44 px, con wrap en pantallas estrechas para que todos se vean completos. Artistas con nombre debajo, rejilla adaptable (2–6 columnas), textos largos con saltos; discos 2–5 columnas y portadas cuadradas sin recortar los títulos. Cabecera y barra inferior existentes.
+- Búsqueda local tras 500 ms y búsqueda normal tras 1200 ms de pausa, espaciada al menos 2500 ms entre búsquedas automáticas completas. Enter adelanta la consulta normal. Ambas rutas de búsqueda aceptan `scope=local`, que no reserva frescura ni llama a Spotify, incluidos los extras. La consulta normal conserva las protecciones de cuota, caché, frescura y resolución por ID.
+- Cancelación en el cliente y control de respuestas fuera de orden; restauración por pestaña durante 10 minutos al volver de un álbum/artista, con consulta, filtro, resultados y scroll. No se guardan datos privados ni historial persistente.
+- Verificar visualmente en 320, 360, 390, 768, 1024 y 1440 px; probar teclado, borrar, cambiar filtro, búsquedas rápidas y volver desde una ficha. No hay migración SQL.

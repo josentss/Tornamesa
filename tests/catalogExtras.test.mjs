@@ -169,8 +169,8 @@ test('specific aliases never spend an extra quota slot on unrelated band release
 
 // Run the actual route with isolated dependencies, so tests cover execution
 // order, not just a copy of the route's algorithm or static source patterns.
-async function routeFixture({ missing = false, fresh = false } = {}) {
-  const f = fixture({ fail: missing ? [ids[6]] : [] });
+async function routeFixture({ missing = false, fresh = false, localOnly = false } = {}) {
+  const f = fixture({ initial: localOnly ? [ids[6]] : [], fail: missing ? [ids[6]] : [] });
   const calls = [];
   const other = Array.from({length: 10}, (_, i) => ({
     id: 'other-' + i, title: 'Unrelated ' + i, artist: 'Other', albumType: 'album',
@@ -181,26 +181,32 @@ async function routeFixture({ missing = false, fresh = false } = {}) {
     matchExactCatalogExtraId, resolveCatalogExtras,
     createSupabaseServer: () => ({}),
     attachAlbumArtistCredits: async (_, albums) => albums,
-    extractSpotifyAlbumId: () => null,
-    getAlbumByIdResolved: async id => { calls.push('id:' + id); return f.options.resolveRemote(id); },
+    extractSpotifyAlbumId: q => /^[A-Za-z0-9]{22}$/.test(q) ? q : null,
+    getAlbumByIdResolved: async (id, options) => {
+      if (localOnly) {
+        assert.equal(options?.allowSpotify, false);
+        return f.db.get(id) || null;
+      }
+      calls.push('id:' + id); return f.options.resolveRemote(id);
+    },
     searchLocalAlbums: async () => [],
-    searchSpotifyAlbums: async () => { calls.push('search'); return other; },
+    searchSpotifyAlbums: async () => { assert.equal(localOnly, false); calls.push('search'); return other; },
     getLocalAlbumsByIds: f.options.loadLocal,
     dedupeAlbums: albums => [...new Map(albums.map(a => [a.id, a])).values()],
     normalizeSearchType: type => type || 'all',
     matchesAlbumType: (a, type) => type === 'all' || a.albumType === type,
     rateLimit: async () => ({ok:true}), clientKey: () => 'test',
     rateLimitResponse: () => assert.fail('unexpected rate limit'),
-    reserveAlbumSearch: async () => ({fetchRemote: !fresh, reason: fresh ? 'recently-refreshed' : 'new'}),
+    reserveAlbumSearch: async () => { assert.equal(localOnly, false); return {fetchRemote: !fresh, reason: fresh ? 'recently-refreshed' : 'new'}; },
     confirmAlbumSearchSuccess: async () => {},
-    getRecentAlbumSearchIds: async () => [],
-    reserveCatalogExtra: f.options.reserve,
+    getRecentAlbumSearchIds: async () => { assert.equal(localOnly, false); return []; },
+    reserveCatalogExtra: async id => { assert.equal(localOnly, false); return f.options.reserve(id); },
   };
   const source = read('../src/app/api/search/route.js').replace(/^import[\s\S]*?;\n/gm, '');
   const bindings = 'const {' + Object.keys(globalThis[key]).join(',') + '} = globalThis.' + key + ';\n';
   try {
     const { GET } = await load(bindings + source + '\n// fixture ' + Math.random());
-    return { call: (q, type='all') => GET(new Request('https://example.test/api/search?q=' + encodeURIComponent(q) + '&type=' + type)), calls };
+    return { call: (q, type='all') => GET(new Request('https://example.test/api/search?q=' + encodeURIComponent(q) + '&type=' + type + (localOnly ? '&scope=local' : ''))), calls };
   } finally {
     delete globalThis[key];
   }
@@ -231,4 +237,16 @@ test('broad band searches retain normal search-first order and two-attempt cap',
   const f = await routeFixture();
   await f.call('gybe');
   assert.deepEqual(f.calls, ['search', 'id:' + ids[0], 'id:' + ids[1]]);
+});
+
+test('local previews return saved curated results and direct IDs without Spotify or freshness reservations', async () => {
+  const f = await routeFixture({ localOnly: true });
+  for (const query of ['gds pee', 'gybe', ids[6]]) {
+    const response = await f.call(query);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).map(a => a.id), [ids[6]]);
+  }
+  assert.deepEqual(f.calls, []);
+  const hidden = await f.call(ids[4]);
+  assert.deepEqual(await hidden.json(), []);
 });
