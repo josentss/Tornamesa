@@ -17,7 +17,7 @@ function notFound() {
 async function loadVisibleReview(supabase, viewer, reviewId) {
   const { data: review, error } = await supabase
     .from('reviews')
-    .select('id, user_id')
+    .select('id, user_id, review_text')
     .eq('id', reviewId)
     .maybeSingle();
   if (error) throw error;
@@ -75,6 +75,15 @@ export async function PUT(request, { params }) {
     if (review.user_id === viewer.id) {
       return NextResponse.json(
         { error: 'You cannot vote on your own review' },
+        { status: 400 }
+      );
+    }
+
+    // Ratings without written reviews cannot receive votes. A removal is still
+    // allowed so that an old vote can be cleared if the author removes the text.
+    if (value !== 0 && !review.review_text?.trim()) {
+      return NextResponse.json(
+        { error: 'Only written reviews can receive votes' },
         { status: 400 }
       );
     }

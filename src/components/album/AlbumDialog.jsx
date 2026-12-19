@@ -36,10 +36,10 @@ export default function AlbumDialog({ title, onClose, children, wide = false, bu
   }, []);
 
   const dismiss = () => { if (!busy) onClose(); };
-  // Action sheets are inset on phones; the full review retains its reading width.
+  // Sheets meet the bottom edge (or the top of the keyboard), keeping compact controls.
   const mobileSurface = wide
     ? "bottom-[var(--album-dialog-bottom,0px)] m-0 w-full max-w-none rounded-t-[24px] max-h-[var(--album-dialog-max,90dvh)]"
-    : "bottom-[calc(var(--album-dialog-bottom,0px)_+_max(8px,env(safe-area-inset-bottom)))] mx-auto my-0 w-[calc(100%_-_24px)] max-w-[420px] rounded-xl max-h-[calc(var(--album-dialog-max,90dvh)_-_max(8px,env(safe-area-inset-bottom)))]";
+    : "bottom-[var(--album-dialog-bottom,0px)] m-0 w-full max-w-none rounded-t-[18px] rounded-b-none max-h-[var(--album-dialog-max,90dvh)]";
   return (
     <dialog ref={ref} aria-label={title} aria-modal="true"
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
@@ -52,7 +52,7 @@ export default function AlbumDialog({ title, onClose, children, wide = false, bu
           onPointerCancel={() => { dragStart.current = null; }}>
           <span className={`${wide ? "w-10 h-1.5" : "w-8 h-1"} bg-[#2a3645] rounded-full`} />
         </div>
-        <div className={wide ? "px-5 pt-3 md:pt-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-6 md:pb-6" : "px-4 pt-1.5 pb-4 md:px-6 md:pt-5 md:pb-6"}>
+        <div className={wide ? "px-5 pt-3 md:pt-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-6 md:pb-6" : "px-4 pt-1.5 pb-[max(16px,env(safe-area-inset-bottom))] md:px-6 md:pt-5 md:pb-6"}>
         <div className={`flex items-center justify-between gap-3 ${wide ? "mb-4" : "mb-2.5 md:mb-4"}`}>
           {heading || <h2 className={`font-semibold leading-snug break-words ${wide ? "text-xl font-bold" : "text-lg md:text-xl"}`}>{title}</h2>}
           <button ref={closeRef} type="button" disabled={busy} onClick={dismiss} aria-label="Close dialog" title="Close"

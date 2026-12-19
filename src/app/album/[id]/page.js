@@ -17,6 +17,7 @@ import ReviewsSection from "@/components/album/ReviewsSection";
 import AlbumDialog from "@/components/album/AlbumDialog";
 import AlbumIcon from "@/components/album/AlbumIcon";
 import AlbumOptions from "@/components/album/AlbumOptions";
+import AlbumMobileHeader from "@/components/album/AlbumMobileHeader";
 import { averageAlbumRating, coverAmbientColor } from "@/lib/albumPresentation.mjs";
 
 function StarRating({ value, onChange }) {
@@ -261,7 +262,8 @@ export default function AlbumPage({ params }) {
   if (loading || !id) {
     return (
       <div className="flex flex-col min-h-screen bg-[#0a0f16]">
-        <Header user={user} />
+        <div className="hidden md:contents"><Header user={user} /></div>
+        <div className="mx-auto w-full px-4 sm:px-5 pt-3 md:hidden"><AlbumMobileHeader /></div>
         <AlbumSkeleton />
       </div>
     );
@@ -272,7 +274,8 @@ export default function AlbumPage({ params }) {
     const badLink = error?.status === 400 || error?.status === 404;
     return (
       <div className="flex flex-col min-h-screen bg-[#0a0f16]">
-        <Header user={user} />
+        <div className="hidden md:contents"><Header user={user} /></div>
+        <div className="mx-auto w-full px-4 sm:px-5 pt-3 md:hidden"><AlbumMobileHeader /></div>
         <StatusScreen
           title={badLink ? "Album not found" : "This album didn't load"}
           description={
@@ -316,7 +319,7 @@ export default function AlbumPage({ params }) {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff] relative min-w-0">
-      <Header user={user} />
+      <div className="hidden md:contents"><Header user={user} /></div>
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       {activePanel === "options" && <AlbumOptions album={album} onClose={closePanel} onToast={setToast} />}
@@ -363,12 +366,9 @@ export default function AlbumPage({ params }) {
           </div>
         )}
 
-        <main className="w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-7 pb-10 md:pb-9 min-w-0">
+        <main className="w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-3 md:pt-7 pb-10 md:pb-9 min-w-0">
+          <AlbumMobileHeader onOptions={() => setActivePanel("options")} />
           <div className="relative flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-5 min-w-0">
-            <button type="button" onClick={() => setActivePanel("options")} aria-label="Album options" title="Album options"
-              aria-haspopup="dialog" className="md:hidden absolute top-0 right-0 z-10 w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#0a121c]/80 text-[#f0f9ff] focus-visible:outline focus-visible:outline-[#7cc7e8]">
-              <AlbumIcon name="more" />
-            </button>
             <div className="w-[64%] max-w-[280px] mx-auto md:mx-0 md:w-[26%] md:shrink-0 aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#1f2b3a] shadow-lg shadow-black/30">
               {cover ? (
                 <Image onError={() => setFailedCover(cover)} onLoad={readCoverColor}
@@ -416,43 +416,38 @@ export default function AlbumPage({ params }) {
             </div>
           </div>
 
-          <section aria-label="Tracklist" className="mb-7 md:mb-6 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[#2a3645]">
-              <h2 className="text-xl md:text-2xl font-bold py-2">Tracklist</h2>
-              {album.spotifyUrl && (
-                <a href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-stone-300 hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
-                  Open in Spotify <AlbumIcon name="external" className="w-4 h-4 shrink-0" />
-                </a>
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-10 lg:items-start min-w-0">
+            <section aria-label="Tracklist" className="min-w-0">
+              <h2 className="text-xl md:text-2xl font-bold pb-3 md:pb-2 border-b border-[#2a3645]">Tracklist</h2>
+              {(!album.tracks || album.tracks.length === 0) && (
+                <p className="text-sm text-stone-400 py-3">
+                  {tracklistWaiting && isTracklistPaused(album)
+                    ? "Loading tracklist…"
+                    : "Tracklist temporarily unavailable. Basic album details are shown."}
+                  {!tracklistWaiting && isTracklistPaused(album) && (
+                    <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 min-h-[44px] underline hover:text-stone-300">Try again</button>
+                  )}
+                </p>
               )}
-            </div>
-            {(!album.tracks || album.tracks.length === 0) && (
-              <p className="text-sm text-stone-400 py-3">
-                {tracklistWaiting && isTracklistPaused(album)
-                  ? "Loading tracklist…"
-                  : "Tracklist temporarily unavailable. Basic album details are shown."}
-                {!tracklistWaiting && isTracklistPaused(album) && (
-                  <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 min-h-[44px] underline hover:text-stone-300">Try again</button>
-                )}
-              </p>
-            )}
-            {album.metadataStatus === "partial" && <p className="text-sm text-stone-400 py-3">Partial tracklist · additional songs may be unavailable right now.</p>}
-            {groupedTracks.discs.map(({ disc, tracks: discTracks }) => (
-              <div key={disc}>
-                {groupedTracks.multi && <h3 className="text-sm font-semibold text-stone-400 py-3 md:py-2 border-b border-[#2a3645]">Disc {disc}</h3>}
-                <ol>
-                  {discTracks.map((track, index) => (
-                    <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto] md:grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 md:gap-2 min-h-[52px] md:min-h-[40px] py-3 md:py-1.5 border-b border-[#2a3645]">
-                      <span className="text-sm text-stone-400 tabular-nums">{index + 1}</span>
-                      <span className="text-base font-medium leading-snug break-words [overflow-wrap:anywhere]">{track.name}</span>
-                      <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">{track.duration}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-          </section>
+              {album.metadataStatus === "partial" && <p className="text-sm text-stone-400 py-3">Partial tracklist · additional songs may be unavailable right now.</p>}
+              {groupedTracks.discs.map(({ disc, tracks: discTracks }) => (
+                <div key={disc}>
+                  {groupedTracks.multi && <h3 className="text-sm font-semibold text-stone-400 py-3 md:py-2 border-b border-[#2a3645]">Disc {disc}</h3>}
+                  <ol>
+                    {discTracks.map((track, index) => (
+                      <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto] md:grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 md:gap-2 min-h-[52px] md:min-h-[40px] py-3 md:py-1.5 border-b border-[#2a3645]">
+                        <span className="text-sm text-stone-400 tabular-nums">{index + 1}</span>
+                        <span className="text-base font-medium leading-snug break-words [overflow-wrap:anywhere]">{track.name}</span>
+                        <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">{track.duration}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </section>
 
-          <ReviewsSection reviews={reviews} user={user} onToast={setToast} />
+            <ReviewsSection reviews={reviews} user={user} onToast={setToast} />
+          </div>
         </main>
       </div>
       <Footer />

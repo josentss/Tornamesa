@@ -104,6 +104,10 @@ test('the vote route is authenticated, rate limited and respects review privacy'
   assert.match(route, /review\.user_id === viewer\.id/);
   assert.match(route, /\^\[1-9\]\[0-9\]\{0,17\}\$/);
   assert.match(route, /parseVote\(payload\?\.value\)/);
+  assert.match(route, /\.select\('id, user_id, review_text'\)/);
+  assert.match(route, /value !== 0 && !review\.review_text\?\.trim\(\)/);
+  assert.ok(route.indexOf('if (!review) return notFound();') < route.indexOf('if (value !== 0 && !review.review_text?.trim())'));
+  assert.ok(route.indexOf('if (value !== 0 && !review.review_text?.trim())') < route.indexOf(".upsert("));
   // The viewer comes from the token, never from the body or the URL.
   assert.doesNotMatch(route, /payload\??\.(userId|user_id|viewer)/);
 });

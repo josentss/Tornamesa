@@ -53,7 +53,7 @@ function SortToggle({ value, onChange }) {
   );
 }
 
-function ReviewIdentity({ review }) {
+function ReviewIdentity({ review, stacked = false }) {
   const date = formatReviewDate(review.createdAt);
   return (
     <div className="flex flex-1 min-w-0 items-center justify-between gap-2">
@@ -65,7 +65,7 @@ function ReviewIdentity({ review }) {
             <div className="w-full h-full flex items-center justify-center text-sm font-bold text-[#7cc7e8]">{(review.user?.username || "?").charAt(0).toUpperCase()}</div>
           )}
         </div>
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className={`flex min-w-0 gap-x-2 gap-y-0.5 ${stacked ? "flex-col items-start" : "flex-wrap items-baseline"}`}>
           <span className="text-base font-semibold text-[#f0f9ff] group-hover:text-[#7cc7e8] break-words [overflow-wrap:anywhere]">{review.user?.username || "User"}</span>
           {date && <time dateTime={review.createdAt} className="text-sm text-stone-400 whitespace-nowrap">{date}</time>}
         </span>
@@ -78,7 +78,7 @@ function ReviewIdentity({ review }) {
 // Always keep the feed compact. Detect actual clipping as well as the long
 // text threshold so a narrow mobile card never hides content without a link.
 function ReviewCard({ review, score, myVote, canVote, onVote, onError }) {
-  const text = review.reviewText;
+  const text = typeof review.reviewText === "string" ? review.reviewText.trim() : "";
   const [open, setOpen] = useState(false);
   const [clipped, setClipped] = useState(shouldCollapse(text));
   const [notice, setNotice] = useState("");
@@ -122,10 +122,13 @@ function ReviewCard({ review, score, myVote, canVote, onVote, onError }) {
         </div>
       )}
       {open && (
-        <AlbumDialog title="Full review" wide onClose={() => setOpen(false)} heading={<ReviewIdentity review={review} />}>
-          <div className="border-t border-[#2a3645] pt-4">
+        <AlbumDialog title="Full review" wide onClose={() => setOpen(false)} heading={<ReviewIdentity review={review} stacked />}>
+          <div className="pt-1">
             <p className="text-base leading-relaxed text-stone-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{text}</p>
-            {showVote && <div className="mt-4">{vote(setNotice)}</div>}
+            <div className="mt-4 pt-3 border-t border-[#2a3645] flex items-center justify-between gap-3">
+              {showVote ? vote(setNotice) : <span />}
+              <span className="hidden md:inline text-sm text-stone-400">Esc to close</span>
+            </div>
             {notice && <p role="alert" className="text-red-300 text-sm mt-2">{notice}</p>}
           </div>
         </AlbumDialog>
