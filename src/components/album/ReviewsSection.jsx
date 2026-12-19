@@ -58,7 +58,7 @@ function ReviewIdentity({ review, stacked = false }) {
   return (
     <div className="flex flex-1 min-w-0 items-center justify-between gap-2">
       <Link href={"/" + (review.user?.username || "")} className="flex items-center gap-2.5 min-w-0 group">
-        <div className="w-9 h-9 rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] shrink-0">
+        <div className={`rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] shrink-0 ${stacked ? "w-9 h-9" : "w-8 h-8 md:w-9 md:h-9"}`}>
           {review.user?.avatarUrl ? (
             <Image src={review.user.avatarUrl} alt="" width={36} height={36} sizes="36px" className="object-cover w-full h-full" />
           ) : (
@@ -66,11 +66,11 @@ function ReviewIdentity({ review, stacked = false }) {
           )}
         </div>
         <span className={`flex min-w-0 gap-x-2 gap-y-0.5 ${stacked ? "flex-col items-start" : "flex-wrap items-baseline"}`}>
-          <span className="text-base font-semibold text-[#f0f9ff] group-hover:text-[#7cc7e8] break-words [overflow-wrap:anywhere]">{review.user?.username || "User"}</span>
-          {date && <time dateTime={review.createdAt} className="text-sm text-stone-400 whitespace-nowrap">{date}</time>}
+          <span className={`font-semibold text-[#f0f9ff] group-hover:text-[#7cc7e8] break-words [overflow-wrap:anywhere] ${stacked ? "text-base" : "text-sm md:text-base"}`}>{review.user?.username || "User"}</span>
+          {date && <time dateTime={review.createdAt} className={`text-stone-400 whitespace-nowrap ${stacked ? "text-sm" : "text-xs md:text-sm"}`}>{date}</time>}
         </span>
       </Link>
-      <span className="text-yellow-400 text-base font-semibold shrink-0 tabular-nums">★ {review.rating}/10</span>
+      <span className={`text-yellow-400 font-semibold shrink-0 tabular-nums ${stacked ? "text-base" : "text-sm md:text-base"}`}>★ {review.rating}/10</span>
     </div>
   );
 }
@@ -109,11 +109,11 @@ function ReviewCard({ review, score, myVote, canVote, onVote, onError }) {
       onChange={onVote} onError={errorHandler} pendingExternal={voting} onPendingChange={setVoting} />
   );
   return (
-    <article id={"review-" + review.id} className="scroll-mt-24 border-b border-[#2a3645] py-4 md:py-3 min-w-0">
+    <article id={"review-" + review.id} className="scroll-mt-24 border-b border-[#2a3645] py-2.5 md:py-3 min-w-0">
       <ReviewIdentity review={review} />
-      {text && <p ref={previewRef} className="mt-3 text-base text-stone-300 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] line-clamp-2">{text}</p>}
+      {text && <p ref={previewRef} className="mt-2 md:mt-3 text-sm md:text-base text-stone-300 leading-normal md:leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] line-clamp-2">{text}</p>}
       {(showVote || (text && clipped)) && (
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-1.5 md:mt-3 flex items-center justify-between gap-3">
           {showVote ? vote(onError) : <span />}
           {text && clipped && <button type="button" onClick={() => { setNotice(""); setOpen(true); }}
             aria-haspopup="dialog" aria-expanded={open} className="min-h-[44px] text-sm font-semibold text-[#7cc7e8] hover:underline focus-visible:outline focus-visible:outline-[#7cc7e8]">
@@ -164,7 +164,7 @@ export default function ReviewsSection({ reviews, user, onToast }) {
 
   return (
     <section id="reviews" className="scroll-mt-24">
-      <div className="flex items-center justify-between gap-3 border-b border-[#2a3645] pb-3 md:pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#2a3645] pb-3 md:pb-2">
         <h2 className="text-xl md:text-2xl font-bold">Reviews ({reviews.length})</h2>
         {averageAlbumRating(reviews) && <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">★ {averageAlbumRating(reviews)} average</span>}
       </div>

@@ -24,7 +24,7 @@ function StarRating({ value, onChange }) {
   const [hovered, setHovered] = useState(0);
   const display = hovered || value || 0;
   return (
-    <div role="group" aria-label="Rate from 1 to 10" className="grid grid-cols-10 min-w-0" onMouseLeave={() => setHovered(0)}>
+    <div role="group" aria-label="Rate from 1 to 10" className="grid grid-cols-10 min-w-0 mx-auto w-full max-w-[288px] md:max-w-none" onMouseLeave={() => setHovered(0)}>
       {Array.from({ length: 10 }, (_, i) => {
         const n = i + 1;
         return (
@@ -33,7 +33,7 @@ function StarRating({ value, onChange }) {
             className="min-w-0 h-11 flex items-center justify-center rounded focus-visible:outline focus-visible:outline-[#7cc7e8]"
             aria-label={`Rate ${n} out of 10`}>
             <AlbumIcon name="star" filled={n <= display}
-              className={`w-full max-w-[20px] h-5 md:max-w-[22px] md:h-[22px] ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
+              className={`w-full max-w-[24px] h-6 md:max-w-[22px] md:h-[22px] ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
           </button>
         );
       })}
@@ -330,13 +330,13 @@ export default function AlbumPage({ params }) {
           <form onSubmit={handleSubmitRating} className="space-y-3">
             <div>
               <div className="flex items-baseline justify-between gap-3 mb-0.5">
-                <span className="text-sm text-stone-400">Your rating</span>
+                <span className="text-[15px] md:text-sm text-stone-400">Your rating</span>
                 <output className="text-base font-semibold tabular-nums text-yellow-400">{rating || 0}/10</output>
               </div>
               <StarRating value={rating} onChange={setRating} />
             </div>
             <div>
-              <label htmlFor="album-review-text" className="block text-sm font-semibold mb-1">Review <span className="font-normal text-stone-400">(optional)</span></label>
+              <label htmlFor="album-review-text" className="block text-[15px] md:text-sm font-semibold mb-1">Review <span className="font-normal text-stone-400">(optional)</span></label>
               <textarea id="album-review-text" value={reviewText} rows={3} onChange={(event) => setReviewText(event.target.value)}
                 placeholder="What did you think?" disabled={isSubmitting}
                 className="w-full bg-[#0a121c] border-[#2a3645] rounded-lg block p-2 leading-snug focus:border-[#7cc7e8] resize-y min-h-[76px]" />

@@ -51,7 +51,9 @@ test('icon-only phone tabs keep their accessible names and reserve space below t
   const bar = read('components/TabBar.jsx');
   assert.match(bar, /aria-label=\{label\}/);
   assert.match(bar, /aria-current=\{current === id/);
-  assert.match(bar, /<NavIcon name=\{id\} className="w-5 h-5" \/>[\s]*<\/Link>/);
-  assert.match(bar, /flex h-12/);
-  assert.match(bar, /3rem\+1px\+env\(safe-area-inset-bottom/);
+  assert.match(bar, /<NavIcon name=\{id\} className="w-\[22px\] h-\[22px\]" \/>[\s]*<\/Link>/);
+  assert.match(bar, /flex h-12 px-1\.5 py-0\.5/);
+  assert.match(bar, /bottom-\[calc\(0\.75rem\+env\(safe-area-inset-bottom/);
+  assert.match(bar, /rounded-full border .*backdrop-blur-xl/);
+  assert.match(bar, /4\.5rem\+env\(safe-area-inset-bottom/);
 });

@@ -25,17 +25,17 @@ export default function TabBar() {
   return (
     <>
       {/* Keeps the end of every page reachable above the fixed bar. */}
-      <div aria-hidden="true" className="md:hidden shrink-0 h-[calc(3rem+1px+env(safe-area-inset-bottom,0px))]" />
+      <div aria-hidden="true" className="md:hidden shrink-0 h-[calc(4.5rem+env(safe-area-inset-bottom,0px))]" />
       <nav aria-label="Main"
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[#2a3645] bg-[#0a0f16]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]">
-        <ul className="flex h-12">
+        className="md:hidden fixed inset-x-4 mx-auto max-w-[380px] bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-40 rounded-full border border-[#95c9eb]/25 bg-[#142638]/95 supports-[backdrop-filter:blur(1px)]:bg-[#142638]/80 backdrop-blur-xl shadow-lg shadow-black/30">
+        <ul className="flex h-12 px-1.5 py-0.5">
           {tabs.map(([id, label, href]) => (
             <li key={id} className="flex-1 min-w-0">
               <Link href={href} aria-label={label} title={label} aria-current={current === id ? 'page' : undefined}
-                className={`flex h-full items-center justify-center focus-visible:outline focus-visible:outline-offset-[-3px] focus-visible:outline-[#7cc7e8] transition-colors ${
-                  current === id ? 'text-[#7cc7e8]' : 'text-stone-400'
+                className={`flex h-full rounded-full items-center justify-center focus-visible:outline focus-visible:outline-offset-[-3px] focus-visible:outline-[#7cc7e8] transition-colors ${
+                  current === id ? 'bg-[#7cc7e8]/15 text-[#9cdeff]' : 'text-[#c1cdda]'
                 }`}>
-                <NavIcon name={id} className="w-5 h-5" />
+                <NavIcon name={id} className="w-[22px] h-[22px]" />
               </Link>
             </li>
           ))}

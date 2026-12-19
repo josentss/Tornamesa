@@ -5,7 +5,7 @@ import AlbumDialog from "./AlbumDialog";
 import AlbumIcon from "./AlbumIcon";
 import { albumShareUrl, copyAlbumLink, shareAlbumLink } from "@/lib/albumPresentation.mjs";
 
-const row = "flex min-h-[44px] w-full items-center gap-2.5 border-t border-[#2a3645] py-2 text-left text-sm font-medium text-[#f0f9ff] hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]";
+const row = "flex min-h-[48px] md:min-h-[44px] w-full items-center gap-3 md:gap-2.5 border-t border-[#2a3645] py-2 text-left text-[15px] md:text-sm font-medium text-[#f0f9ff] hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]";
 
 export default function AlbumOptions({ album, onClose, onToast }) {
   const [notice, setNotice] = useState("");
@@ -55,13 +55,13 @@ export default function AlbumOptions({ album, onClose, onToast }) {
   return (
     <AlbumDialog title="Album options" onClose={onClose} busy={busy}>
       <button type="button" className={row} disabled={busy} onClick={handleShare}>
-        <AlbumIcon name="share" className="w-4 h-4 shrink-0 text-[#7cc7e8]" /> Share album
+        <AlbumIcon name="share" className="w-[18px] h-[18px] md:w-4 md:h-4 shrink-0 text-[#7cc7e8]" /> Share album
       </button>
       <button type="button" className={row} disabled={busy} onClick={handleCopy}>
-        <AlbumIcon name="link" className="w-4 h-4 shrink-0 text-[#7cc7e8]" /> Copy link
+        <AlbumIcon name="link" className="w-[18px] h-[18px] md:w-4 md:h-4 shrink-0 text-[#7cc7e8]" /> Copy link
       </button>
       {album.spotifyUrl && <a className={row} href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" onClick={onClose}>
-        <AlbumIcon name="external" className="w-4 h-4 shrink-0 text-[#7cc7e8]" /> Open in Spotify
+        <AlbumIcon name="external" className="w-[18px] h-[18px] md:w-4 md:h-4 shrink-0 text-[#7cc7e8]" /> Open in Spotify
       </a>}
       {notice && <div className="mt-3 space-y-2"><p role="alert" className="text-sm text-stone-300">{notice}</p>
         <input aria-label="Album link" readOnly value={url()} onFocus={(e) => e.currentTarget.select()} className="w-full min-w-0" />
