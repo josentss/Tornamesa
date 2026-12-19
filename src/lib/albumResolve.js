@@ -211,7 +211,12 @@ export async function fetchSpotifyAlbumById(id) {
     const res = await spotifyFetch(
       `https://api.spotify.com/v1/albums/${encodeURIComponent(id)}`
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Keep the local fallback, but distinguish a missing Spotify album from
+      // quota/cooldown failures in server logs without exposing user data.
+      console.warn('Spotify album lookup:', id, res.status, res.headers?.get?.('X-Tornamesa-Gate') ? 'quota-gate' : 'spotify');
+      return null;
+    }
     return res.json();
   } catch (e) {
     console.warn('fetchSpotifyAlbumById:', e.message);

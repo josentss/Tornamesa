@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const load = (source) => import('data:text/javascript,' + encodeURIComponent(source));
-const { CATALOG_EXTRAS, matchCatalogExtras, resolveCatalogExtras, MAX_EXTRA_REMOTE_PER_SEARCH } =
+const { CATALOG_EXTRAS, matchCatalogExtras, matchExactCatalogExtraId, resolveCatalogExtras, MAX_EXTRA_REMOTE_PER_SEARCH } =
   await load(read('../src/lib/catalog-extras.js'));
 const band = CATALOG_EXTRAS.filter((a) => a.artist === 'Godspeed You! Black Emperor');
 const ids = band.map((a) => a.id);
@@ -149,4 +149,86 @@ test('shared coordination uses atomic NX, and fails closed on Redis failure', as
     if (token === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
     else process.env.UPSTASH_REDIS_REST_TOKEN = token;
   }
+});
+
+test('GDS PEE spelling variants are precise, while band queries remain broad', () => {
+  for (const q of ["gds pee", "G_d’s Pee AT STATE’S END!", "g d s pee", "gods pee", "gd's pee", "state's end", "gds pee gybe"]) {
+    assert.equal(matchExactCatalogExtraId(q), ids[6], q);
+    assert.equal(matchCatalogExtras(q)[0], ids[6], q);
+  }
+  assert.equal(matchExactCatalogExtraId('gybe'), null);
+  assert.equal(matchExactCatalogExtraId('godspeed you black emperor'), null);
+});
+
+test('specific aliases never spend an extra quota slot on unrelated band releases', async () => {
+  const f = fixture();
+  const found = await resolveCatalogExtras('gds pee gybe', { ...f.options, exactOnly: true });
+  assert.deepEqual(found.map(a => a.id), [ids[6]]);
+  assert.deepEqual(f.attempts, [ids[6]]);
+});
+
+// Run the actual route with isolated dependencies, so tests cover execution
+// order, not just a copy of the route's algorithm or static source patterns.
+async function routeFixture({ missing = false, fresh = false } = {}) {
+  const f = fixture({ fail: missing ? [ids[6]] : [] });
+  const calls = [];
+  const other = Array.from({length: 10}, (_, i) => ({
+    id: 'other-' + i, title: 'Unrelated ' + i, artist: 'Other', albumType: 'album',
+  }));
+  const key = '__catalogExtraRouteFixture';
+  globalThis[key] = {
+    NextResponse: { json: (data, init) => new Response(JSON.stringify(data), init) },
+    matchExactCatalogExtraId, resolveCatalogExtras,
+    createSupabaseServer: () => ({}),
+    attachAlbumArtistCredits: async (_, albums) => albums,
+    extractSpotifyAlbumId: () => null,
+    getAlbumByIdResolved: async id => { calls.push('id:' + id); return f.options.resolveRemote(id); },
+    searchLocalAlbums: async () => [],
+    searchSpotifyAlbums: async () => { calls.push('search'); return other; },
+    getLocalAlbumsByIds: f.options.loadLocal,
+    dedupeAlbums: albums => [...new Map(albums.map(a => [a.id, a])).values()],
+    normalizeSearchType: type => type || 'all',
+    matchesAlbumType: (a, type) => type === 'all' || a.albumType === type,
+    rateLimit: async () => ({ok:true}), clientKey: () => 'test',
+    rateLimitResponse: () => assert.fail('unexpected rate limit'),
+    reserveAlbumSearch: async () => ({fetchRemote: !fresh, reason: fresh ? 'recently-refreshed' : 'new'}),
+    confirmAlbumSearchSuccess: async () => {},
+    getRecentAlbumSearchIds: async () => [],
+    reserveCatalogExtra: f.options.reserve,
+  };
+  const source = read('../src/app/api/search/route.js').replace(/^import[\s\S]*?;\n/gm, '');
+  const bindings = 'const {' + Object.keys(globalThis[key]).join(',') + '} = globalThis.' + key + ';\n';
+  try {
+    const { GET } = await load(bindings + source + '\n// fixture ' + Math.random());
+    return { call: (q, type='all') => GET(new Request('https://example.test/api/search?q=' + encodeURIComponent(q) + '&type=' + type)), calls };
+  } finally {
+    delete globalThis[key];
+  }
+}
+
+test('exact GDS PEE lookup gets the first quota slot and first result; freshness search still runs', async () => {
+  const f = await routeFixture();
+  const response = await f.call('gds pee');
+  const albums = await response.json();
+  assert.deepEqual(f.calls, ['id:' + ids[6], 'search']);
+  assert.equal(albums[0].id, ids[6]);
+  assert.equal(response.headers.get('X-Search-Catalog-Extra'), 'resolved');
+  assert.ok(albums.length <= 15);
+});
+
+test('exact lookup works independently of regular search freshness; missing ID is not retried', async () => {
+  const fresh = await routeFixture({ fresh: true });
+  assert.equal((await (await fresh.call('gds pee')).json())[0].id, ids[6]);
+  assert.deepEqual(fresh.calls, ['id:' + ids[6]]);
+  const missing = await routeFixture({ missing: true });
+  const response = await missing.call('gds pee');
+  assert.deepEqual(missing.calls, ['id:' + ids[6], 'search']);
+  assert.equal(response.headers.get('X-Search-Catalog-Extra'), 'unresolved');
+  assert.equal((await response.json()).length, 10);
+});
+
+test('broad band searches retain normal search-first order and two-attempt cap', async () => {
+  const f = await routeFixture();
+  await f.call('gybe');
+  assert.deepEqual(f.calls, ['search', 'id:' + ids[0], 'id:' + ids[1]]);
 });

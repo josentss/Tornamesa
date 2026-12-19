@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { resolveCatalogExtras } from '@/lib/catalog-extras';
+import { matchExactCatalogExtraId, resolveCatalogExtras } from '@/lib/catalog-extras';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
 import {
@@ -63,6 +63,28 @@ export async function GET(request) {
       reserveAlbumSearch(trimmed),
     ]);
 
+    const exactExtraId = matchExactCatalogExtraId(trimmed);
+    const canFetchExtras = searchType === 'all' || searchType === 'album';
+    const loadExtras = (known, allowRemote, exactOnly = false) =>
+      resolveCatalogExtras(trimmed, {
+        known,
+        loadLocal: getLocalAlbumsByIds,
+        resolveRemote: (id) => getAlbumByIdResolved(id),
+        reserve: reserveCatalogExtra,
+        allowRemote,
+        exactOnly,
+      });
+    let extras = [];
+    // An exact curated query deserves the first available quota slot. Generic
+    // search (and its freshness reservation) still runs as before.
+    if (exactExtraId) {
+      try {
+        extras = await loadExtras(local, canFetchExtras, true);
+      } catch (e) {
+        console.warn('catalog extras:', e.message);
+      }
+    }
+
     let remote = [];
     let rateLimited = false;
     let spotifyErrMsg = null;
@@ -87,18 +109,15 @@ export async function GET(request) {
       remote = await getLocalAlbumsByIds(await getRecentAlbumSearchIds(trimmed));
     }
 
-    // Curated releases can be absent from Spotify search and the local catalog.
-    // Resolve only their allowlisted IDs, with an independent bounded attempt
-    // budget and the existing shared Spotify quota gate in the album resolver.
-    let extras = [];
+    // For broad queries, retain the normal search-first order and bounded
+    // curated resolution. Exact queries already attempted their specific ID;
+    // only rehydrate local/remote results here, never attempt it twice.
     try {
-      extras = await resolveCatalogExtras(trimmed, {
-        known: [...remote, ...local],
-        loadLocal: getLocalAlbumsByIds,
-        resolveRemote: (id) => getAlbumByIdResolved(id),
-        reserve: reserveCatalogExtra,
-        allowRemote: !rateLimited && (searchType === 'all' || searchType === 'album'),
-      });
+      if (!exactExtraId) {
+        extras = await loadExtras([...remote, ...local], !rateLimited && canFetchExtras);
+      } else if (!extras.length) {
+        extras = await loadExtras([...remote, ...local], false, true);
+      }
     } catch (e) {
       console.warn('catalog extras:', e.message);
     }
@@ -116,6 +135,7 @@ export async function GET(request) {
     const out = [];
 
     const take = (list, max) => {
+      max = Math.min(max, TOTAL - out.length);
       if (max <= 0) return;
       let n = 0;
       for (const a of list) {
@@ -142,6 +162,9 @@ export async function GET(request) {
         take(extrasList, TOTAL - out.length);
       }
     };
+
+    // Exact curated matches precede noisy remote hits, including duplicates.
+    if (exactExtraId) take(extrasClean, 1);
 
     if (searchType === 'album') {
       const remoteConfirmed = remoteClean.filter((a) => a.albumType === 'album');
@@ -185,6 +208,7 @@ export async function GET(request) {
 
     res.headers.set('X-Search-Freshness', searchFreshness);
     res.headers.set('X-Search-Type', searchType);
+    if (exactExtraId) res.headers.set('X-Search-Catalog-Extra', extrasClean.length ? 'resolved' : 'unresolved');
     if (!decision.fetchRemote) res.headers.set('X-Search-Remote-Skipped', searchFreshness);
 
     if (spotifyErrMsg) {

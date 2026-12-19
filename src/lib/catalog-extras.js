@@ -177,7 +177,13 @@ export const CATALOG_EXTRAS = [
       "g_d's pee at state's end",
       'gds pee at states end',
       'gds pee',
+      'g d s pee',
+      "gd's pee",
+      'gods pee',
+      'gods pee at states end',
+      'gds pee gybe',
       'states end',
+      "state's end",
       'gybe',
       'godspeed you black emperor',
       'godspeed you',
@@ -248,12 +254,25 @@ export function matchCatalogExtras(query) {
   return [...new Set(ids.sort((a, b) => b.rank - a.rank).map(({ id }) => id))];
 }
 
+// Only an unambiguous exact title or album-specific alias gets priority over
+// a regular Spotify search. Shared artist aliases retain normal search flow.
+export function matchExactCatalogExtraId(query) {
+  const q = norm(query);
+  if (q.length < 2) return null;
+  const exact = CATALOG_EXTRAS.filter(entry =>
+    norm(entry.title) === q ||
+    (norm(entry.artist) !== q && (entry.keywords || []).some(kw => norm(kw) === q))
+  );
+  return exact.length === 1 ? exact[0].id : null;
+}
+
 // Fetch only curated IDs, prioritising local rows. A broad artist query may
 // match many extras; never spend the whole Spotify budget on one request.
 export const MAX_EXTRA_REMOTE_PER_SEARCH = 2;
 
-export async function resolveCatalogExtras(query, { known = [], loadLocal, resolveRemote, reserve, allowRemote = true }) {
-  const ids = matchCatalogExtras(query);
+export async function resolveCatalogExtras(query, { known = [], loadLocal, resolveRemote, reserve, allowRemote = true, exactOnly = false }) {
+  const matched = matchCatalogExtras(query);
+  const ids = exactOnly ? matched.filter(id => id === matchExactCatalogExtraId(query)) : matched;
   if (!ids.length) return [];
   const byId = new Map(known.filter((album) => album?.id).map((album) => [album.id, album]));
   const missing = ids.filter((id) => !byId.has(id));
