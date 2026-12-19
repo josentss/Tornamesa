@@ -55,8 +55,8 @@ export function ProfileSkeleton() {
 
 export function AlbumSkeleton() {
   return (
-    <Loading label="Loading album" className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-10 pb-10">
-      <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-10">
+    <Loading label="Loading album" className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-7 pb-10 md:pb-9">
+      <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-5">
         <div className={`w-[64%] max-w-[280px] mx-auto md:mx-0 md:w-[26%] md:shrink-0 aspect-square rounded-xl ${bone}`} />
         <div className="flex-1 min-w-0 space-y-3">
           <div className={`h-8 md:h-12 w-4/5 mx-auto md:mx-0 ${bone}`} />
@@ -65,9 +65,9 @@ export function AlbumSkeleton() {
           <div className="flex gap-2 pt-2"><div className={`h-[50px] flex-1 md:max-w-[160px] ${bone}`} /><div className={`w-[50px] h-[50px] ${bone}`} /><div className={`w-[50px] h-[50px] ${bone}`} /></div>
         </div>
       </div>
-      <div className={`w-28 h-6 mb-3 ${bone}`} />
-      {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-[52px] flex items-center justify-between border-y border-[#2a3645]"><div className={`w-2/5 h-4 ${bone}`} /><div className={`w-8 h-4 ${bone}`} /></div>)}
-      <div className={`w-32 h-6 mt-7 mb-4 ${bone}`} />
+      <div className="flex items-center justify-between min-h-[44px]"><div className={`w-28 h-6 ${bone}`} /><div className={`w-28 h-4 ${bone}`} /></div>
+      {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-[52px] md:h-[40px] flex items-center justify-between border-y border-[#2a3645]"><div className={`w-2/5 h-4 ${bone}`} /><div className={`w-8 h-4 ${bone}`} /></div>)}
+      <div className={`w-32 h-6 mt-7 md:mt-6 mb-4 ${bone}`} />
       <div className={`w-full h-20 ${bone}`} />
     </Loading>
   );

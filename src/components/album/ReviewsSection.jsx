@@ -109,7 +109,7 @@ function ReviewCard({ review, score, myVote, canVote, onVote, onError }) {
       onChange={onVote} onError={errorHandler} pendingExternal={voting} onPendingChange={setVoting} />
   );
   return (
-    <article id={"review-" + review.id} className="scroll-mt-24 border-b border-[#2a3645] py-4 md:py-5 min-w-0">
+    <article id={"review-" + review.id} className="scroll-mt-24 border-b border-[#2a3645] py-4 md:py-3 min-w-0">
       <ReviewIdentity review={review} />
       {text && <p ref={previewRef} className="mt-3 text-base text-stone-300 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] line-clamp-2">{text}</p>}
       {(showVote || (text && clipped)) && (
@@ -161,11 +161,11 @@ export default function ReviewsSection({ reviews, user, onToast }) {
 
   return (
     <section id="reviews" className="scroll-mt-24">
-      <div className="flex items-center justify-between gap-3 border-b border-[#2a3645] pb-3">
+      <div className="flex items-center justify-between gap-3 border-b border-[#2a3645] pb-3 md:pb-2">
         <h2 className="text-xl md:text-2xl font-bold">Reviews ({reviews.length})</h2>
         {averageAlbumRating(reviews) && <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">★ {averageAlbumRating(reviews)} average</span>}
       </div>
-      {reviews.length > 1 && <div className="flex justify-end py-2"><SortToggle value={sort} onChange={setSort} /></div>}
+      {reviews.length > 1 && <div className="flex justify-end py-2 md:py-1"><SortToggle value={sort} onChange={setSort} /></div>}
 
       {reviews.length === 0 ? (
         <div className="border-b border-[#2a3645] py-5 text-center">

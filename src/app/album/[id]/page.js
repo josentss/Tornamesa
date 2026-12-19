@@ -32,7 +32,7 @@ function StarRating({ value, onChange }) {
             className="min-w-0 h-11 flex items-center justify-center rounded focus-visible:outline focus-visible:outline-[#7cc7e8]"
             aria-label={`Rate ${n} out of 10`}>
             <AlbumIcon name="star" filled={n <= display}
-              className={`w-full max-w-[28px] h-7 ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
+              className={`w-full max-w-[24px] h-6 md:max-w-[28px] md:h-7 ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
           </button>
         );
       })}
@@ -324,23 +324,23 @@ export default function AlbumPage({ params }) {
         userId={user.id} albumId={album.id} />}
       {user && activePanel === "rate" && (
         <AlbumDialog title="Rate & review" onClose={closePanel} busy={isSubmitting}>
-          <form onSubmit={handleSubmitRating} className="space-y-5">
+          <form onSubmit={handleSubmitRating} className="space-y-3.5 md:space-y-5">
             <div>
-              <div className="flex items-baseline justify-between gap-3 mb-2">
+              <div className="flex items-baseline justify-between gap-3 mb-1 md:mb-2">
                 <span className="text-sm text-stone-400">Your rating</span>
-                <output className="text-xl font-bold tabular-nums text-yellow-400">{rating || 0}/10</output>
+                <output className="text-lg md:text-xl font-bold tabular-nums text-yellow-400">{rating || 0}/10</output>
               </div>
               <StarRating value={rating} onChange={setRating} />
             </div>
             <div>
-              <label htmlFor="album-review-text" className="block text-sm font-semibold mb-2">Review <span className="font-normal text-stone-400">(optional)</span></label>
-              <textarea id="album-review-text" value={reviewText} rows={4} onChange={(event) => setReviewText(event.target.value)}
+              <label htmlFor="album-review-text" className="block text-sm font-semibold mb-1.5 md:mb-2">Review <span className="font-normal text-stone-400">(optional)</span></label>
+              <textarea id="album-review-text" value={reviewText} rows={3} onChange={(event) => setReviewText(event.target.value)}
                 placeholder="What did you think?" disabled={isSubmitting}
-                className="w-full bg-[#0a121c] border-[#2a3645] rounded-xl p-3 leading-relaxed focus:border-[#7cc7e8] resize-y min-h-[100px]" />
+                className="w-full bg-[#0a121c] border-[#2a3645] rounded-lg p-2.5 md:p-3 leading-relaxed focus:border-[#7cc7e8] resize-y min-h-[88px] md:min-h-[120px]" />
             </div>
             {ratingError && <p role="alert" className="text-sm text-red-300 break-words">{ratingError}</p>}
             <button type="submit" disabled={isSubmitting || !rating}
-              className="w-full min-h-[50px] rounded-xl bg-[#7cc7e8] text-[#0a121c] font-semibold hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
+              className="w-full min-h-[44px] md:min-h-[50px] rounded-lg bg-[#7cc7e8] text-[#0a121c] text-sm md:text-base font-semibold hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
               {isSubmitting ? "Saving..." : userReview ? "Update rating" : "Save rating"}
             </button>
           </form>
@@ -349,7 +349,7 @@ export default function AlbumPage({ params }) {
 
       <div className="relative flex-1 isolate min-w-0">
         {cover && (
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[660px] md:h-[620px] pointer-events-none overflow-hidden -z-10">
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[660px] md:h-[520px] pointer-events-none overflow-hidden -z-10">
             {ambientColor ? (
               <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 45% 0%, ${ambientColor} 0%, transparent 78%), linear-gradient(to bottom, ${ambientColor}, #0a0f16 95%)` }} />
             ) : (
@@ -363,8 +363,8 @@ export default function AlbumPage({ params }) {
           </div>
         )}
 
-        <main className="w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-10 pb-10 md:pb-14 min-w-0">
-          <div className="relative flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-10 min-w-0">
+        <main className="w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-7 pb-10 md:pb-9 min-w-0">
+          <div className="relative flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-5 min-w-0">
             <button type="button" onClick={() => setActivePanel("options")} aria-label="Album options" title="Album options"
               aria-haspopup="dialog" className="md:hidden absolute top-0 right-0 z-10 w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#0a121c]/80 text-[#f0f9ff] focus-visible:outline focus-visible:outline-[#7cc7e8]">
               <AlbumIcon name="more" />
@@ -416,8 +416,15 @@ export default function AlbumPage({ params }) {
             </div>
           </div>
 
-          <section aria-label="Tracklist" className="mb-7 md:mb-10 min-w-0">
-            <h2 className="text-xl md:text-2xl font-bold pb-3 border-b border-[#2a3645]">Tracklist</h2>
+          <section aria-label="Tracklist" className="mb-7 md:mb-6 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[#2a3645]">
+              <h2 className="text-xl md:text-2xl font-bold py-2">Tracklist</h2>
+              {album.spotifyUrl && (
+                <a href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-stone-300 hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+                  Open in Spotify <AlbumIcon name="external" className="w-4 h-4 shrink-0" />
+                </a>
+              )}
+            </div>
             {(!album.tracks || album.tracks.length === 0) && (
               <p className="text-sm text-stone-400 py-3">
                 {tracklistWaiting && isTracklistPaused(album)
@@ -431,10 +438,10 @@ export default function AlbumPage({ params }) {
             {album.metadataStatus === "partial" && <p className="text-sm text-stone-400 py-3">Partial tracklist · additional songs may be unavailable right now.</p>}
             {groupedTracks.discs.map(({ disc, tracks: discTracks }) => (
               <div key={disc}>
-                {groupedTracks.multi && <h3 className="text-sm font-semibold text-stone-400 py-3 border-b border-[#2a3645]">Disc {disc}</h3>}
+                {groupedTracks.multi && <h3 className="text-sm font-semibold text-stone-400 py-3 md:py-2 border-b border-[#2a3645]">Disc {disc}</h3>}
                 <ol>
                   {discTracks.map((track, index) => (
-                    <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 min-h-[52px] md:min-h-[54px] py-3 border-b border-[#2a3645]">
+                    <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto] md:grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 md:gap-2 min-h-[52px] md:min-h-[40px] py-3 md:py-1.5 border-b border-[#2a3645]">
                       <span className="text-sm text-stone-400 tabular-nums">{index + 1}</span>
                       <span className="text-base font-medium leading-snug break-words [overflow-wrap:anywhere]">{track.name}</span>
                       <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">{track.duration}</span>
@@ -446,12 +453,6 @@ export default function AlbumPage({ params }) {
           </section>
 
           <ReviewsSection reviews={reviews} user={user} onToast={setToast} />
-
-          {album.spotifyUrl && <div className="mt-7 md:mt-9 pt-4 border-t border-[#2a3645] text-center">
-            <a href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-stone-400 hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
-              Open in Spotify <AlbumIcon name="external" className="w-4 h-4" />
-            </a>
-          </div>}
         </main>
       </div>
       <Footer />

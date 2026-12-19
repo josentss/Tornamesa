@@ -129,13 +129,13 @@ export default function SaveToListModal({
             <li key={list.id}>
               <button type="button" role="checkbox" aria-checked={Boolean(list.containsAlbum)}
                 onClick={() => toggleList(list)} disabled={Boolean(busyId) || creating}
-                className="w-full flex items-center gap-3 min-h-[64px] px-1 py-3 text-left hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
-                <span aria-hidden="true" className={`w-7 h-7 rounded-md border-2 flex items-center justify-center shrink-0 ${list.containsAlbum ? "bg-[#7cc7e8] border-[#7cc7e8] text-[#0a121c]" : "border-stone-400 text-transparent"}`}>
+                className="w-full flex items-center gap-3 min-h-[52px] md:min-h-[64px] px-1 py-2 md:py-3 text-left hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+                <span aria-hidden="true" className={`w-6 h-6 md:w-7 md:h-7 rounded-md border-2 flex items-center justify-center shrink-0 ${list.containsAlbum ? "bg-[#7cc7e8] border-[#7cc7e8] text-[#0a121c]" : "border-stone-400 text-transparent"}`}>
                   <AlbumIcon name="check" className="w-4 h-4" />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-base font-semibold leading-snug break-words [overflow-wrap:anywhere]">{list.name}</span>
-                  <span className="text-sm text-stone-400">{list.count} album{list.count !== 1 ? "s" : ""}</span>
+                  <span className="block text-[15px] md:text-base font-semibold leading-snug break-words [overflow-wrap:anywhere]">{list.name}</span>
+                  <span className="text-[13px] md:text-sm text-stone-400">{list.count} album{list.count !== 1 ? "s" : ""}</span>
                 </span>
               </button>
             </li>
@@ -145,7 +145,7 @@ export default function SaveToListModal({
 
       {notice && <p role={notice.type === "error" ? "alert" : "status"} className={`mt-3 text-sm break-words ${notice.type === "error" ? "text-red-300" : "text-[#7cc7e8]"}`}>{notice.message}</p>}
 
-      <div className="mt-4">
+      <div className="mt-3 md:mt-4">
         {showCreate ? (
           <form onSubmit={handleCreate} className="flex gap-2">
             <input autoFocus value={newName} onChange={(event) => setNewName(event.target.value)}
@@ -154,7 +154,7 @@ export default function SaveToListModal({
           </form>
         ) : (
           <button type="button" disabled={loading || Boolean(busyId)} onClick={() => setShowCreate(true)}
-            className="w-full flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#1f2b3a] border border-[#2a3645] font-semibold text-base hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+            className="w-full flex min-h-[44px] md:min-h-[50px] items-center justify-center gap-2 rounded-lg bg-[#1f2b3a] border border-[#2a3645] font-semibold text-sm md:text-base hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
             <AlbumIcon name="plus" /> Create new list
           </button>
         )}
