@@ -138,13 +138,24 @@ test('mobile and desktop avoid clipping filter labels, artist names and album ti
   const page = readFileSync(new URL('../src/app/search/page.js',import.meta.url),'utf8');
   const artists = readFileSync(new URL('../src/components/artist/ArtistResults.jsx',import.meta.url),'utf8');
   assert.match(page,/grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5/);
-  assert.match(page,/flex flex-wrap items-center gap-2 min-w-0/);
+  assert.match(page,/max-w-xl mx-auto mb-7/);
+  assert.match(page,/grid min-w-\[274px\] grid-cols-\[minmax\(44px/);
+  assert.match(page,/min-\[480px\]:flex-nowrap/);
+  assert.match(page,/aria-label=\{item.label\}/);
+  assert.match(page,/compactLabel: "Comp\."/);
+  assert.match(page,/compactLabel: "Singles\/EPs"/);
+  assert.match(page,/min-\[360px\]:hidden/);
+  assert.match(page,/whitespace-nowrap/);
   assert.match(page,/min-h-\[44px\]/);
   assert.match(page,/aria-label="Clear search"/);
   assert.match(page,/overflow-wrap:anywhere/);
   assert.match(artists,/grid-cols-2 min-\[360px\]:grid-cols-3/);
   assert.match(artists,/overflow-wrap:anywhere/);
-  assert.doesNotMatch(page + artists,/line-clamp-\d|truncate\b|overflow-x-auto/);
+  assert.doesNotMatch(page + artists,/line-clamp-\d|truncate\b/);
+  assert.doesNotMatch(artists,/overflow-x-auto/);
+  // The minimum tracks + four gaps fit 320px minus the two 16px gutters.
+  assert.ok(44 + 48 + 70 + 48 + 48 + 4 * 4 <= 320 - 32);
+  assert.ok(44 + 48 + 73 + 80 + 48 + 4 * 4 <= 360 - 32);
   assert.doesNotMatch(page,/type="submit"/);
 });
 

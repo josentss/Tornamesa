@@ -13,8 +13,8 @@ import { createLiveSearch, initialSearch, readSearchSnapshot, saveSearchSnapshot
 const TYPE_FILTERS = [
   { id: "all", label: "All" },
   { id: "album", label: "Albums" },
-  { id: "single", label: "Singles / EPs" },
-  { id: "compilation", label: "Compilations" },
+  { id: "single", label: "Singles / EPs", compactLabel: "Singles/EPs" },
+  { id: "compilation", label: "Compilations", compactLabel: "Comp." },
   { id: "artist", label: "Artists" },
 ];
 
@@ -148,8 +148,8 @@ export default function SearchPage() {
 
       <main className="flex-1 w-full min-w-0 max-w-5xl mx-auto px-4 md:px-6 pt-6 sm:pt-9 pb-10"
         onClickCapture={rememberBeforeNavigation}>
-        <div className="min-w-0 mb-7 sm:mb-9">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#f0f9ff] mb-4">Search</h1>
+        <div className="w-full min-w-0 max-w-xl mx-auto mb-7 sm:mb-9">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#f0f9ff] mb-4 text-center">Search</h1>
 
           <form role="search" onSubmit={handleSubmit}
             className="flex w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#2a3645] bg-[#131e2c] px-3 focus-within:border-[#7cc7e8] transition-colors">
@@ -172,19 +172,26 @@ export default function SearchPage() {
             )}
           </form>
 
-          <div role="group" aria-label="Filter results by type"
-            className="mt-3 flex flex-wrap items-center gap-2 min-w-0">
-            {TYPE_FILTERS.map((item) => {
-              const active = filter === item.id;
-              return (
-                <button key={item.id} type="button" aria-pressed={active} onClick={() => handleFilterChange(item.id)}
-                  className={`min-h-[44px] max-w-full px-3 sm:px-4 py-2 rounded-[10px] text-xs sm:text-sm font-medium leading-snug border transition-colors break-words focus-visible:outline focus-visible:outline-[#7cc7e8] ${active
-                    ? "bg-[#7cc7e8]/15 border-[#7cc7e8] text-[#7cc7e8]"
-                    : "bg-[#131e2c] border-[#2a3645] text-stone-400 hover:text-[#f0f9ff] hover:border-[#7cc7e8]/50"}`}>
-                  {item.label}
-                </button>
-              );
-            })}
+          {/* All five filters fit in one row from 320px. Only exceptionally narrow screens scroll within this rail. */}
+          <div className="mt-3 min-w-0 overflow-x-auto scrollbar-none p-0.5 -mx-0.5">
+            <div role="group" aria-label="Filter results by type"
+              className="grid min-w-[274px] grid-cols-[minmax(44px,0.8fr)_minmax(48px,1fr)_minmax(70px,1.45fr)_minmax(48px,1fr)_minmax(48px,1fr)] min-[360px]:grid-cols-[minmax(44px,0.8fr)_minmax(48px,1fr)_minmax(73px,1.4fr)_minmax(80px,1.5fr)_minmax(48px,1fr)] gap-1 min-[480px]:flex min-[480px]:flex-nowrap min-[480px]:justify-center min-[480px]:gap-2">
+              {TYPE_FILTERS.map((item) => {
+                const active = filter === item.id;
+                return (
+                  <button key={item.id} type="button" aria-label={item.label} aria-pressed={active} onClick={() => handleFilterChange(item.id)}
+                    className={`min-h-[44px] min-w-0 px-0.5 min-[480px]:px-3 sm:px-4 py-2 rounded-[10px] text-xs sm:text-sm font-medium leading-snug border transition-colors whitespace-nowrap focus-visible:outline focus-visible:outline-[#7cc7e8] ${active
+                      ? "bg-[#7cc7e8]/15 border-[#7cc7e8] text-[#7cc7e8]"
+                      : "bg-[#131e2c] border-[#2a3645] text-stone-400 hover:text-[#f0f9ff] hover:border-[#7cc7e8]/50"}`}>
+                    {item.id === "single" ? (
+                      <><span aria-hidden="true" className="min-[480px]:hidden">{item.compactLabel}</span><span aria-hidden="true" className="hidden min-[480px]:inline">{item.label}</span></>
+                    ) : item.id === "compilation" ? (
+                      <><span aria-hidden="true" className="min-[360px]:hidden">{item.compactLabel}</span><span aria-hidden="true" className="hidden min-[360px]:inline">{item.label}</span></>
+                    ) : item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           {error && <p role="alert" className="mt-3 text-sm text-stone-400 break-words">{error}</p>}
         </div>
