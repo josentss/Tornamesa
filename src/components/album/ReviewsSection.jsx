@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ReviewVote from "@/components/album/ReviewVote";
+import AlbumDialog from "@/components/album/AlbumDialog";
+import { averageAlbumRating } from "@/lib/albumPresentation.mjs";
 import {
   formatReviewDate,
   shouldCollapse,
@@ -51,100 +53,84 @@ function SortToggle({ value, onChange }) {
   );
 }
 
-// One review. Long text folds to four lines, and the fold control shares a row
-// with the vote so the card stays short. A link to #review-<id> opens it open.
-function ReviewCard({ review, score, myVote, canVote, onVote, onError }) {
-  const [open, setOpen] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.location.hash === "#review-" + review.id
-  );
-  const text = review.reviewText;
-  const long = shouldCollapse(text);
+function ReviewIdentity({ review }) {
   const date = formatReviewDate(review.createdAt);
-  const showVote = Boolean(text) && (canVote || score !== 0);
-
   return (
-    <div
-      id={"review-" + review.id}
-      className="scroll-mt-24 bg-[#131e2c]/60 border border-[#2a3645] rounded-xl px-3.5 py-3 sm:px-4 hover:border-[#3d5068] transition-colors"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          href={"/" + (review.user?.username || "")}
-          className="flex items-center gap-2 min-w-0 group"
-        >
-          <div className="w-7 h-7 rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] flex-shrink-0">
-            {review.user?.avatarUrl ? (
-              <Image
-                src={review.user.avatarUrl}
-                alt={review.user.username || "User"}
-                width={28}
-                height={28}
-                sizes="28px"
-                className="object-cover w-full h-full"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-xs font-bold text-stone-400">
-                {(review.user?.username || "?").charAt(0).toUpperCase()}
-              </div>
-            )}
-          </div>
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-sm font-medium text-white group-hover:text-[#7cc7e8] transition-colors">
-              {review.user?.username || "User"}
-            </span>
-            {date && (
-              <time
-                dateTime={review.createdAt}
-                className="flex-shrink-0 text-xs text-stone-400"
-              >
-                {date}
-              </time>
-            )}
-          </span>
-        </Link>
-        <span className="text-yellow-400 text-sm font-semibold flex-shrink-0">
-          ★ {review.rating}/10
-        </span>
-      </div>
-
-      {text && (
-        <p
-          className={
-            "mt-2 text-sm text-stone-300 leading-relaxed whitespace-pre-wrap break-words" +
-            (long && !open ? " line-clamp-4" : "")
-          }
-        >
-          {text}
-        </p>
-      )}
-
-      {(showVote || long) && (
-        <div className="mt-2.5 flex items-center justify-between gap-3">
-          {showVote && (
-            <ReviewVote
-              reviewId={review.id}
-              score={score}
-              myVote={myVote}
-              canVote={canVote}
-              onChange={onVote}
-              onError={onError}
-            />
-          )}
-          {long && (
-            <button
-              type="button"
-              onClick={() => setOpen((value) => !value)}
-              aria-expanded={open}
-              className="relative rounded text-xs font-semibold text-[#7cc7e8] hover:underline after:absolute after:-inset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7cc7e8]/60"
-            >
-              {open ? "Show less" : "Read more"}
-            </button>
+    <div className="flex flex-1 min-w-0 items-center justify-between gap-2">
+      <Link href={"/" + (review.user?.username || "")} className="flex items-center gap-2.5 min-w-0 group">
+        <div className="w-9 h-9 rounded-full overflow-hidden bg-[#1f2b3a] border border-[#2a3645] shrink-0">
+          {review.user?.avatarUrl ? (
+            <Image src={review.user.avatarUrl} alt="" width={36} height={36} sizes="36px" className="object-cover w-full h-full" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-sm font-bold text-[#7cc7e8]">{(review.user?.username || "?").charAt(0).toUpperCase()}</div>
           )}
         </div>
-      )}
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-base font-semibold text-[#f0f9ff] group-hover:text-[#7cc7e8] break-words [overflow-wrap:anywhere]">{review.user?.username || "User"}</span>
+          {date && <time dateTime={review.createdAt} className="text-sm text-stone-400 whitespace-nowrap">{date}</time>}
+        </span>
+      </Link>
+      <span className="text-yellow-400 text-base font-semibold shrink-0 tabular-nums">★ {review.rating}/10</span>
     </div>
+  );
+}
+
+// Always keep the feed compact. Detect actual clipping as well as the long
+// text threshold so a narrow mobile card never hides content without a link.
+function ReviewCard({ review, score, myVote, canVote, onVote, onError }) {
+  const text = review.reviewText;
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(shouldCollapse(text));
+  const [notice, setNotice] = useState("");
+  const previewRef = useRef(null);
+  const openedFromHash = useRef(false);
+  const [voting, setVoting] = useState(false);
+  const showVote = Boolean(text) && (canVote || score !== 0);
+  useEffect(() => {
+    const node = previewRef.current;
+    if (!node) return;
+    const measure = () => {
+      const long = node.scrollHeight > node.clientHeight + 1 || shouldCollapse(text);
+      setClipped(long);
+      if (long && !openedFromHash.current && window.location.hash === "#review-" + review.id) {
+        openedFromHash.current = true;
+        setOpen(true);
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [text, review.id]);
+
+  const vote = (errorHandler) => (
+    <ReviewVote reviewId={review.id} score={score} myVote={myVote} canVote={canVote}
+      onChange={onVote} onError={errorHandler} pendingExternal={voting} onPendingChange={setVoting} />
+  );
+  return (
+    <article id={"review-" + review.id} className="scroll-mt-24 border-b border-[#2a3645] py-4 md:py-5 min-w-0">
+      <ReviewIdentity review={review} />
+      {text && <p ref={previewRef} className="mt-3 text-base text-stone-300 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] line-clamp-2">{text}</p>}
+      {(showVote || (text && clipped)) && (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          {showVote ? vote(onError) : <span />}
+          {text && clipped && <button type="button" onClick={() => { setNotice(""); setOpen(true); }}
+            aria-haspopup="dialog" aria-expanded={open} className="min-h-[44px] text-sm font-semibold text-[#7cc7e8] hover:underline focus-visible:outline focus-visible:outline-[#7cc7e8]">
+            Read more
+          </button>}
+        </div>
+      )}
+      {open && (
+        <AlbumDialog title="Full review" wide onClose={() => setOpen(false)} heading={<ReviewIdentity review={review} />}>
+          <div className="border-t border-[#2a3645] pt-4">
+            <p className="text-base leading-relaxed text-stone-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{text}</p>
+            {showVote && <div className="mt-4">{vote(setNotice)}</div>}
+            {notice && <p role="alert" className="text-red-300 text-sm mt-2">{notice}</p>}
+          </div>
+        </AlbumDialog>
+      )}
+    </article>
   );
 }
 
@@ -175,22 +161,21 @@ export default function ReviewsSection({ reviews, user, onToast }) {
 
   return (
     <section id="reviews" className="scroll-mt-24">
-      <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#2a3645] pb-2">
-        <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest">
-          Reviews ({reviews.length})
-        </h3>
-        {reviews.length > 1 && <SortToggle value={sort} onChange={setSort} />}
+      <div className="flex items-center justify-between gap-3 border-b border-[#2a3645] pb-3">
+        <h2 className="text-xl md:text-2xl font-bold">Reviews ({reviews.length})</h2>
+        {averageAlbumRating(reviews) && <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">★ {averageAlbumRating(reviews)} average</span>}
       </div>
+      {reviews.length > 1 && <div className="flex justify-end py-2"><SortToggle value={sort} onChange={setSort} /></div>}
 
       {reviews.length === 0 ? (
-        <div className="bg-[#131e2c]/50 border border-[#2a3645] rounded-xl p-5 text-center">
+        <div className="border-b border-[#2a3645] py-5 text-center">
           <p className="text-stone-400 text-sm">No reviews yet</p>
           <p className="text-stone-400 text-xs mt-1">
             Be the first to rate this album.
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="min-w-0">
           {ordered.map((review) => {
             const { score, myVote } = votesOf(review, overrides);
             return (

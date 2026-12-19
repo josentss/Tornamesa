@@ -37,8 +37,11 @@ export default function ReviewVote({
   canVote,
   onChange,
   onError,
+  pendingExternal = false,
+  onPendingChange,
 }) {
-  const [pending, setPending] = useState(false);
+  const [localPending, setPending] = useState(false);
+  const pending = localPending || pendingExternal;
 
   // Logged out, or your own review: the score alone, and nothing at zero.
   if (!canVote) {
@@ -60,6 +63,7 @@ export default function ReviewVote({
     const previous = { score, myVote };
     onChange(applyVote(previous, target));
     setPending(true);
+    onPendingChange?.(true);
     try {
       const result = await api.voteReview(reviewId, target);
       onChange({ score: result.score, myVote: result.myVote });
@@ -68,6 +72,7 @@ export default function ReviewVote({
       if (onError) onError(err.message || "Could not save your vote");
     } finally {
       setPending(false);
+      onPendingChange?.(false);
     }
   };
 

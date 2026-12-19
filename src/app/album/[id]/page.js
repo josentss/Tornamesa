@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { groupTracksByDisc } from "@/lib/trackDiscs.mjs";
 import { isTracklistPaused, tracklistRetryDelay, tracklistRetryJitter } from "@/lib/tracklistRetry.mjs";
 import { useAuth } from "@/context/AuthContext";
@@ -14,53 +14,33 @@ import Toast from "@/components/Toast";
 import SaveToListModal from "@/components/album/SaveToListModal";
 import ArtistLinks from "@/components/ArtistLinks";
 import ReviewsSection from "@/components/album/ReviewsSection";
+import AlbumDialog from "@/components/album/AlbumDialog";
+import AlbumIcon from "@/components/album/AlbumIcon";
+import AlbumOptions from "@/components/album/AlbumOptions";
+import { averageAlbumRating, coverAmbientColor } from "@/lib/albumPresentation.mjs";
 
-function StarRating({ value, onChange, size = "md" }) {
+function StarRating({ value, onChange }) {
   const [hovered, setHovered] = useState(0);
   const display = hovered || value || 0;
-  const starSize = size === "lg" ? "w-7 h-7" : "w-6 h-6";
-
   return (
-    <div className="flex items-center gap-0.5" onMouseLeave={() => setHovered(0)}>
+    <div role="group" aria-label="Rate from 1 to 10" className="grid grid-cols-10 min-w-0" onMouseLeave={() => setHovered(0)}>
       {Array.from({ length: 10 }, (_, i) => {
         const n = i + 1;
-        const active = n <= display;
         return (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onChange(n)}
-            onMouseEnter={() => setHovered(n)}
-            className={`${starSize} flex items-center justify-center transition-transform hover:scale-110 focus:outline-none`}
-            aria-label={`Rate ${n} out of 10`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className={`w-full h-full transition-colors duration-100 ${
-                active
-                  ? "fill-yellow-400 text-yellow-400"
-                  : "fill-transparent text-stone-600"
-              }`}
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"
-              />
-            </svg>
+          <button key={n} type="button" onClick={() => onChange(n)}
+            onMouseEnter={() => setHovered(n)} aria-pressed={value === n}
+            className="min-w-0 h-11 flex items-center justify-center rounded focus-visible:outline focus-visible:outline-[#7cc7e8]"
+            aria-label={`Rate ${n} out of 10`}>
+            <AlbumIcon name="star" filled={n <= display}
+              className={`w-full max-w-[28px] h-7 ${n <= display ? "text-yellow-400" : "text-stone-400"}`} />
           </button>
         );
       })}
-      {value > 0 && (
-        <span className="ml-2 text-sm font-semibold text-yellow-400 tabular-nums">
-          {value}/10
-        </span>
-      )}
     </div>
   );
 }
+
+const secondary = "inline-flex min-h-[50px] items-center justify-center gap-2 px-3 md:px-4 rounded-xl bg-[#1f2b3a] border border-[#2a3645] text-[#f0f9ff] font-semibold text-sm sm:text-base hover:border-[#7cc7e8]/50 focus-visible:outline focus-visible:outline-[#7cc7e8] transition-colors";
 
 export default function AlbumPage({ params }) {
   const { user } = useAuth();
@@ -79,13 +59,16 @@ export default function AlbumPage({ params }) {
   const [reviews, setReviews] = useState([]);
   const [userReview, setUserReview] = useState(null);
 
-  const [showRatePanel, setShowRatePanel] = useState(false);
+  const [activePanel, setActivePanel] = useState(null);
+  const saveOpen = activePanel === "save";
+  const [ratingError, setRatingError] = useState("");
+  const [ambient, setAmbient] = useState(null);
+  const loggingRef = useRef(false);
   const [rating, setRating] = useState(null);
   const [reviewText, setReviewText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLogging, setIsLogging] = useState(false);
   const [toast, setToast] = useState(null);
-  const [saveOpen, setSaveOpen] = useState(false);
   const [savedSomewhere, setSavedSomewhere] = useState(false);
 
   useEffect(() => {
@@ -150,15 +133,10 @@ export default function AlbumPage({ params }) {
         if (cancelled) return;
 
         setReviews(data.reviews || []);
-        if (user) {
-          const myReview =
-            data.reviews?.find((r) => r.user.id === user.id) || null;
-          setUserReview(myReview);
-          if (myReview) {
-            setRating(myReview.rating);
-            setReviewText(myReview.reviewText || "");
-          }
-        }
+        const myReview = user ? data.reviews?.find((r) => r.user.id === user.id) || null : null;
+        setUserReview(myReview);
+        setRating(myReview?.rating ?? null);
+        setReviewText(myReview?.reviewText || "");
       } catch (err) {
         console.error("Error loading reviews:", err);
       }
@@ -175,6 +153,7 @@ export default function AlbumPage({ params }) {
       setSavedSomewhere(false);
       return;
     }
+    if (saveOpen) return;
     let cancelled = false;
 
     api
@@ -219,7 +198,8 @@ export default function AlbumPage({ params }) {
   }, [loading, album, reviews]);
 
   const handleQuickLog = async () => {
-    if (!user || !album) return;
+    if (!user || !album || loggingRef.current) return;
+    loggingRef.current = true;
     setIsLogging(true);
     try {
       await api.registerListen(album.id, user.id, null, null);
@@ -231,16 +211,18 @@ export default function AlbumPage({ params }) {
         type: "error",
       });
     } finally {
+      loggingRef.current = false;
       setIsLogging(false);
     }
   };
 
   const handleSubmitRating = async (e) => {
     e.preventDefault();
-    if (!user || !album) return;
+    if (!user || !album || isSubmitting) return;
+    setRatingError("");
 
     if (!rating || rating < 1 || rating > 10) {
-      setToast({ message: "Please choose a rating from 1 to 10", type: "error" });
+      setRatingError("Please choose a rating from 1 to 10");
       return;
     }
 
@@ -267,13 +249,10 @@ export default function AlbumPage({ params }) {
         message: userReview ? "Rating updated!" : "Rating saved!",
         type: "success",
       });
-      setShowRatePanel(false);
+      setActivePanel(null);
     } catch (err) {
       console.error(err);
-      setToast({
-        message: err.message || "Could not save rating",
-        type: "error",
-      });
+      setRatingError(err.message || "Could not save rating");
     } finally {
       setIsSubmitting(false);
     }
@@ -316,296 +295,165 @@ export default function AlbumPage({ params }) {
     );
   }
 
-  const averageRating =
-    reviews.length > 0
-      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-      : null;
+  const averageRating = averageAlbumRating(reviews);
+  const groupedTracks = groupTracksByDisc(album.tracks);
+  const closePanel = () => setActivePanel(null);
+  const openRate = () => { setRatingError(""); setActivePanel("rate"); };
+  const cover = album.coverUrl && album.coverUrl !== failedCover ? album.coverUrl : null;
+  const ambientColor = ambient?.url === cover ? ambient.color : null;
+
+  function readCoverColor(event) {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 32;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) return;
+      context.drawImage(event.currentTarget, 0, 0, 32, 32);
+      const color = coverAmbientColor(context.getImageData(0, 0, 32, 32).data);
+      if (color) setAmbient({ url: cover, color });
+    } catch { /* cross-origin image: keep the blurred-cover fallback */ }
+  }
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff] relative overflow-x-hidden">
+    <div className="flex flex-col min-h-screen bg-[#0a0f16] text-[#f0f9ff] relative min-w-0">
       <Header user={user} />
 
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
-
-      {user && (
-        <SaveToListModal
-          open={saveOpen}
-          onClose={() => setSaveOpen(false)}
-          userId={user.id}
-          albumId={album.id}
-          onToast={setToast}
-        />
-      )}
-
-      {album.coverUrl && (
-        <div className="absolute top-0 left-0 right-0 h-[55vh] sm:h-[50vh] md:h-[480px] pointer-events-none overflow-hidden z-0 select-none">
-          <div
-            className="absolute inset-0 bg-cover bg-center scale-110 blur-2xl opacity-40 sm:opacity-45"
-            style={{ backgroundImage: `url(${album.coverUrl})` }}
-          />
-          <div
-            className="absolute inset-0 bg-cover bg-center scale-105 blur-md opacity-25"
-            style={{ backgroundImage: `url(${album.coverUrl})` }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/20 via-[#0a0f16]/70 to-[#0a0f16]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0f16]/40 via-transparent to-[#0a0f16]/40" />
-        </div>
-      )}
-
-      <main className="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 md:px-8 pt-8 sm:pt-10 md:pt-14 pb-14 sm:pb-16">
-        <div className="flex flex-col md:flex-row gap-6 sm:gap-8 md:gap-10">
-          {/* left */}
-          <div className="w-full md:w-72 flex-shrink-0 flex flex-col gap-4 sm:gap-5 md:sticky md:top-24 self-start">
-            <div className="w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#1f2b3a] shadow-2xl shadow-black/50">
-              {album.coverUrl && album.coverUrl !== failedCover ? (
-                <Image
-                  onError={() => setFailedCover(album.coverUrl)}
-                  src={album.coverUrl}
-                  alt={album.title}
-                  width={400}
-                  height={400}
-                  className="w-full h-full object-cover"
-                  priority
-                  sizes="(max-width: 768px) 280px, 288px"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-stone-600 text-sm">
-                  No cover
-                </div>
-              )}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {activePanel === "options" && <AlbumOptions album={album} onClose={closePanel} onToast={setToast} />}
+      {user && saveOpen && <SaveToListModal open={true} onClose={closePanel}
+        userId={user.id} albumId={album.id} />}
+      {user && activePanel === "rate" && (
+        <AlbumDialog title="Rate & review" onClose={closePanel} busy={isSubmitting}>
+          <form onSubmit={handleSubmitRating} className="space-y-5">
+            <div>
+              <div className="flex items-baseline justify-between gap-3 mb-2">
+                <span className="text-sm text-stone-400">Your rating</span>
+                <output className="text-xl font-bold tabular-nums text-yellow-400">{rating || 0}/10</output>
+              </div>
+              <StarRating value={rating} onChange={setRating} />
             </div>
-
-            <div className="bg-[#131e2c]/90 backdrop-blur-sm border border-[#2a3645] rounded-xl p-4 sm:p-5 space-y-3">
-              {user ? (
-                <>
-                  {!showRatePanel ? (
-                    <>
-                      <button
-                        onClick={handleQuickLog}
-                        disabled={isLogging}
-                        className="w-full bg-[#7cc7e8] text-[#0a121c] text-sm font-semibold py-2.5 rounded-lg hover:bg-[#a5d8f0] transition-all disabled:opacity-50 shadow-lg shadow-[#7cc7e8]/15"
-                      >
-                        {isLogging ? "Logging..." : "Log listen"}
-                      </button>
-
-                      <button
-                        onClick={() => setShowRatePanel(true)}
-                        className="w-full bg-[#1f2b3a] hover:bg-[#2a3645] text-sm font-semibold py-2.5 rounded-lg border border-[#2a3645] hover:border-[#3d5068] transition-all"
-                      >
-                        {userReview ? "Update rating" : "Rate & review"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setSaveOpen(true)}
-                        className="w-full flex items-center justify-center gap-2 bg-[#1f2b3a] hover:bg-[#2a3645] text-sm font-semibold py-2.5 rounded-lg border border-[#2a3645] hover:border-[#3d5068] transition-all"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill={savedSomewhere ? "currentColor" : "none"}
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className={savedSomewhere ? "text-[#7cc7e8]" : ""}
-                        >
-                          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                        </svg>
-                        {savedSomewhere ? "Saved" : "Save to list"}
-                      </button>
-
-                      {userReview && (
-                        <p className="text-xs text-stone-400 text-center pt-1">
-                          Your rating:{" "}
-                          <span className="text-yellow-400 font-medium">
-                            ★ {userReview.rating}/10
-                          </span>
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <form onSubmit={handleSubmitRating} className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest">
-                          {userReview ? "Update rating" : "Rate album"}
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => setShowRatePanel(false)}
-                          className="text-stone-400 hover:text-white text-xs"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-stone-400 mb-2.5">
-                          Tap a star to rate
-                        </p>
-                        <StarRating value={rating} onChange={setRating} />
-                      </div>
-
-                      <div>
-                        <label className="text-xs text-stone-400 block mb-1.5">
-                          Review (optional)
-                        </label>
-                        <textarea
-                          value={reviewText}
-                          onChange={(e) => setReviewText(e.target.value)}
-                          rows={4}
-                          placeholder="What did you think?"
-                          disabled={isSubmitting}
-                          className="w-full bg-[#0a121c] border border-[#2a3645] rounded-lg p-2.5 text-sm text-white resize-none focus:outline-none focus:border-[#7cc7e8] transition-colors leading-relaxed"
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting || !rating}
-                        className="w-full bg-[#7cc7e8] text-[#0a121c] text-sm font-semibold py-2.5 rounded-lg hover:bg-[#a5d8f0] transition-all disabled:opacity-50"
-                      >
-                        {isSubmitting
-                          ? "Saving..."
-                          : userReview
-                          ? "Update"
-                          : "Save rating"}
-                      </button>
-                    </form>
-                  )}
-                </>
-              ) : (
-                <p className="text-center text-sm text-stone-400 py-4">
-                  <Link href="/" className="text-[#7cc7e8] hover:underline">
-                    Log in
-                  </Link>{" "}
-                  to log this album.
-                </p>
-              )}
+            <div>
+              <label htmlFor="album-review-text" className="block text-sm font-semibold mb-2">Review <span className="font-normal text-stone-400">(optional)</span></label>
+              <textarea id="album-review-text" value={reviewText} rows={4} onChange={(event) => setReviewText(event.target.value)}
+                placeholder="What did you think?" disabled={isSubmitting}
+                className="w-full bg-[#0a121c] border-[#2a3645] rounded-xl p-3 leading-relaxed focus:border-[#7cc7e8] resize-y min-h-[100px]" />
             </div>
+            {ratingError && <p role="alert" className="text-sm text-red-300 break-words">{ratingError}</p>}
+            <button type="submit" disabled={isSubmitting || !rating}
+              className="w-full min-h-[50px] rounded-xl bg-[#7cc7e8] text-[#0a121c] font-semibold hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
+              {isSubmitting ? "Saving..." : userReview ? "Update rating" : "Save rating"}
+            </button>
+          </form>
+        </AlbumDialog>
+      )}
 
-            {album.spotifyUrl && (
-              <a
-                href={album.spotifyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-center text-xs text-stone-400 hover:text-[#1db954] transition-colors"
-              >
-                Open in Spotify ↗
-              </a>
+      <div className="relative flex-1 isolate min-w-0">
+        {cover && (
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[660px] md:h-[620px] pointer-events-none overflow-hidden -z-10">
+            {ambientColor ? (
+              <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 45% 0%, ${ambientColor} 0%, transparent 78%), linear-gradient(to bottom, ${ambientColor}, #0a0f16 95%)` }} />
+            ) : (
+              <>
+                <div className="absolute inset-0 bg-cover bg-center scale-125 blur-3xl opacity-65"
+                  style={{ backgroundImage: `url(${cover})` }} />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/45 via-[#0a0f16]/70 to-[#0a0f16]" />
+              </>
             )}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/15 via-[#0a0f16]/35 to-[#0a0f16]" />
           </div>
+        )}
 
-          {/* derecha */}
-          <div className="flex-1 min-w-0">
-            <div className="mb-6 sm:mb-8 text-center md:text-left">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
-                {album.title}
-              </h1>
-              <h2 className="text-base sm:text-lg md:text-xl text-stone-300 mt-1.5 sm:mt-2 font-light">
-                <ArtistLinks album={album} />
-              </h2>
-
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1.5 mt-3 sm:mt-4 text-sm text-stone-400">
-                <span>{album.releaseDate}</span>
-                {album.totalDuration && (
-                  <>
-                    <span className="text-stone-600">·</span>
-                    <span>{album.totalDuration}</span>
-                  </>
-                )}
-                {averageRating && (
-                  <>
-                    <span className="text-stone-600">·</span>
-                    <span className="text-yellow-400 font-medium">
-                      ★ {averageRating}/10
-                    </span>
-                    <span className="text-stone-400 text-xs">
-                      ({reviews.length})
-                    </span>
-                  </>
-                )}
-              </div>
-
-              {album.genres?.length > 0 && (
-                <div className="flex flex-wrap justify-center md:justify-start gap-1.5 mt-3 sm:mt-4">
-                  {album.genres.map((genre, idx) => (
-                    <span
-                      key={idx}
-                      className="bg-[#1f2b3a]/80 border border-[#2a3645] text-stone-300 px-2.5 py-0.5 rounded-full text-xs capitalize"
-                    >
-                      {genre}
-                    </span>
-                  ))}
-                </div>
-              )}
+        <main className="w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-10 pb-10 md:pb-14 min-w-0">
+          <div className="relative flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-10 min-w-0">
+            <button type="button" onClick={() => setActivePanel("options")} aria-label="Album options" title="Album options"
+              aria-haspopup="dialog" className="md:hidden absolute top-0 right-0 z-10 w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#0a121c]/80 text-[#f0f9ff] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+              <AlbumIcon name="more" />
+            </button>
+            <div className="w-[64%] max-w-[280px] mx-auto md:mx-0 md:w-[26%] md:shrink-0 aspect-square rounded-xl overflow-hidden border border-[#2a3645] bg-[#1f2b3a] shadow-lg shadow-black/30">
+              {cover ? (
+                <Image onError={() => setFailedCover(cover)} onLoad={readCoverColor}
+                  src={cover} alt={album.title} width={400} height={400} priority
+                  sizes="(max-width: 767px) 64vw, 280px" className="w-full h-full object-cover" />
+              ) : <div className="w-full h-full flex items-center justify-center text-stone-400 text-sm">No cover</div>}
             </div>
 
-            <div className="mb-10 sm:mb-12">
-              <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-3 sm:mb-4 pb-2 border-b border-[#2a3645]">
-                Tracklist
-              </h3>
-              {(!album.tracks || album.tracks.length === 0) && (
-                <p className="text-xs text-stone-400 py-3">
-                  {tracklistWaiting && isTracklistPaused(album)
-                    ? "Loading tracklist…"
-                    : "Tracklist temporarily unavailable. Basic album details are shown."}
-                  {!tracklistWaiting && isTracklistPaused(album) && (
-                    <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 underline hover:text-stone-300">
-                      Try again
+            <div className="flex-1 min-w-0 text-center md:text-left">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.12] break-words [overflow-wrap:anywhere]">{album.title}</h1>
+              <p className="text-base sm:text-lg md:text-xl text-[#7cc7e8] font-medium mt-2 md:mt-3 break-words [overflow-wrap:anywhere]"><ArtistLinks album={album} /></p>
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-1 mt-2 text-sm md:text-base text-stone-400 tabular-nums">
+                {album.releaseDate && album.releaseDate !== "N/A" && <span>{album.releaseDate}</span>}
+                {album.totalDuration && <span>{album.releaseDate && album.releaseDate !== "N/A" && <span aria-hidden="true" className="mr-2">·</span>}{album.totalDuration}</span>}
+                {averageRating && <span>{(album.releaseDate && album.releaseDate !== "N/A" || album.totalDuration) && <span aria-hidden="true" className="mr-2">·</span>}<span className="text-yellow-400 font-semibold">★ {averageRating}/10</span> <span>({reviews.length})</span></span>}
+              </div>
+              {album.genres?.length > 0 && <div className="flex flex-wrap justify-center md:justify-start gap-1.5 mt-3">
+                {album.genres.map((genre, idx) => <span key={idx} className="bg-[#1f2b3a]/80 border border-[#2a3645] text-stone-300 px-2.5 py-0.5 rounded-full text-xs capitalize break-words [overflow-wrap:anywhere]">{genre}</span>)}
+              </div>}
+
+              <div className="mt-5 md:mt-6 flex flex-nowrap md:flex-wrap gap-2 sm:gap-3 items-center min-w-0">
+                {user ? (
+                  <>
+                    <button type="button" onClick={handleQuickLog} disabled={isLogging}
+                      className="flex flex-1 md:flex-none min-w-0 min-h-[50px] items-center justify-center gap-2 px-3 md:px-5 rounded-xl bg-[#7cc7e8] text-[#0a121c] font-semibold text-sm sm:text-base hover:bg-[#a5d8f0] focus-visible:outline focus-visible:outline-[#f0f9ff]">
+                      <AlbumIcon name="plus" className="w-5 h-5 shrink-0" /> {isLogging ? "Logging..." : "Log listen"}
                     </button>
-                  )}
-                </p>
-              )}
-              {album.metadataStatus === "partial" && (
-                <p className="text-xs text-stone-400 pb-2">
-                  Partial tracklist · additional songs may be unavailable right now.
-                </p>
-              )}
-              <div className="space-y-0.5">
-                {groupTracksByDisc(album.tracks).discs.map(({ disc, tracks: discTracks }) => (
-                  <div key={disc}>
-                    {groupTracksByDisc(album.tracks).multi && (
-                      <p className="text-xs font-bold text-stone-400 uppercase tracking-widest pt-4 pb-1 px-2 sm:px-3">
-                        Disc {disc}
-                      </p>
-                    )}
-                    {discTracks.map((track, index) => (
-                      <div
-                        key={index}
-                        className="flex justify-between items-center py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg hover:bg-white/5 transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                          <span className="text-stone-600 text-xs w-5 text-right font-mono flex-shrink-0">
-                            {index + 1}
-                          </span>
-                          <span className="text-sm text-stone-200 truncate">
-                            {track.name}
-                          </span>
-                        </div>
-                        <span className="text-stone-400 text-xs flex-shrink-0 ml-2 sm:ml-3">
-                          {track.duration}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ))}
+                    <button type="button" onClick={openRate} aria-label={userReview ? `Update rating, ${userReview.rating} out of 10` : "Rate & review"}
+                      title={userReview ? "Update rating" : "Rate & review"} aria-haspopup="dialog" className={secondary + " shrink-0 w-[50px] md:w-auto"}>
+                      <AlbumIcon name="star" filled={Boolean(userReview)} className={`w-6 h-6 md:w-5 md:h-5 ${userReview ? "text-yellow-400" : ""}`} />
+                      <span className="hidden md:inline whitespace-nowrap">{userReview ? `Rate · ${userReview.rating}/10` : "Rate & review"}</span>
+                    </button>
+                    <button type="button" onClick={() => setActivePanel("save")} aria-label={savedSomewhere ? "Saved to list, manage lists" : "Save to list"} title="Save to list"
+                      aria-haspopup="dialog" className={secondary + " shrink-0 w-[50px] md:w-auto"}>
+                      <AlbumIcon name="bookmark" filled={savedSomewhere} className={`w-6 h-6 md:w-5 md:h-5 ${savedSomewhere ? "text-[#7cc7e8]" : ""}`} />
+                      <span className="hidden md:inline whitespace-nowrap">{savedSomewhere ? "Saved" : "Save to list"}</span>
+                    </button>
+                  </>
+                ) : <Link href="/auth/login" className="min-h-[44px] flex items-center justify-center text-[#7cc7e8] hover:underline mx-auto md:mx-0">Log in to log this album</Link>}
+                <button type="button" onClick={() => setActivePanel("options")} aria-label="Album options" title="Album options" aria-haspopup="dialog"
+                  className={secondary.replace("inline-flex ", "") + " hidden md:inline-flex w-[50px] !px-0 shrink-0"}>
+                  <AlbumIcon name="more" />
+                </button>
               </div>
             </div>
-
-            <ReviewsSection reviews={reviews} user={user} onToast={setToast} />
           </div>
-        </div>
-      </main>
 
+          <section aria-label="Tracklist" className="mb-7 md:mb-10 min-w-0">
+            <h2 className="text-xl md:text-2xl font-bold pb-3 border-b border-[#2a3645]">Tracklist</h2>
+            {(!album.tracks || album.tracks.length === 0) && (
+              <p className="text-sm text-stone-400 py-3">
+                {tracklistWaiting && isTracklistPaused(album)
+                  ? "Loading tracklist…"
+                  : "Tracklist temporarily unavailable. Basic album details are shown."}
+                {!tracklistWaiting && isTracklistPaused(album) && (
+                  <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-2 min-h-[44px] underline hover:text-stone-300">Try again</button>
+                )}
+              </p>
+            )}
+            {album.metadataStatus === "partial" && <p className="text-sm text-stone-400 py-3">Partial tracklist · additional songs may be unavailable right now.</p>}
+            {groupedTracks.discs.map(({ disc, tracks: discTracks }) => (
+              <div key={disc}>
+                {groupedTracks.multi && <h3 className="text-sm font-semibold text-stone-400 py-3 border-b border-[#2a3645]">Disc {disc}</h3>}
+                <ol>
+                  {discTracks.map((track, index) => (
+                    <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 min-h-[52px] md:min-h-[54px] py-3 border-b border-[#2a3645]">
+                      <span className="text-sm text-stone-400 tabular-nums">{index + 1}</span>
+                      <span className="text-base font-medium leading-snug break-words [overflow-wrap:anywhere]">{track.name}</span>
+                      <span className="text-sm text-stone-400 tabular-nums whitespace-nowrap">{track.duration}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </section>
+
+          <ReviewsSection reviews={reviews} user={user} onToast={setToast} />
+
+          {album.spotifyUrl && <div className="mt-7 md:mt-9 pt-4 border-t border-[#2a3645] text-center">
+            <a href={album.spotifyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-stone-400 hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+              Open in Spotify <AlbumIcon name="external" className="w-4 h-4" />
+            </a>
+          </div>}
+        </main>
+      </div>
       <Footer />
     </div>
   );

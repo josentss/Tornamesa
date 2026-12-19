@@ -55,19 +55,20 @@ export function ProfileSkeleton() {
 
 export function AlbumSkeleton() {
   return (
-    <Loading label="Loading album" className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-8 sm:pt-10 md:pt-14 pb-14">
-      <div className="flex flex-col md:flex-row gap-6 sm:gap-8 md:gap-10">
-        <div className="w-full md:w-72 flex-shrink-0 flex flex-col gap-4">
-          <div className={`w-full max-w-[280px] sm:max-w-none mx-auto md:mx-0 aspect-square rounded-xl ${bone}`} />
-          <div className={`h-36 ${card} rounded-xl`} />
-        </div>
-        <div className="flex-1 min-w-0 space-y-4">
-          <div className={`h-9 w-3/4 ${bone}`} />
-          <div className={`h-5 w-1/2 ${bone}`} />
-          <div className={`h-4 w-1/3 ${bone}`} />
-          <div className={`h-64 mt-8 ${card} rounded-xl`} />
+    <Loading label="Loading album" className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-5 md:px-6 pt-6 md:pt-10 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-8 mb-7 md:mb-10">
+        <div className={`w-[64%] max-w-[280px] mx-auto md:mx-0 md:w-[26%] md:shrink-0 aspect-square rounded-xl ${bone}`} />
+        <div className="flex-1 min-w-0 space-y-3">
+          <div className={`h-8 md:h-12 w-4/5 mx-auto md:mx-0 ${bone}`} />
+          <div className={`h-5 w-1/2 mx-auto md:mx-0 ${bone}`} />
+          <div className={`h-4 w-2/5 mx-auto md:mx-0 ${bone}`} />
+          <div className="flex gap-2 pt-2"><div className={`h-[50px] flex-1 md:max-w-[160px] ${bone}`} /><div className={`w-[50px] h-[50px] ${bone}`} /><div className={`w-[50px] h-[50px] ${bone}`} /></div>
         </div>
       </div>
+      <div className={`w-28 h-6 mb-3 ${bone}`} />
+      {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-[52px] flex items-center justify-between border-y border-[#2a3645]"><div className={`w-2/5 h-4 ${bone}`} /><div className={`w-8 h-4 ${bone}`} /></div>)}
+      <div className={`w-32 h-6 mt-7 mb-4 ${bone}`} />
+      <div className={`w-full h-20 ${bone}`} />
     </Loading>
   );
 }

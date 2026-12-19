@@ -8,6 +8,7 @@ import Image from "next/image";
 import { Header, Footer } from "@/components/shared";
 import ArtistLinks from "@/components/ArtistLinks";
 import ArtistResults from "@/components/artist/ArtistResults";
+import ScrollRail from "@/components/ScrollRail";
 import { createLiveSearch, initialSearch, readSearchSnapshot, saveSearchSnapshot } from "@/lib/liveSearch.mjs";
 import { searchReleaseHeading, searchReleaseMetadata } from "@/lib/searchPresentation.mjs";
 
@@ -166,7 +167,7 @@ export default function SearchPage() {
           </form>
 
           {/* Keep complete filter labels in one swipeable row. */}
-          <div className="mt-3 min-w-0 overflow-x-auto overscroll-x-contain scrollbar-none p-0.5 -mx-0.5">
+          <ScrollRail className="mt-3 min-w-0 overflow-x-auto overscroll-x-contain scrollbar-none p-0.5 -mx-0.5">
             <div role="group" aria-label="Filter results by type"
               className="flex flex-nowrap w-max min-w-full items-center justify-center gap-2">
               {TYPE_FILTERS.map((item) => {
@@ -181,7 +182,7 @@ export default function SearchPage() {
                 );
               })}
             </div>
-          </div>
+          </ScrollRail>
           {error && <p role="alert" className="mt-3 text-sm text-stone-400 break-words">{error}</p>}
         </div>
 

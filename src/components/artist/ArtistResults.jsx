@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import ScrollRail from '@/components/ScrollRail';
 
 function ArtistResult({ artist }) {
   const [broken, setBroken] = useState(false);
@@ -32,9 +33,9 @@ export default function ArtistResults({ artists }) {
   return (
     <section aria-label="Artists" className="mb-7 sm:mb-9 min-w-0">
       <h2 className="text-lg sm:text-xl font-semibold text-[#f0f9ff] mb-4">Artists</h2>
-      <div className="flex flex-nowrap gap-3 sm:gap-5 min-w-0 overflow-x-auto overscroll-x-contain scrollbar-none snap-x snap-proximity p-0.5 -mx-0.5 md:grid md:grid-cols-6 md:overflow-visible">
+      <ScrollRail className="flex flex-nowrap gap-3 sm:gap-5 min-w-0 overflow-x-auto overscroll-x-contain scrollbar-none snap-x snap-proximity p-0.5 -mx-0.5 md:grid md:grid-cols-6 md:overflow-visible">
         {artists.map(artist => <ArtistResult key={artist.id} artist={artist} />)}
-      </div>
+      </ScrollRail>
     </section>
   );
 }

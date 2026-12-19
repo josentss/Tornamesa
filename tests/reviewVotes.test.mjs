@@ -127,8 +127,8 @@ test('the album page delegates to ReviewsSection and keeps its anchors', () => {
   assert.match(section, /<section id="reviews" className="scroll-mt-24">/);
   assert.match(section, /id=\{"review-" \+ review\.id\}/);
   assert.match(section, /aria-expanded=\{open\}/);
-  // Compact cards: four-line fold, and 44px tap areas around smaller controls.
-  assert.match(section, /line-clamp-4/);
+  // Compact cards: two-line preview with a separate full review dialog, and 44px tap areas around smaller controls.
+  assert.match(section, /line-clamp-2/);
   assert.match(section, /after:-inset-y-2\.5/);
   assert.match(section, /aria-pressed=\{active\}/);
   assert.match(read('../src/components/album/ReviewVote.jsx'), /after:-inset-1/);

@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
+import AlbumDialog from "./AlbumDialog";
+import AlbumIcon from "./AlbumIcon";
 
 export default function SaveToListModal({
   open,
   onClose,
   userId,
   albumId,
-  onToast,
 }) {
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,10 +17,15 @@ export default function SaveToListModal({
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   useEffect(() => {
     if (!open || !userId || !albumId) return;
     let cancelled = false;
+    setNotice(null);
+    setLists([]);
+    setShowCreate(false);
+    setNewName("");
 
     const load = async () => {
       setLoading(true);
@@ -28,7 +34,7 @@ export default function SaveToListModal({
         if (!cancelled) setLists(data.lists || []);
       } catch (err) {
         console.error(err);
-        onToast?.({ message: "Could not load lists", type: "error" });
+        if (!cancelled) setNotice({ message: "Could not load lists", type: "error" });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -42,7 +48,7 @@ export default function SaveToListModal({
   if (!open) return null;
 
   const toggleList = async (list) => {
-    if (busyId) return;
+    if (busyId || creating) return;
     setBusyId(list.id);
     try {
       if (list.containsAlbum) {
@@ -58,7 +64,7 @@ export default function SaveToListModal({
               : l
           )
         );
-        onToast?.({ message: `Removed from ${list.name}`, type: "success" });
+        setNotice({ message: `Removed from ${list.name}`, type: "success" });
       } else {
         await api.addToList(list.id, albumId, userId);
         setLists((prev) =>
@@ -68,11 +74,11 @@ export default function SaveToListModal({
               : l
           )
         );
-        onToast?.({ message: `Saved to ${list.name}`, type: "success" });
+        setNotice({ message: `Saved to ${list.name}`, type: "success" });
       }
     } catch (err) {
       console.error(err);
-      onToast?.({ message: "Something went wrong", type: "error" });
+      setNotice({ message: "Something went wrong", type: "error" });
     } finally {
       setBusyId(null);
     }
@@ -81,7 +87,7 @@ export default function SaveToListModal({
   const handleCreate = async (e) => {
     e.preventDefault();
     const name = newName.trim();
-    if (!name || creating) return;
+    if (!name || creating || busyId) return;
     setCreating(true);
     try {
       const res = await api.createList(userId, name);
@@ -98,13 +104,13 @@ export default function SaveToListModal({
       ]);
       setNewName("");
       setShowCreate(false);
-      onToast?.({
+      setNotice({
         message: `Created "${name}" and saved album`,
         type: "success",
       });
     } catch (err) {
       console.error(err);
-      onToast?.({
+      setNotice({
         message: err.message || "Could not create list",
         type: "error",
       });
@@ -114,93 +120,45 @@ export default function SaveToListModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full sm:max-w-md bg-[#131e2c] border border-[#2a3645] rounded-t-2xl sm:rounded-xl shadow-2xl max-h-[80vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a3645]">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-            Save to list
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-stone-400 hover:text-white text-lg leading-none"
-            type="button"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="overflow-y-auto flex-1 px-3 py-2">
-          {loading ? (
-            <p className="text-stone-400 text-sm text-center py-8">Loading...</p>
-          ) : (
-            <ul className="space-y-1">
-              {lists.map((list) => (
-                <li key={list.id}>
-                  <button
-                    type="button"
-                    onClick={() => toggleList(list)}
-                    disabled={busyId === list.id}
-                    className="w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[#1f2b3a] transition-colors text-left disabled:opacity-50"
-                  >
-                    <span
-                      className={`w-5 h-5 rounded border flex items-center justify-center flex-shrink-0 text-xs ${
-                        list.containsAlbum
-                          ? "bg-[#7cc7e8] border-[#7cc7e8] text-[#0a121c]"
-                          : "border-[#3d5068] text-transparent"
-                      }`}
-                    >
-                      ✓
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm text-white truncate">
-                        {list.name}
-                      </span>
-                      <span className="text-xs text-stone-400">
-                        {list.count} album{list.count !== 1 ? "s" : ""}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="border-t border-[#2a3645] px-4 py-3">
-          {showCreate ? (
-            <form onSubmit={handleCreate} className="flex gap-2">
-              <input
-                autoFocus
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="List name"
-                className="flex-1 min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-[#7cc7e8]"
-              />
-              <button
-                type="submit"
-                disabled={creating || !newName.trim()}
-                className="text-sm font-semibold px-3 py-2 rounded-lg bg-[#7cc7e8] text-[#0a121c] disabled:opacity-50"
-              >
-                {creating ? "..." : "Add"}
+    <AlbumDialog title="Save to list" onClose={onClose} busy={creating || Boolean(busyId)}>
+      {loading ? (
+        <p role="status" className="text-stone-400 text-sm text-center py-8">Loading...</p>
+      ) : lists.length > 0 ? (
+        <ul className="rounded-xl border border-[#2a3645] bg-[#0a121c] px-3 divide-y divide-[#2a3645]">
+          {lists.map((list) => (
+            <li key={list.id}>
+              <button type="button" role="checkbox" aria-checked={Boolean(list.containsAlbum)}
+                onClick={() => toggleList(list)} disabled={Boolean(busyId) || creating}
+                className="w-full flex items-center gap-3 min-h-[64px] px-1 py-3 text-left hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+                <span aria-hidden="true" className={`w-7 h-7 rounded-md border-2 flex items-center justify-center shrink-0 ${list.containsAlbum ? "bg-[#7cc7e8] border-[#7cc7e8] text-[#0a121c]" : "border-stone-400 text-transparent"}`}>
+                  <AlbumIcon name="check" className="w-4 h-4" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-base font-semibold leading-snug break-words [overflow-wrap:anywhere]">{list.name}</span>
+                  <span className="text-sm text-stone-400">{list.count} album{list.count !== 1 ? "s" : ""}</span>
+                </span>
               </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowCreate(true)}
-              className="w-full text-sm text-[#7cc7e8] hover:underline py-1"
-            >
-              + Create new list
-            </button>
-          )}
-        </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-stone-400 py-4">No lists yet</p>}
+
+      {notice && <p role={notice.type === "error" ? "alert" : "status"} className={`mt-3 text-sm break-words ${notice.type === "error" ? "text-red-300" : "text-[#7cc7e8]"}`}>{notice.message}</p>}
+
+      <div className="mt-4">
+        {showCreate ? (
+          <form onSubmit={handleCreate} className="flex gap-2">
+            <input autoFocus value={newName} onChange={(event) => setNewName(event.target.value)}
+              placeholder="List name" aria-label="List name" className="flex-1 min-w-0 bg-[#0a121c] border border-[#2a3645] rounded-lg px-3 py-2 text-[#f0f9ff] focus:border-[#7cc7e8]" />
+            <button type="submit" disabled={creating || Boolean(busyId) || !newName.trim()} className="min-h-[44px] px-4 rounded-lg bg-[#7cc7e8] text-[#0a121c] font-semibold">{creating ? "..." : "Add"}</button>
+          </form>
+        ) : (
+          <button type="button" disabled={loading || Boolean(busyId)} onClick={() => setShowCreate(true)}
+            className="w-full flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#1f2b3a] border border-[#2a3645] font-semibold text-base hover:text-[#7cc7e8] focus-visible:outline focus-visible:outline-[#7cc7e8]">
+            <AlbumIcon name="plus" /> Create new list
+          </button>
+        )}
       </div>
-    </div>
+    </AlbumDialog>
   );
 }
