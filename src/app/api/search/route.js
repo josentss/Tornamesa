@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { matchCatalogExtras } from '@/lib/catalog-extras';
+import { resolveCatalogExtras } from '@/lib/catalog-extras';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { attachAlbumArtistCredits } from '@/lib/artistLinks.mjs';
 import {
@@ -17,6 +17,7 @@ import {
   reserveAlbumSearch,
   confirmAlbumSearchSuccess,
   getRecentAlbumSearchIds,
+  reserveCatalogExtra,
 } from '@/lib/searchFreshness';
 
 export const dynamic = 'force-dynamic';
@@ -86,21 +87,18 @@ export async function GET(request) {
       remote = await getLocalAlbumsByIds(await getRecentAlbumSearchIds(trimmed));
     }
 
-    // Curated hidden releases stay visible even when they already exist in local
-    // search results, so generic local matches cannot push them past TOTAL.
-    const extras = [];
+    // Curated releases can be absent from Spotify search and the local catalog.
+    // Resolve only their allowlisted IDs, with an independent bounded attempt
+    // budget and the existing shared Spotify quota gate in the album resolver.
+    let extras = [];
     try {
-      const extraIds = matchCatalogExtras(trimmed);
-      if (extraIds.length) {
-        const known = new Map();
-        for (const a of [...remote, ...local]) {
-          if (a?.id && !known.has(a.id)) known.set(a.id, a);
-        }
-        for (const id of extraIds) {
-          const album = known.get(id) || await getAlbumByIdResolved(id, { allowSpotify: false });
-          if (album) extras.push(album);
-        }
-      }
+      extras = await resolveCatalogExtras(trimmed, {
+        known: [...remote, ...local],
+        loadLocal: getLocalAlbumsByIds,
+        resolveRemote: (id) => getAlbumByIdResolved(id),
+        reserve: reserveCatalogExtra,
+        allowRemote: !rateLimited && (searchType === 'all' || searchType === 'album'),
+      });
     } catch (e) {
       console.warn('catalog extras:', e.message);
     }

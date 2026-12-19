@@ -149,5 +149,7 @@ test('type filter helpers and 20261215_02 migration handle album types, legacy n
 
   assert.match(route, /if \(searchType === 'album'\)/);
   assert.match(route, /mergeVaried\(remoteConfirmed, extrasClean, localConfirmed\)/);
-  assert.match(route, /const album = known\.get\(id\) \|\| await getAlbumByIdResolved\(id, \{ allowSpotify: false \}\)/);
+  assert.match(route, /resolveRemote: \(id\) => getAlbumByIdResolved\(id\)/);
+  assert.match(route, /reserve: reserveCatalogExtra/);
+  assert.match(route, /loadLocal: getLocalAlbumsByIds/);
 });

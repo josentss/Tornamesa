@@ -137,3 +137,29 @@ export async function confirmAlbumSearchSuccess(reservation, albumIds = []) {
     ids: safeIds(albumIds),
   });
 }
+
+// Missing curated albums get at most one remote attempt per ID per window,
+// even when several different search terms or server instances match them.
+// Successful resolutions are persisted in Supabase by the album resolver.
+export const EXTRA_ATTEMPT_SECONDS = 2 * 60;
+const EXTRA_NS = 'tornamesa:spotify:catalog-extra:v1:';
+
+export async function reserveCatalogExtra(id) {
+  if (!/^[A-Za-z0-9]{22}$/.test(id || '')) return false;
+  const key = EXTRA_NS + id;
+  try {
+    const client = redisClient();
+    if (client) {
+      return await client.set(key, '1', { nx: true, ex: EXTRA_ATTEMPT_SECONDS }) === 'OK';
+    }
+    const now = Date.now();
+    const state = memoryState(key, now);
+    if (state.attemptUntil > now) return false;
+    memory.set(key, { freshUntil: 0, attemptUntil: now + EXTRA_ATTEMPT_SECONDS * 1000 });
+    return true;
+  } catch (error) {
+    // Fail closed when shared coordination is unavailable.
+    console.warn('Spotify catalog extra reservation:', error.message);
+    return false;
+  }
+}

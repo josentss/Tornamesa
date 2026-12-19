@@ -238,7 +238,45 @@ export function matchCatalogExtras(query) {
       return q.includes(k) || k.includes(q);
     });
 
-    if (titleHit || kwHit) ids.push(entry.id);
+    if (titleHit || kwHit) {
+      // Prefer a specifically requested title/alias over a band-wide keyword.
+      const exactKeyword = (entry.keywords || []).some((kw) => norm(kw) === q);
+      const rank = titleN === q ? 3 : exactKeyword ? 2 : titleHit ? 1 : 0;
+      ids.push({ id: entry.id, rank });
+    }
   }
-  return [...new Set(ids)];
+  return [...new Set(ids.sort((a, b) => b.rank - a.rank).map(({ id }) => id))];
+}
+
+// Fetch only curated IDs, prioritising local rows. A broad artist query may
+// match many extras; never spend the whole Spotify budget on one request.
+export const MAX_EXTRA_REMOTE_PER_SEARCH = 2;
+
+export async function resolveCatalogExtras(query, { known = [], loadLocal, resolveRemote, reserve, allowRemote = true }) {
+  const ids = matchCatalogExtras(query);
+  if (!ids.length) return [];
+  const byId = new Map(known.filter((album) => album?.id).map((album) => [album.id, album]));
+  const missing = ids.filter((id) => !byId.has(id));
+  // getLocalAlbumsByIds accepts at most 10 IDs per lookup.
+  for (let i = 0; i < missing.length; i += 10) {
+    const batch = missing.slice(i, i + 10);
+    for (const album of await loadLocal(batch)) {
+      if (batch.includes(album?.id)) byId.set(album.id, album);
+    }
+  }
+  if (allowRemote) {
+    let attempts = 0;
+    for (const id of ids) {
+      if (attempts >= MAX_EXTRA_REMOTE_PER_SEARCH) break;
+      if (byId.has(id) || !await reserve(id)) continue;
+      attempts += 1;
+      try {
+        const album = await resolveRemote(id);
+        if (album?.id === id) byId.set(id, album);
+      } catch (error) {
+        console.warn('catalog extra resolution:', id, error.message);
+      }
+    }
+  }
+  return ids.map((id) => byId.get(id)).filter(Boolean);
 }
