@@ -9,27 +9,19 @@ import { Header, Footer } from "@/components/shared";
 import ArtistLinks from "@/components/ArtistLinks";
 import ArtistResults from "@/components/artist/ArtistResults";
 import { createLiveSearch, initialSearch, readSearchSnapshot, saveSearchSnapshot } from "@/lib/liveSearch.mjs";
+import { searchReleaseHeading, searchReleaseMetadata } from "@/lib/searchPresentation.mjs";
 
 const TYPE_FILTERS = [
   { id: "all", label: "All" },
   { id: "album", label: "Albums" },
-  { id: "single", label: "Singles / EPs", compactLabel: "Singles/EPs" },
-  { id: "compilation", label: "Compilations", compactLabel: "Comp." },
+  { id: "single", label: "Singles / EPs" },
+  { id: "compilation", label: "Compilations" },
   { id: "artist", label: "Artists" },
 ];
 
-const TYPE_LABEL = {
-  album: "Album",
-  single: "Single / EP",
-  compilation: "Compilation",
-};
-
-function AlbumCard({ album }) {
+function AlbumCard({ album, filter }) {
   const [broken, setBroken] = useState(false);
-  const metadata = [
-    album.releaseDate && album.releaseDate !== "N/A" ? album.releaseDate : null,
-    TYPE_LABEL[album.albumType],
-  ].filter(Boolean).join(" · ");
+  const metadata = searchReleaseMetadata(album, filter);
   return (
     <article className="min-w-0">
       <Link href={`/album/${album.id}`} prefetch={false}
@@ -138,6 +130,7 @@ export default function SearchPage() {
   const { filter, artists, results, pending, complete, error } = view;
   const showArtists = filter === "all" || filter === "artist";
   const showReleases = filter !== "artist";
+  const releaseHeading = searchReleaseHeading(filter);
   const visibleArtists = showArtists ? artists : [];
   const visibleResults = showReleases ? results : [];
   const hasResults = visibleArtists.length > 0 || visibleResults.length > 0;
@@ -172,22 +165,18 @@ export default function SearchPage() {
             )}
           </form>
 
-          {/* All five filters fit in one row from 320px. Only exceptionally narrow screens scroll within this rail. */}
-          <div className="mt-3 min-w-0 overflow-x-auto scrollbar-none p-0.5 -mx-0.5">
+          {/* Keep complete filter labels in one swipeable row. */}
+          <div className="mt-3 min-w-0 overflow-x-auto overscroll-x-contain scrollbar-none p-0.5 -mx-0.5">
             <div role="group" aria-label="Filter results by type"
-              className="grid min-w-[274px] grid-cols-[minmax(44px,0.8fr)_minmax(48px,1fr)_minmax(70px,1.45fr)_minmax(48px,1fr)_minmax(48px,1fr)] min-[360px]:grid-cols-[minmax(44px,0.8fr)_minmax(48px,1fr)_minmax(73px,1.4fr)_minmax(80px,1.5fr)_minmax(48px,1fr)] gap-1 min-[480px]:flex min-[480px]:flex-nowrap min-[480px]:justify-center min-[480px]:gap-2">
+              className="flex flex-nowrap w-max min-w-full items-center justify-center gap-2">
               {TYPE_FILTERS.map((item) => {
                 const active = filter === item.id;
                 return (
                   <button key={item.id} type="button" aria-label={item.label} aria-pressed={active} onClick={() => handleFilterChange(item.id)}
-                    className={`min-h-[44px] min-w-0 px-0.5 min-[480px]:px-3 sm:px-4 py-2 rounded-[10px] text-xs sm:text-sm font-medium leading-snug border transition-colors whitespace-nowrap focus-visible:outline focus-visible:outline-[#7cc7e8] ${active
+                    className={`min-h-[44px] min-w-[44px] shrink-0 px-3 sm:px-4 py-2 rounded-[10px] text-xs sm:text-sm font-medium leading-snug border transition-colors whitespace-nowrap focus-visible:outline focus-visible:outline-[#7cc7e8] ${active
                       ? "bg-[#7cc7e8]/15 border-[#7cc7e8] text-[#7cc7e8]"
                       : "bg-[#131e2c] border-[#2a3645] text-stone-400 hover:text-[#f0f9ff] hover:border-[#7cc7e8]/50"}`}>
-                    {item.id === "single" ? (
-                      <><span aria-hidden="true" className="min-[480px]:hidden">{item.compactLabel}</span><span aria-hidden="true" className="hidden min-[480px]:inline">{item.label}</span></>
-                    ) : item.id === "compilation" ? (
-                      <><span aria-hidden="true" className="min-[360px]:hidden">{item.compactLabel}</span><span aria-hidden="true" className="hidden min-[360px]:inline">{item.label}</span></>
-                    ) : item.label}
+                    {item.label}
                   </button>
                 );
               })}
@@ -199,13 +188,13 @@ export default function SearchPage() {
         {showArtists && <ArtistResults artists={artists} />}
 
         {showReleases && visibleResults.length > 0 && (
-          <section aria-label="Albums" className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#f0f9ff]">Albums</h2>
+          <section aria-label={releaseHeading} className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-semibold text-[#f0f9ff]">{releaseHeading}</h2>
             <p className="text-xs text-stone-400 mt-1 mb-4" aria-live="polite">
               {visibleResults.length} result{visibleResults.length === 1 ? "" : "s"}
             </p>
             <div className={GRID}>
-              {visibleResults.map((album) => <AlbumCard key={album.id} album={album} />)}
+              {visibleResults.map((album) => <AlbumCard key={album.id} album={album} filter={filter} />)}
             </div>
           </section>
         )}

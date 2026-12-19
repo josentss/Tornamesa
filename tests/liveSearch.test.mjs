@@ -134,29 +134,50 @@ test('session snapshot restores query, filter, cards, and scroll without remote 
   assert.equal(values.has(SEARCH_SNAPSHOT_KEY),false);
 });
 
-test('mobile and desktop avoid clipping filter labels, artist names and album titles', () => {
+test('mobile rails scroll horizontally with full labels while album cards stay in a responsive grid', () => {
   const page = readFileSync(new URL('../src/app/search/page.js',import.meta.url),'utf8');
   const artists = readFileSync(new URL('../src/components/artist/ArtistResults.jsx',import.meta.url),'utf8');
   assert.match(page,/grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5/);
   assert.match(page,/max-w-xl mx-auto mb-7/);
-  assert.match(page,/grid min-w-\[274px\] grid-cols-\[minmax\(44px/);
-  assert.match(page,/min-\[480px\]:flex-nowrap/);
+  assert.match(page,/overflow-x-auto overscroll-x-contain/);
+  assert.match(page,/flex flex-nowrap w-max min-w-full items-center justify-center/);
   assert.match(page,/aria-label=\{item.label\}/);
-  assert.match(page,/compactLabel: "Comp\."/);
-  assert.match(page,/compactLabel: "Singles\/EPs"/);
-  assert.match(page,/min-\[360px\]:hidden/);
+  assert.match(page,/label: "Compilations"/);
+  assert.match(page,/label: "Singles \/ EPs"/);
+  assert.doesNotMatch(page,/compactLabel/);
   assert.match(page,/whitespace-nowrap/);
-  assert.match(page,/min-h-\[44px\]/);
+  assert.match(page,/min-h-\[44px\] min-w-\[44px\] shrink-0/);
   assert.match(page,/aria-label="Clear search"/);
   assert.match(page,/overflow-wrap:anywhere/);
-  assert.match(artists,/grid-cols-2 min-\[360px\]:grid-cols-3/);
+  assert.match(artists,/flex flex-nowrap/);
+  assert.match(artists,/overflow-x-auto overscroll-x-contain/);
+  assert.match(artists,/shrink-0 min-w-0 snap-start/);
+  assert.match(artists,/md:grid-cols-6/);
   assert.match(artists,/overflow-wrap:anywhere/);
   assert.doesNotMatch(page + artists,/line-clamp-\d|truncate\b/);
-  assert.doesNotMatch(artists,/overflow-x-auto/);
-  // The minimum tracks + four gaps fit 320px minus the two 16px gutters.
-  assert.ok(44 + 48 + 70 + 48 + 48 + 4 * 4 <= 320 - 32);
-  assert.ok(44 + 48 + 73 + 80 + 48 + 4 * 4 <= 360 - 32);
   assert.doesNotMatch(page,/type="submit"/);
+});
+
+test('release heading follows the filter and metadata does not repeat the selected type', async () => {
+  const { searchReleaseHeading, searchReleaseMetadata } = await import('../src/lib/searchPresentation.mjs');
+  for (const [type, heading, label] of [
+    ['album', 'Albums', 'Album'],
+    ['single', 'Singles / EPs', 'Single / EP'],
+    ['compilation', 'Compilations', 'Compilation'],
+  ]) {
+    const album = {releaseDate:'2021', albumType:type};
+    assert.equal(searchReleaseHeading(type),heading);
+    assert.equal(searchReleaseMetadata(album,'all'), '2021 · ' + label);
+    assert.equal(searchReleaseMetadata(album,type),'2021');
+    assert.equal(searchReleaseMetadata({...album,releaseDate:'N/A'},type),'');
+    assert.equal(searchReleaseMetadata({...album,releaseDate:null},'all'),label);
+  }
+  assert.equal(searchReleaseHeading('all'),'Albums');
+  assert.equal(searchReleaseMetadata({releaseDate:'2024',albumType:'unknown'},'all'),'2024');
+  const page = readFileSync(new URL('../src/app/search/page.js',import.meta.url),'utf8');
+  assert.match(page,/aria-label=\{releaseHeading\}/);
+  assert.match(page,/\{releaseHeading\}<\/h2>/);
+  assert.match(page,/album=\{album\} filter=\{filter\}/);
 });
 
 test('artist local preview explicitly bypasses remote and freshness with real route execution', async () => {
