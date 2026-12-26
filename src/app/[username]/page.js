@@ -1,7 +1,7 @@
 import UserProfileClient from "./UserProfileClient";
 
 export async function generateMetadata({ params }) {
-  const username = params?.username || "User";
+  const username = (await params)?.username || "User";
 
   return {
     title: username,
@@ -18,6 +18,6 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function Page({ params }) {
-  return <UserProfileClient params={params} />;
+export default async function Page({ params }) {
+  return <UserProfileClient params={await params} />;
 }

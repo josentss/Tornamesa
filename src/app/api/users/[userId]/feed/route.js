@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   const authUser = await getRequestUser(request);
   if (!authUser) return unauthorized();

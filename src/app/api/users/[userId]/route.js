@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { validateUsername, sanitizeString } from '@/lib/validators';
 import { canViewWithFollows } from '@/lib/visibilityAccess';
+import { parseWebsite, parseAvatarUrl, parseFavoriteAlbums } from '@/lib/profileInput.mjs';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -57,6 +58,10 @@ async function getRequestUser(request) {
 
   if (error || !user) return null;
   return user;
+}
+
+function invalid(error) {
+  return NextResponse.json({ error }, { status: 400, headers: noStoreHeaders });
 }
 
 async function fetchProfileByUserId(supabase, userId) {
@@ -116,7 +121,7 @@ function normalizeProfile(data, userId) {
 }
 
 export async function GET(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
   const viewer = await getRequestUser(request);
   const supabase = createSupabaseServer();
 
@@ -142,7 +147,7 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   try {
     const authUser = await getRequestUser(request);
@@ -192,12 +197,21 @@ export async function PUT(request, { params }) {
     const fields = {};
     if (full_name !== undefined)
       fields.full_name = sanitizeString(full_name) || null;
-    if (avatar_url !== undefined) fields.avatar_url = avatar_url || null;
+    if (avatar_url !== undefined) {
+      const parsed = parseAvatarUrl(avatar_url, existing?.avatar_url);
+      if (!parsed.ok) return invalid(parsed.error);
+      fields.avatar_url = parsed.value;
+    }
     if (pronouns !== undefined)
       fields.pronouns = sanitizeString(pronouns) || null;
     if (country !== undefined) fields.country = country || null;
-    if (website !== undefined)
-      fields.website = sanitizeString(website) || null;
+    if (website !== undefined) {
+      const parsed = parseWebsite(website);
+      // The settings form always resends the stored value: an old invalid one
+      // is cleared instead of blocking every other profile change.
+      if (!parsed.ok && website !== existing?.website) return invalid(parsed.error);
+      fields.website = parsed.value;
+    }
     if (bio !== undefined) fields.bio = sanitizeString(bio) || null;
     if (instagram !== undefined)
       fields.instagram = sanitizeHandle(instagram, 'instagram');
@@ -205,9 +219,7 @@ export async function PUT(request, { params }) {
       fields.twitter = sanitizeHandle(twitter, 'twitter');
     if (rym !== undefined) fields.rym = sanitizeHandle(rym, 'rym');
     if (favorite_albums !== undefined) {
-      fields.favorite_albums = Array.isArray(favorite_albums)
-        ? favorite_albums
-        : [];
+      fields.favorite_albums = parseFavoriteAlbums(favorite_albums);
     }
     if (typeof onboarding_completed === 'boolean') {
       fields.onboarding_completed = onboarding_completed;
@@ -332,7 +344,7 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   try {
     const authUser = await getRequestUser(request);
@@ -345,55 +357,15 @@ export async function DELETE(request, { params }) {
 
     const supabase = createSupabaseServer();
 
-    const { data: summaries } = await supabase
-      .from('monthly_summaries')
-      .select('id')
-      .eq('user_id', userId);
-
-    const summaryIds = (summaries || []).map((s) => s.id);
-    if (summaryIds.length > 0) {
-      await supabase
-        .from('monthly_top_entries')
-        .delete()
-        .in('summary_id', summaryIds);
-    }
-    await supabase.from('monthly_summaries').delete().eq('user_id', userId);
-
-    const { data: userLists } = await supabase
-      .from('lists')
-      .select('id')
-      .eq('user_id', userId);
-
-    const listIds = (userLists || []).map((l) => l.id);
-    if (listIds.length > 0) {
-      await supabase.from('list_items').delete().in('list_id', listIds);
-    }
-    await supabase.from('lists').delete().eq('user_id', userId);
-
-    await supabase.from('listens').delete().eq('user_id', userId);
-    await supabase.from('reviews').delete().eq('user_id', userId);
-
-    await supabase
-      .from('follows')
-      .delete()
-      .or(`follower_id.eq.${userId},following_id.eq.${userId}`);
-
-    try {
-      await supabase.from('user_connections').delete().eq('user_id', userId);
-    } catch {
-    }
-
-    await supabase.from('profiles').delete().eq('id', userId);
-
-    const { error: authErr } = await supabase.auth.admin.deleteUser(userId);
-    if (authErr) {
-      console.error('admin.deleteUser:', authErr);
+    // One database transaction: the account and all its rows are removed
+    // together, or nothing changes and the user can try again.
+    const { error: deleteError } = await supabase.rpc('delete_account', {
+      p_user_id: userId,
+    });
+    if (deleteError) {
+      console.error('delete_account:', deleteError);
       return NextResponse.json(
-        {
-          error:
-            authErr.message ||
-            'Profile data removed but auth user could not be deleted. Contact support.',
-        },
+        { error: 'Could not delete the account. Nothing was removed.' },
         { status: 500, headers: noStoreHeaders }
       );
     }

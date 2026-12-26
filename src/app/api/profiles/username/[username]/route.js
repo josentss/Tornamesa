@@ -15,7 +15,7 @@ const noStoreHeaders = {
 };
 
 export async function GET(request, { params }) {
-  const { username } = params;
+  const { username } = await params;
 
   const authUser = await getRequestUser(request);
   const viewerId = authUser?.id || null;

@@ -33,7 +33,7 @@ async function ensureAlbum(supabase, albumId) {
 }
 
 export async function GET(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   const authUser = await getRequestUser(request);
   if (!authUser) return unauthorized();

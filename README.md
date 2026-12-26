@@ -79,7 +79,7 @@ Para quien mira el repo y tiene curiosidad técnica.
 
 | Tech | Usado para |
 |--------|-----|
-| [Next.js](https://nextjs.org/) 14 | App web |
+| [Next.js](https://nextjs.org/) 16 | App web |
 | [Supabase](https://supabase.com/) | Auth y base de datos |
 | [Spotify Web API](https://developer.spotify.com/) | Metadatos de álbumes (portada, título, artista) |
 | [Upstash](https://upstash.com/) Redis | Rate limiting |

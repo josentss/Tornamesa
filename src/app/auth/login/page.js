@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
-import { verifyTurnstileToken } from "@/lib/turnstile";
 import { isEmail } from "@/lib/authErrors";
 import FieldError from "@/components/auth/FieldError";
 import { useCaptcha } from "@/components/auth/useCaptcha";
@@ -47,8 +46,7 @@ export default function LoginPage() {
     busy.current = true;
     setSubmitting(true);
     try {
-      await verifyTurnstileToken(captcha.token);
-      const result = await signIn(email.trim(), password);
+      const result = await signIn(email.trim(), password, captcha.token);
       // Stay locked while the app navigates: a second tap would reuse the token.
       if (result?.user?.onboarding_completed === false) {
         router.replace("/onboarding");

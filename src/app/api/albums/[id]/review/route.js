@@ -6,7 +6,7 @@ import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request, { params }) {
-  const { id: albumId } = params;
+  const { id: albumId } = await params;
 
   if (!albumId) {
     return NextResponse.json({ error: 'Album ID is required' }, { status: 400 });

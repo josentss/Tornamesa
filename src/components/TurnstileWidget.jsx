@@ -54,7 +54,7 @@ export default function TurnstileWidget({ onToken, onExpire, className = '' }) {
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
-        onLoad={renderWidget}
+        onReady={renderWidget}
       />
       <div ref={ref} className={className} />
     </>

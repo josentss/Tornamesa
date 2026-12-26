@@ -45,7 +45,7 @@ async function readJson(request) {
 // Body: { "value": 1 | -1 | 0 }. 0 removes the vote. Answers { score, myVote }.
 export async function PUT(request, { params }) {
   // reviews.id is a bigint: anything else cannot be a review.
-  const reviewId = String(params?.reviewId || '');
+  const reviewId = String((await params)?.reviewId || '');
   if (!/^[1-9][0-9]{0,17}$/.test(reviewId)) return notFound();
 
   try {

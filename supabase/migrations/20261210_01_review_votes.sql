@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION public.review_vote_summary(
 RETURNS TABLE (review_id bigint, score integer, my_vote smallint)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT
     v.review_id,
     COALESCE(SUM(v.value), 0)::integer,
@@ -31,7 +31,7 @@ AS $
   FROM public.review_likes AS v
   WHERE v.review_id = ANY (p_review_ids)
   GROUP BY v.review_id
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.review_vote_summary(bigint[], uuid)
   FROM PUBLIC, anon, authenticated;

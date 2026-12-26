@@ -31,7 +31,7 @@ async function ensureAlbum(supabase, albumId) {
 }
 
 export async function GET(request, { params }) {
-  const { username } = params;
+  const { username } = await params;
   const { searchParams } = new URL(request.url);
   const limit = Math.min(parseInt(searchParams.get('limit') || '20', 10), 50);
   const offset = parseInt(searchParams.get('offset') || '0', 10);

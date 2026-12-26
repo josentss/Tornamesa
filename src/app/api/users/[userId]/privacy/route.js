@@ -11,7 +11,7 @@ const noStoreHeaders = {
 };
 
 export async function PATCH(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   try {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {

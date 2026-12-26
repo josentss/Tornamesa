@@ -24,7 +24,7 @@ async function ensureAlbum(supabase, albumId) {
 }
 
 export async function POST(request, { params }) {
-  const { listId } = params;
+  const { listId } = await params;
 
   try {
     const authUser = await getRequestUser(request);

@@ -20,7 +20,7 @@ async function userTimeZone(supabase, userId) {
 }
 
 export async function PATCH(request, { params }) {
-  const { id } = params;
+  const { id } = await params;
 
   try {
     const authUser = await getRequestUser(request);
@@ -179,7 +179,7 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const { id } = params;
+  const { id } = await params;
 
   try {
     const authUser = await getRequestUser(request);

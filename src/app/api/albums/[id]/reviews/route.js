@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(request, { params }) {
-  const { id: albumId } = params;
+  const { id: albumId } = await params;
 
   if (!albumId) {
     return NextResponse.json({ error: 'Album ID is required' }, { status: 400 });

@@ -11,8 +11,7 @@ test('known failures get a precise message and unknown ones stay generic', () =>
   assert.match(errors.authErrorMessage({ status: 429 }), /Too many attempts/);
   assert.equal(errors.authErrorMessage({ name: 'AuthRetryableFetchError' }), errors.OFFLINE);
   assert.equal(errors.authErrorMessage({ message: 'db: secret detail' }, 'Nope'), 'Nope');
-  assert.match(errors.captchaErrorMessage(400, ['timeout-or-duplicate']), /expired/);
-  assert.match(errors.captchaErrorMessage(500), /unavailable/);
+  assert.match(errors.authErrorMessage({ code: 'captcha_failed' }), /security check/);
 });
 
 test('forms lock against double submit and renew the captcha', () => {

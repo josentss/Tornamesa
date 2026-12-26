@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProfileSocialLinks from "@/components/profile/ProfileSocialLinks";
 import { iconButton, primaryButton, secondaryButton } from "@/components/ui";
+import { parseWebsite } from "@/lib/profileInput.mjs";
 
 const GearIcon = () => (
   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -58,7 +59,9 @@ export default function ProfileHeaderCard({
       : "Follow";
 
   const showBio = !isPrivateLocked && Boolean(profileData.bio);
-  const showWebsite = !isPrivateLocked && Boolean(profileData.website);
+  // Values saved before server validation existed are never linked unless safe.
+  const websiteHref = parseWebsite(profileData.website).value;
+  const showWebsite = !isPrivateLocked && Boolean(websiteHref);
   const showSocial =
     !isPrivateLocked &&
     Boolean(profileData.instagram || profileData.twitter || profileData.rym);
@@ -123,7 +126,7 @@ export default function ProfileHeaderCard({
         <div className={`mt-1 flex flex-wrap items-center justify-center gap-x-1 ${split ? "lg:-ml-2.5 lg:justify-start" : ""}`}>
           {showWebsite && (
             <a
-              href={profileData.website}
+              href={websiteHref}
               target="_blank"
               rel="noopener noreferrer"
               className={`inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2.5 text-sm font-medium text-[#7cc7e8] hover:underline ${focusRing}`}

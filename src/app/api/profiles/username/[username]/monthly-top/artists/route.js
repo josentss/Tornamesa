@@ -35,7 +35,7 @@ export async function GET(request, { params }) {
     if (!viewer) return json({ error: 'Sign in required' }, 401);
     const supabase = createSupabaseServer();
     const { data: profile, error } = await supabase.from('profiles')
-      .select('id').eq('username', String(params.username || '').toLowerCase()).maybeSingle();
+      .select('id').eq('username', String((await params).username || '').toLowerCase()).maybeSingle();
     if (error) throw error;
     if (!profile) return json({ error: 'User not found' }, 404);
     if (profile.id !== viewer.id) return json({ error: 'Forbidden' }, 403);

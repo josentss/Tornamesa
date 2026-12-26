@@ -12,7 +12,7 @@ import { withDurableCoverage } from '@/lib/artistCoverageStore.mjs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 export async function GET(request, { params }) {
-  const input = parseArtistRequest(params.id, new URL(request.url).searchParams);
+  const input = parseArtistRequest((await params).id, new URL(request.url).searchParams);
   if (!input) return NextResponse.json({ error: 'Invalid artist or page' }, { status: 400 });
   const rl = await rateLimit(clientKey(request, 'artist-page'), { limit: 90, windowMs: 60_000, name: 'artist-page-v2' });
   if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);

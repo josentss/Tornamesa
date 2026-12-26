@@ -6,7 +6,7 @@ import { recomputeMonthlyTop } from '@/lib/monthlyTop';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   try {
     const viewer = await getRequestUser(request);

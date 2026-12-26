@@ -8,6 +8,7 @@
 
 | Tarea | Estado | Para cerrarla |
 |---|---|---|
+| **Seguridad primaria** ([despliegue](security/DESPLIEGUE.md)) | Verificar | Aplicar las dos migraciones, activar el captcha en Supabase y probar registro, acceso, ajustes y borrado de cuenta. |
 | **Rediseño de la interfaz · etapas 1, 2 y 3A de 5** ([detalle](ui-redesign.md)) | Verificar | Etapas 1, 2 y 2b aplicadas; este parche suaviza el tono (esquinas de 12 px en paneles y 10 px en botones). Revisar inicio y perfil en móvil y escritorio; verificar búsqueda dinámica (3A) y restauración al volver. |
 
 ## Siguiente, en este orden
