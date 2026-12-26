@@ -3,7 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase-server';
 import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 
 export async function DELETE(request, { params }) {
-  const { listId, albumId } = params;
+  const { listId, albumId } = await params;
 
   try {
     const authUser = await getRequestUser(request);

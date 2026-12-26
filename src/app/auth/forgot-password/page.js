@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
-import { verifyTurnstileToken } from "@/lib/turnstile";
 import { isEmail } from "@/lib/authErrors";
 import FieldError from "@/components/auth/FieldError";
 import { useCaptcha } from "@/components/auth/useCaptcha";
@@ -34,8 +33,7 @@ export default function ForgotPasswordPage() {
     busy.current = true;
     setSubmitting(true);
     try {
-      await verifyTurnstileToken(captcha.token);
-      await resetPassword(email);
+      await resetPassword(email, captcha.token);
       setSent(true);
     } catch (err) {
       setError(err.message || "Could not send the email.");

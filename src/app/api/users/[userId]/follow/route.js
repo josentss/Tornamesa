@@ -4,7 +4,7 @@ import { getRequestUser, unauthorized, forbidden } from '@/lib/apiAuth';
 import { rateLimit, clientKey, rateLimitResponse } from '@/lib/rateLimit';
 
 export async function POST(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   try {
     const authUser = await getRequestUser(request);

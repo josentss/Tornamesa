@@ -37,7 +37,7 @@ function formatTrack(track) {
 }
 
 export async function GET(request, { params }) {
-  const { id } = params;
+  const { id } = await params;
   if (!ID.test(String(id || ''))) {
     return NextResponse.json({ error: 'Invalid Spotify album ID' }, { status: 400 });
   }

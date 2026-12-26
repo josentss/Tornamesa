@@ -13,6 +13,7 @@ const BY_CODE = {
   email_address_invalid: 'Enter a valid email address.',
   over_request_rate_limit: RATE,
   over_email_send_rate_limit: RATE,
+  captcha_failed: 'The security check failed or expired. Please complete it again.',
   session_not_found: 'Your session expired. Request a new link.',
 };
 
@@ -26,14 +27,6 @@ export function authErrorMessage(error, fallback = 'Something went wrong. Try ag
   if (error?.status === 429) return RATE;
   if (isOffline(error)) return OFFLINE;
   return fallback;
-}
-
-export function captchaErrorMessage(status, codes = []) {
-  if (codes.includes('timeout-or-duplicate')) {
-    return 'The security check expired. Please complete it again.';
-  }
-  if (status >= 500) return 'The security check is unavailable. Try again in a few minutes.';
-  return 'The security check failed. Please complete it again.';
 }
 
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());

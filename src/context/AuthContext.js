@@ -204,12 +204,12 @@ export function AuthProvider({ children }) {
     };
   }, [supabase, enrichUser]);
 
-  const signUp = async (email, password, username) => {
+  const signUp = async (email, password, username, captchaToken) => {
     setError(null);
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
-      options: { data: { username } },
+      options: { data: { username }, captchaToken },
     });
     if (signUpError) {
       const message = authErrorMessage(
@@ -222,12 +222,13 @@ export function AuthProvider({ children }) {
     return { success: true, user: data.user };
   };
 
-  const signIn = async (email, password) => {
+  const signIn = async (email, password, captchaToken) => {
     setError(null);
     const { data, error: signInError } =
       await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        options: { captchaToken },
       });
     if (signInError) {
       const message = authErrorMessage(signInError, 'Could not log in. Try again.');
@@ -253,11 +254,11 @@ export function AuthProvider({ children }) {
     return { success: true };
   };
 
-  const resetPassword = async (email) => {
+  const resetPassword = async (email, captchaToken) => {
     setError(null);
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
-      { redirectTo: `${window.location.origin}/auth/reset-password` }
+      { redirectTo: `${window.location.origin}/auth/reset-password`, captchaToken }
     );
     // A throttled request is reported as sent, so it never reveals whether
     // the email has an account.

@@ -3,6 +3,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import TurnstileWidget from "@/components/TurnstileWidget";
+import { useCaptcha } from "@/components/auth/useCaptcha";
+import { authErrorMessage } from "@/lib/authErrors";
 import { api } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 import { ErrorMessage, SuccessMessage } from "@/components/shared";
@@ -106,6 +109,9 @@ export default function AccountSettingsPage() {
   const [emailAuthError, setEmailAuthError] = useState("");
   const [emailAuthLoading, setEmailAuthLoading] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  // Each password check signs in again, so each form needs its own single-use token.
+  const emailCaptcha = useCaptcha();
+  const passwordCaptcha = useCaptcha();
 
   const [openPassword, setOpenPassword] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
@@ -171,15 +177,21 @@ export default function AccountSettingsPage() {
     return () => { cancelled = true; };
   }, [user?.id, applyPrivacy]);
 
-  const verifyPassword = async (password) => {
+  const verifyPassword = async (password, captcha) => {
+    if (!captcha.token) throw new Error("Complete the security check.");
     const supabase = createClient();
     const email = user?.email;
     if (!email) throw new Error("No email on session.");
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
+      options: { captchaToken: captcha.token },
     });
-    if (error) throw new Error("Incorrect password.");
+    captcha.reset();
+    if (error) {
+      if (error.code === "invalid_credentials") throw new Error("Incorrect password.");
+      throw new Error(authErrorMessage(error, "Could not verify your password."));
+    }
   };
 
   const handleRevealEmail = async (e) => {
@@ -191,7 +203,7 @@ export default function AccountSettingsPage() {
     }
     setEmailAuthLoading(true);
     try {
-      await verifyPassword(emailAuthPassword);
+      await verifyPassword(emailAuthPassword, emailCaptcha);
       setEmailRevealed(true);
       setShowEmailAuth(false);
       setEmailAuthPassword("");
@@ -245,7 +257,7 @@ export default function AccountSettingsPage() {
 
     setSavingPassword(true);
     try {
-      await verifyPassword(currentPassword);
+      await verifyPassword(currentPassword, passwordCaptcha);
       await updatePassword(newPassword);
       setPasswordMsg({
         type: "success",
@@ -432,6 +444,11 @@ export default function AccountSettingsPage() {
               className={inputClass}
               autoComplete="current-password"
               disabled={emailAuthLoading}
+            />
+            <TurnstileWidget
+              key={emailCaptcha.widgetKey}
+              onToken={emailCaptcha.setToken}
+              onExpire={() => emailCaptcha.setToken(null)}
             />
             <div className="flex gap-2">
               <button
@@ -649,6 +666,11 @@ export default function AccountSettingsPage() {
                   />
                 </div>
               </div>
+              <TurnstileWidget
+                key={passwordCaptcha.widgetKey}
+                onToken={passwordCaptcha.setToken}
+                onExpire={() => passwordCaptcha.setToken(null)}
+              />
               <button
                 type="submit"
                 disabled={savingPassword}

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
   const { searchParams } = new URL(request.url);
   const albumId = searchParams.get('albumId');
 
@@ -77,7 +77,7 @@ export async function GET(request, { params }) {
 }
 
 export async function POST(request, { params }) {
-  const { userId } = params;
+  const { userId } = await params;
 
   try {
     const authUser = await getRequestUser(request);

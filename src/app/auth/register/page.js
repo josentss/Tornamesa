@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ErrorMessage } from "@/components/shared";
 import TurnstileWidget from "@/components/TurnstileWidget";
-import { verifyTurnstileToken } from "@/lib/turnstile";
 import { isEmail } from "@/lib/authErrors";
 import { RESERVED_USERNAMES } from "@/lib/validators";
 import FieldError from "@/components/auth/FieldError";
@@ -73,8 +72,7 @@ export default function RegisterPage() {
       }
 
       tokenUsed = true;
-      await verifyTurnstileToken(captcha.token);
-      await signUp(email.trim(), password, cleanUser);
+      await signUp(email.trim(), password, cleanUser, captcha.token);
       setSuccess("Account created. You can log in now.");
       // Stays locked until the redirect.
       setTimeout(() => router.push("/auth/login"), 1200);

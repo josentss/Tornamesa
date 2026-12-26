@@ -34,7 +34,7 @@ function toAlbum(row, metadata) {
  */
 export async function GET(request, { params }) {
   try {
-    const raw = params?.username;
+    const raw = (await params)?.username;
     if (typeof raw !== 'string' || raw.length < 1 || raw.length > 100) {
       return json({ error: 'User not found' }, 404);
     }

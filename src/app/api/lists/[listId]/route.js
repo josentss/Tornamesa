@@ -30,7 +30,7 @@ async function ensureAlbum(supabase, albumId) {
 }
 
 export async function GET(request, { params }) {
-  const { listId } = params;
+  const { listId } = await params;
   const supabase = createSupabaseServer();
 
   try {
@@ -128,7 +128,7 @@ export async function GET(request, { params }) {
 }
 
 export async function PATCH(request, { params }) {
-  const { listId } = params;
+  const { listId } = await params;
 
   try {
     const authUser = await getRequestUser(request);
@@ -199,7 +199,7 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const { listId } = params;
+  const { listId } = await params;
 
   try {
     const authUser = await getRequestUser(request);

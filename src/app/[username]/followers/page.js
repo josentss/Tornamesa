@@ -2,10 +2,10 @@
 
 import FollowListClient from "@/components/profile/FollowListClient";
 
-export default function FollowersPage({ params }) {
+export default async function FollowersPage({ params }) {
   return (
     <FollowListClient
-      username={params?.username ?? params}
+      username={(await params).username}
       initialTab="followers"
     />
   );

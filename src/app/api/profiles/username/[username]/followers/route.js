@@ -15,7 +15,7 @@ const noStoreHeaders = {
 };
 
 export async function GET(request, { params }) {
-  const { username } = params;
+  const { username } = await params;
   const { searchParams } = new URL(request.url);
   const requestedLimit = Number.parseInt(searchParams.get('limit') || '40', 10);
   const requestedOffset = Number.parseInt(searchParams.get('offset') || '0', 10);
