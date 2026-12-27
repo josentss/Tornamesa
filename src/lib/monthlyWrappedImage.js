@@ -11,7 +11,7 @@ const FAMILY = 'TornamesaInter, TornamesaInterExt, system-ui, sans-serif';
 let fontsReady = null;
 
 // A font that fails to load falls back to the system face; the image still renders.
-function loadFonts() {
+export function loadFonts() {
   if (fontsReady) return fontsReady;
   const faces = [];
   for (const [subset, family] of [['latin', 'TornamesaInter'], ['latin-ext', 'TornamesaInterExt']]) {
@@ -24,13 +24,15 @@ function loadFonts() {
   return fontsReady;
 }
 
-function loadImage(src) {
+// A slow or broken image never holds the drawing for more than a few seconds.
+export function loadImage(src, timeoutMs = 6000) {
   if (!src) return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new window.Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    const timer = setTimeout(() => resolve(null), timeoutMs);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
     img.src = src;
   });
 }
@@ -38,20 +40,20 @@ function loadImage(src) {
 const fmt = (value) => new Intl.NumberFormat('en').format(Number(value) || 0);
 const word = (count, noun) => (Number(count) === 1 ? noun : noun + 's');
 
-function font(ctx, size, weight = 400, tracking = 0) {
+export function font(ctx, size, weight = 400, tracking = 0) {
   ctx.font = `${weight} ${size}px ${FAMILY}`;
   // Not supported by every browser; without it the text is just slightly wider.
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${tracking}px`;
 }
 
-function ellipsize(ctx, text, maxWidth) {
+export function ellipsize(ctx, text, maxWidth) {
   const chars = Array.from(String(text || ''));
   if (ctx.measureText(chars.join('')).width <= maxWidth) return chars.join('');
   while (chars.length && ctx.measureText(chars.join('').trimEnd() + '…').width > maxWidth) chars.pop();
   return chars.join('').trimEnd() + '…';
 }
 
-function wrap(ctx, text, maxWidth, maxLines) {
+export function wrap(ctx, text, maxWidth, maxLines) {
   const words = String(text || '').trim().split(/\s+/);
   const lines = [];
   while (words.length && lines.length < maxLines - 1) {
@@ -65,7 +67,7 @@ function wrap(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
-function write(ctx, text, x, y, { size, weight = 400, color, tracking = 0, align = 'left', max }) {
+export function write(ctx, text, x, y, { size, weight = 400, color, tracking = 0, align = 'left', max }) {
   font(ctx, size, weight, tracking);
   ctx.fillStyle = color;
   ctx.textAlign = align;
@@ -73,7 +75,7 @@ function write(ctx, text, x, y, { size, weight = 400, color, tracking = 0, align
 }
 
 // Largest size (down to 60%) at which the text fits the given width.
-function fitSize(ctx, text, size, weight, maxWidth) {
+export function fitSize(ctx, text, size, weight, maxWidth) {
   let current = size;
   font(ctx, current, weight);
   while (current > size * 0.6 && ctx.measureText(text).width > maxWidth) {
@@ -83,7 +85,7 @@ function fitSize(ctx, text, size, weight, maxWidth) {
   return current;
 }
 
-function box(ctx, x, y, w, h, r, color) {
+export function box(ctx, x, y, w, h, r, color) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -97,7 +99,7 @@ function box(ctx, x, y, w, h, r, color) {
   }
 }
 
-function circle(ctx, x, y, r, fill, stroke) {
+export function circle(ctx, x, y, r, fill, stroke) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = fill;
@@ -120,7 +122,7 @@ function vinyl(ctx, x, y, radius, theme) {
 
 // Round artist photo (albums stay square). It fills the circle without
 // stretching; tall pictures keep their upper part, where the face usually is.
-function photo(ctx, image, x, y, size, theme, name) {
+export function photo(ctx, image, x, y, size, theme, name) {
   const r = size / 2;
   circle(ctx, x + r, y + r, r, theme.shade);
   if (!image) {
@@ -139,7 +141,7 @@ function photo(ctx, image, x, y, size, theme, name) {
   ctx.restore();
 }
 
-function cover(ctx, image, x, y, size, radius, theme) {
+export function cover(ctx, image, x, y, size, radius, theme) {
   box(ctx, x, y, size, size, radius, theme.shade);
   if (!image) {
     write(ctx, 'No cover', x + size / 2, y + size / 2 + size * 0.04,
@@ -163,7 +165,7 @@ export async function generateMonthlyWrappedPng({
   const isArtists = Array.isArray(artists);
   const list = isArtists
     ? artists.slice(0, 5).map((a) => ({ rank: a.rank, title: a.name,
-      artist: `${fmt(a.albums)} ${word(a.albums, 'album')}`, count: a.listens, cover: a.imageUrl }))
+      artist: `${fmt(a.listens)} ${word(a.listens, 'listen')}`, count: a.albums, cover: a.imageUrl }))
     : (albums || []).slice(0, 5);
   const picture = isArtists
     ? (image, x, y, size, radius, item) => photo(ctx, image, x, y, size, theme, item.title)
@@ -247,7 +249,7 @@ export async function generateMonthlyWrappedPng({
         write(ctx, line, textX, y, { size: 52, weight: 800, color: theme.text, tracking: -1 });
         y += 56;
       }
-      const total = `${fmt(first.count)} ${word(first.count, 'listen')}`;
+      const total = `${fmt(first.count)} ${word(first.count, 'album')}`;
       write(ctx, total, textX, y - 6, { size: 32, weight: 800, color: theme.accent });
       const used = ctx.measureText(total).width;
       write(ctx, ` · ${first.artist}`, textX + used, y - 6,
@@ -283,7 +285,7 @@ export async function generateMonthlyWrappedPng({
       const count = fmt(item.count);
       write(ctx, count, W - PAD - 32, mid + 2, { size: fitSize(ctx, count, 48, 800, 124),
         weight: 800, color: theme.text, align: 'right' });
-      write(ctx, word(item.count, 'listen'), W - PAD - 32, mid + 38,
+      write(ctx, word(item.count, isArtists ? 'album' : 'listen'), W - PAD - 32, mid + 38,
         { size: 24, color: theme.muted, align: 'right' });
     });
   }

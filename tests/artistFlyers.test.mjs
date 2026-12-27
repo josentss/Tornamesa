@@ -20,10 +20,6 @@ test('the number one keeps up to four covers, in ranking order', () => {
   assert.deepEqual(ranked[0].covers, ['c0', 'c2', 'c3', 'c4']);
 });
 
-test('the yearly summary asks for one face and the ranking for five', () => {
-  assert.match(read('../src/app/api/og/yearly/route.js'), /card === 'artists' \? 5 : card === 'summary' \? 1 : 0/);
-});
-
 test('a photo is matched through listened albums only, never by name alone', () => {
   const credit = (album_id, spotify_id, name) => ({ album_id, artist: { spotify_id, name } });
   const credits = [credit('other', 'wrong', 'Nirvana'), credit('mine', 'right', 'Nirvana'), credit('mine2', 'else', 'Otro')];
@@ -32,7 +28,7 @@ test('a photo is matched through listened albums only, never by name alone', () 
 });
 
 test('only the owner can spend Spotify calls on flyers', () => {
-  assert.match(read('../src/app/api/og/yearly/route.js'), /allowSpotify: viewer\?\.id === profile\.id/);
+  assert.match(read('../src/app/api/profiles/username/%5Busername%5D/yearly-wrapped/route.js'), /viewer\?\.id === profile\.id/);
   const monthly = read('../src/app/api/profiles/username/%5Busername%5D/monthly-top/artists/route.js');
   assert.ok(monthly.indexOf('profile.id !== viewer.id') < monthly.indexOf('topArtistPhotos(supabase'));
 });

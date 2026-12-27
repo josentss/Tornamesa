@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase-server';
 import { getRequestUser } from '@/lib/apiAuth';
 import { canViewWithFollows } from '@/lib/visibilityAccess';
+import { announcedYear } from '@/lib/yearReady';
 import { localDateKey, normalizeTimeZone } from '@/lib/timezone';
 import { buildYearTopRanges, toTopRpcRanges } from '@/lib/topRanges';
 import { clientKey, rateLimit, rateLimitResponse } from '@/lib/rateLimit';
@@ -67,7 +68,8 @@ export async function GET(request, { params }) {
     }
 
     const tz = normalizeTimeZone(profile.timezone || 'UTC');
-    const defaultYear = Number(localDateKey(new Date(), tz).slice(0, 4));
+    // In January the year that just ended is the one people come to see.
+    const defaultYear = announcedYear(new Date(), tz) ?? Number(localDateKey(new Date(), tz).slice(0, 4));
     const year = requestedYear === null ? defaultYear : Number(requestedYear);
 
     if (!Number.isInteger(year) || year < 1900 || year > 2100) {

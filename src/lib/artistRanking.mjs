@@ -1,7 +1,7 @@
 // Pure helpers for the "top artists" flyers.
 
-// Same grouping as yearly_top_stats: the primary artist saved with each album,
-// case-insensitive, ordered by listens and then name.
+// Same grouping and order as yearly_top_stats: the primary artist saved with each
+// album, case-insensitive; most different albums first, then listens, then name.
 export function rankArtists(albums, limit = 5) {
   const byKey = new Map();
   for (const album of albums || []) {
@@ -18,7 +18,7 @@ export function rankArtists(albums, limit = 5) {
     byKey.set(key, entry);
   }
   return [...byKey.values()]
-    .sort((a, b) => b.listens - a.listens || a.name.localeCompare(b.name))
+    .sort((a, b) => b.albums - a.albums || b.listens - a.listens || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map((entry, index) => ({ rank: index + 1, ...entry }));
 }

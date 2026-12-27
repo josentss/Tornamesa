@@ -51,7 +51,7 @@ test('share images draw the current wordmark instead of typed text', async () =>
   const shapes = (svg) => svg.slice(svg.indexOf('>') + 1);
   assert.equal(shapes(drawn), shapes(master), 'src/lib/shareLogo.js is out of date');
   assert.ok(logo.width > logo.height * 6);
-  for (const path of ['../src/components/yearly/YearlyWrappedCards.jsx', '../src/lib/monthlyWrappedImage.js']) {
+  for (const path of ['../src/lib/yearlyWrappedCanvas.js', '../src/lib/monthlyWrappedImage.js']) {
     assert.match(read(path), /shareLogo\(theme\.text\)/, path);
   }
 });
