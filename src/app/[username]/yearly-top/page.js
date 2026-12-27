@@ -227,7 +227,7 @@ function YearlyContent() {
           <div className="min-w-0 space-y-7">
             <section aria-labelledby="yearly-artists">
               <h2 id="yearly-artists" className="text-base font-semibold">Top artists</h2>
-              <p className="mb-3 mt-1 text-xs text-stone-400">Based on each album&apos;s main artist</p>
+              <p className="mb-3 mt-1 text-xs text-stone-400">By different albums, using each album&apos;s main artist</p>
               {artists.length ? <div className="overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]/60">
                 {artists.map((artist, index) => <div key={artist.name}
                   className={"flex min-w-0 items-center gap-3 px-4 py-3 " +
@@ -235,9 +235,9 @@ function YearlyContent() {
                   <span className="w-5 text-center text-xs font-bold text-[#7cc7e8]">{index + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-white">{artist.name}</p>
-                    <p className="text-xs text-stone-400">{fmt(artist.albums)} albums</p>
+                    <p className="text-xs text-stone-400">{fmt(artist.listens)} listens</p>
                   </div>
-                  <span className="text-xs font-semibold tabular-nums text-stone-300">×{fmt(artist.listens)}</span>
+                  <span className="text-xs font-semibold tabular-nums text-stone-300">{fmt(artist.albums)} {artist.albums === 1 ? "album" : "albums"}</span>
                 </div>)}
               </div> : <p className="text-sm text-stone-400">No artist data available.</p>}
             </section>

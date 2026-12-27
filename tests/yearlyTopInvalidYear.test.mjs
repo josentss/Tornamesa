@@ -25,6 +25,10 @@ const stubs = new Map([
     "const canViewWithFollows = async () => { throw Error('Unexpected permission lookup'); };",
   ],
   [
+    "import { announcedYear } from '@/lib/yearReady';",
+    "const announcedYear = () => null;",
+  ],
+  [
     "import { localDateKey, normalizeTimeZone } from '@/lib/timezone';",
     "const localDateKey = () => '2026-11-18'; const normalizeTimeZone = (v) => v;",
   ],

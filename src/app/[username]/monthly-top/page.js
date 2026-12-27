@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import ImportLogsModal from "@/components/monthly-top/ImportLogsModal";
 import { generateMonthlyWrappedPng } from "@/lib/monthlyWrappedImage";
-import { YEARLY_THEMES } from "@/components/yearly/YearlyWrappedCards";
+import { YEARLY_THEMES } from "@/lib/storyThemes.mjs";
 import { rankArtists } from "@/lib/artistRanking.mjs";
 
 const MONTH_NAMES = [
@@ -196,12 +196,21 @@ function MonthlyTopContent({ username: usernameProp }) {
       }
       try {
         let artists;
+        let photosMissing = false;
         if ((kind || wrappedKind) === "artists") {
           const key = `${usernameProp}:${year}:${month}:${week}:${data.generatedAt}`;
           if (retry || artistsRef.current.key !== key) {
             const attempt = retry ? artistsRef.current.attempt + 1 : 0;
-            const res = await api.getMonthlyTopArtists(usernameProp, { year, month, week });
-            artistsRef.current = { key, list: res.artists, retryAfter: res.retryAfter, attempt };
+            if (!retry) {
+              // Draw right away with the photos already saved; Spotify is asked next.
+              const saved = await api.getMonthlyTopArtists(usernameProp, { year, month, week, savedPhotos: true });
+              if (drawRef.current !== draw) return;
+              photosMissing = saved.artists.some((a) => !a.imageUrl);
+              artistsRef.current = { key, list: saved.artists, retryAfter: null, attempt };
+            } else {
+              const res = await api.getMonthlyTopArtists(usernameProp, { year, month, week });
+              artistsRef.current = { key, list: res.artists, retryAfter: res.retryAfter, attempt };
+            }
           }
           artists = artistsRef.current.list;
         }
@@ -220,7 +229,9 @@ function MonthlyTopContent({ username: usernameProp }) {
         setWrappedUrl(url);
         // At most three more tries, spaced by what the server asks.
         const { retryAfter, attempt } = artistsRef.current;
-        if (artists && retryAfter && attempt < 3) setPhotoWait({ seconds: retryAfter });
+        // Only after the first image is on screen, so it is never held back.
+        if (photosMissing) setPhotoWait({ seconds: 0.1 });
+        if (artists && retryAfter && attempt <= 3) setPhotoWait({ seconds: retryAfter });
       } catch (e) {
         console.error("Wrapped generate error:", e);
       } finally {

@@ -47,8 +47,10 @@ export async function GET(request, { params }) {
     const payload = await getMonthlyTopPayload(profile.id, year, month, week);
     const ranked = rankArtists(payload.albums);
     let pending = 0;
+    // photos=saved answers at once; the page asks again for what is missing.
+    const allowSpotify = searchParams.get('photos') !== 'saved';
     const photos = await topArtistPhotos(supabase, ranked,
-      { allowSpotify: true, onPending: (count) => { pending = count; } });
+      { allowSpotify, onPending: (count) => { pending = count; } });
     // Only the number one shows the covers of the albums behind it.
     return json({ retryAfter: pending ? PHOTO_RETRY_SECONDS : null, artists: ranked.map(({ rank, name, listens, albums, covers }, i) =>
       ({ rank, name, listens, albums, imageUrl: photos[i], ...(i === 0 ? { covers } : {}) })) });
