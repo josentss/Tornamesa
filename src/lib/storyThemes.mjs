@@ -8,11 +8,12 @@ export const YEARLY_THEMES = Object.freeze({
 
 // In the order the story plays.
 export const YEARLY_CARDS = Object.freeze({
-  summary: 'Year in review',
-  album: 'Album of the year',
-  albums: 'Top five albums',
-  collage: 'Cover collage',
-  artists: 'Top five artists',
+  intro: 'Your year',
   insights: 'Year in numbers',
+  artists: 'Top five artists',
+  collage: 'Cover collage',
+  albums: 'Top five albums',
+  album: 'Album of the year',
   bookends: 'First and last record',
+  summary: 'Year wrapped',
 });
