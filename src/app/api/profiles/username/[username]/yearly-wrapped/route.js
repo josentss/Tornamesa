@@ -58,7 +58,7 @@ export async function GET(request, { params }) {
       .order('listened_at', { ascending }).order('id', { ascending }).limit(1);
 
     const [top, stats, first, last] = await Promise.all([
-      topAlbums({ p_limit: 9 }),
+      topAlbums({ p_limit: 12 }),
       supabase.rpc('yearly_top_stats', { p_user_id: profile.id, p_year: year }),
       edge(true),
       edge(false),

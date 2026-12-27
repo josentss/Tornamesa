@@ -16,6 +16,7 @@ const engine = await import(url(read('../src/lib/yearlyWrappedCanvas.js')
 function recorder() {
   const texts = [];
   const target = { globalAlpha: 1 };
+  target.createLinearGradient = () => ({ addColorStop() {} });
   const ctx = new Proxy(target, {
     get(obj, key) {
       if (key === 'fillText') return (text) => texts.push(String(text));
@@ -53,7 +54,8 @@ test('every story draws at the start, middle and end of its entrance, full or em
 });
 
 test('the finished image shows the real totals, every month and the owner dates', () => {
-  assert.ok(draw('summary').includes('561'));
+  assert.ok(draw('summary').includes('561') && draw('intro').includes('561'));
+  assert.deepEqual(Object.keys(YEARLY_CARDS).at(-1), 'summary');
   const insights = draw('insights');
   for (let i = 1; i <= 12; i++) assert.ok(insights.includes(String(i)), 'month ' + i);
   const bookends = draw('bookends');
@@ -62,7 +64,7 @@ test('the finished image shows the real totals, every month and the owner dates'
 });
 
 test('the collage fills only complete grids', () => {
-  assert.deepEqual([1, 4, 6, 9].map((n) => engine.collageLayout(n).total), [1, 4, 6, 9]);
+  assert.deepEqual([1, 4, 6, 9, 12].map((n) => engine.collageLayout(n).total), [1, 4, 6, 9, 12]);
   assert.equal(engine.collageLayout(8).total, 6);
 });
 
