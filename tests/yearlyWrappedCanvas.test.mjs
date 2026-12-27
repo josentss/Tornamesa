@@ -57,8 +57,8 @@ test('the finished image shows the real totals, every month and the owner dates'
   const insights = draw('insights');
   for (let i = 1; i <= 12; i++) assert.ok(insights.includes(String(i)), 'month ' + i);
   const bookends = draw('bookends');
-  assert.ok(bookends.includes('January 2') && bookends.includes('December 31'));
-  assert.ok(draw('artists').includes('12 different albums'));
+  assert.ok(bookends.includes('SIDE A · JANUARY 2') && bookends.includes('SIDE B · DECEMBER 31'));
+  assert.ok(draw('artists').includes('68 listens · 12 albums'));
 });
 
 test('the collage fills only complete grids', () => {
@@ -75,10 +75,10 @@ test('the yearly data route checks privacy and quota first, and only the owner s
   assert.match(route, /private, no-store/);
 });
 
-test('both rankings order artists by different albums', () => {
-  const sql = read('../supabase/migrations/20261228_01_yearly_artists_by_albums.sql');
-  assert.match(sql, /ORDER BY albums DESC, listens DESC, name ASC/);
-  assert.match(sql, /REVOKE|CREATE OR REPLACE FUNCTION public\.yearly_top_stats/);
+test('both rankings order artists by listens', () => {
+  const sql = read('../supabase/migrations/20261229_01_yearly_artists_by_listens.sql');
+  assert.match(sql, /ORDER BY listens DESC, name ASC/);
+  assert.doesNotMatch(sql, /albums DESC/);
 });
 
 test('the gallery shares a prepared PNG, can pause and respects reduced motion', () => {
@@ -86,4 +86,9 @@ test('the gallery shares a prepared PNG, can pause and respects reduced motion',
   for (const code of ['toBlob', 'prefers-reduced-motion', '"Pause" : "Play"', 'navigator.canShare', 'AbortError', 'Download PNG', 'Share image']) {
     assert.ok(gallery.includes(code), code);
   }
+});
+
+test('the monthly artist covers are loaded with the normal time limit', () => {
+  // Array.map would pass the index as the timeout and drop every cover.
+  assert.doesNotMatch(read('../src/lib/monthlyWrappedImage.js'), /\.map\(loadImage\)/);
 });
