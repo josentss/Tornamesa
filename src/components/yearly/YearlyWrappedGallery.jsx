@@ -16,6 +16,22 @@ const SPIN_PER_MS = (Math.PI * 2) / 4000;
 const focus = " focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8]";
 const button = "rounded-lg border border-[#2a3645] px-3 py-2.5 text-sm font-semibold text-stone-200 hover:border-[#7cc7e8]/60 disabled:opacity-40" + focus;
 
+function PlayIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 512 512" className="h-4 w-4">
+      <path fill="currentColor" d="M133 440a35.37 35.37 0 0 1-17.5-4.67c-12-6.8-19.46-20-19.46-34.33V111c0-14.37 7.46-27.53 19.46-34.33a35.13 35.13 0 0 1 35.77.45l247.85 148.36a36 36 0 0 1 0 61l-247.89 148.4A35.5 35.5 0 0 1 133 440" />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="h-5 w-5">
+      <path fill="currentColor" fillRule="evenodd" clipRule="evenodd" d="M5 3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm5 0a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1z" />
+    </svg>
+  );
+}
+
 export default function YearlyWrappedGallery({ username, year, onClose }) {
   const dialog = useRef(null);
   const closeButton = useRef(null);
@@ -188,8 +204,9 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
           <div className="flex items-center gap-1">
             {!reduced && (
               <button type="button" onClick={() => setPlaying((value) => !value)}
-                className={"h-10 rounded-full px-3 text-xs font-semibold text-stone-300 hover:bg-white/10" + focus}>
-                {playing ? "Pause" : "Play"}
+                aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"}
+                className={"flex h-10 w-10 items-center justify-center rounded-full text-stone-300 hover:bg-white/10" + focus}>
+                {playing ? <PauseIcon /> : <PlayIcon />}
               </button>
             )}
             <button ref={closeButton} type="button" onClick={onClose} aria-label="Close Wrapped"
@@ -212,7 +229,7 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
         </div>
 
         <div className="relative mx-auto aspect-[9/16] overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]"
-          style={{ width: "min(100%, 360px, max(135px, calc((100dvh - 250px) * 0.5625)))" }}>
+          style={{ width: "min(100%, 360px, max(135px, calc((100dvh - 290px) * 0.5625)))" }}>
           <canvas ref={canvas} width={STORY_WIDTH} height={STORY_HEIGHT} role="img"
             aria-label={`${title} — ${year}`} className="h-full w-full" />
           {story ? (

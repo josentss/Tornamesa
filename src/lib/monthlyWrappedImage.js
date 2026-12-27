@@ -165,7 +165,7 @@ export async function generateMonthlyWrappedPng({
   const isArtists = Array.isArray(artists);
   const list = isArtists
     ? artists.slice(0, 5).map((a) => ({ rank: a.rank, title: a.name,
-      artist: `${fmt(a.listens)} ${word(a.listens, 'listen')}`, count: a.albums, cover: a.imageUrl }))
+      artist: `${fmt(a.albums)} ${word(a.albums, 'album')}`, count: a.listens, cover: a.imageUrl }))
     : (albums || []).slice(0, 5);
   const picture = isArtists
     ? (image, x, y, size, radius, item) => photo(ctx, image, x, y, size, theme, item.title)
@@ -174,7 +174,7 @@ export async function generateMonthlyWrappedPng({
   const [covers, albumCovers, logoImage] = await Promise.all([
     Promise.all(list.map((item) => loadImage(item.cover))),
     // The number one artist's albums; one that fails to load is simply left out.
-    Promise.all((isArtists ? artists[0]?.covers || [] : []).slice(0, 4).map(loadImage))
+    Promise.all((isArtists ? artists[0]?.covers || [] : []).slice(0, 4).map((src) => loadImage(src)))
       .then((images) => images.filter(Boolean)),
     loadImage(logo.src),
     loadFonts(),
@@ -249,7 +249,7 @@ export async function generateMonthlyWrappedPng({
         write(ctx, line, textX, y, { size: 52, weight: 800, color: theme.text, tracking: -1 });
         y += 56;
       }
-      const total = `${fmt(first.count)} ${word(first.count, 'album')}`;
+      const total = `${fmt(first.count)} ${word(first.count, 'listen')}`;
       write(ctx, total, textX, y - 6, { size: 32, weight: 800, color: theme.accent });
       const used = ctx.measureText(total).width;
       write(ctx, ` · ${first.artist}`, textX + used, y - 6,
@@ -285,7 +285,7 @@ export async function generateMonthlyWrappedPng({
       const count = fmt(item.count);
       write(ctx, count, W - PAD - 32, mid + 2, { size: fitSize(ctx, count, 48, 800, 124),
         weight: 800, color: theme.text, align: 'right' });
-      write(ctx, word(item.count, isArtists ? 'album' : 'listen'), W - PAD - 32, mid + 38,
+      write(ctx, word(item.count, 'listen'), W - PAD - 32, mid + 38,
         { size: 24, color: theme.muted, align: 'right' });
     });
   }
