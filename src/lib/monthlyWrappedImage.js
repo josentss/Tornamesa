@@ -165,7 +165,7 @@ export async function generateMonthlyWrappedPng({
   const isArtists = Array.isArray(artists);
   const list = isArtists
     ? artists.slice(0, 5).map((a) => ({ rank: a.rank, title: a.name,
-      artist: `${fmt(a.albums)} ${word(a.albums, 'album')}`, count: a.listens, cover: a.imageUrl }))
+      artist: `${fmt(a.albums)} different ${word(a.albums, 'album')}`, count: a.listens, cover: a.imageUrl }))
     : (albums || []).slice(0, 5);
   const picture = isArtists
     ? (image, x, y, size, radius, item) => photo(ctx, image, x, y, size, theme, item.title)
@@ -188,37 +188,32 @@ export async function generateMonthlyWrappedPng({
   ctx.fillRect(0, 0, W, H);
 
   // Header
-  // Centered on the same line as the pill. Falls back to the name if it cannot load.
-  if (logoImage) ctx.drawImage(logoImage, PAD, 128 - logo.height / 2, logo.width, logo.height);
-  else write(ctx, 'Tornamesa', PAD, 142, { size: 40, weight: 800, color: theme.text, tracking: -1 });
-  const pill = isArtists ? 'TOP ARTISTS' : 'MONTHLY TOP';
-  font(ctx, 22, 800, 3);
-  const pillWidth = ctx.measureText(pill).width + 56;
-  box(ctx, W - PAD - pillWidth, 98, pillWidth, 60, 30);
-  ctx.strokeStyle = theme.border;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  write(ctx, pill, W - PAD - pillWidth + 28, 136,
-    { size: 22, weight: 800, color: theme.accent, tracking: 3 });
-
-  write(ctx, title, PAD, 300,
-    { size: fitSize(ctx, title, 104, 800, INNER), weight: 800, color: theme.text, tracking: -3 });
-  write(ctx, subtitle, PAD, 356, { size: 36, color: theme.muted });
+  // Same frame as the yearly story: centered wordmark, then a centered title.
+  // Falls back to the name if the image cannot load.
+  const logoWidth = logo.width * 1.15;
+  const logoHeight = logo.height * 1.15;
+  if (logoImage) ctx.drawImage(logoImage, W / 2 - logoWidth / 2, 116 - logoHeight / 2, logoWidth, logoHeight);
+  else write(ctx, 'Tornamesa', W / 2, 132, { size: 46, weight: 800, color: theme.text, align: 'center' });
+  write(ctx, isArtists ? 'TOP ARTISTS' : 'TOP ALBUMS', W / 2, 206,
+    { size: 26, weight: 800, color: theme.accent, tracking: 5, align: 'center' });
+  write(ctx, title, W / 2, 306, { size: fitSize(ctx, title, 100, 800, INNER), weight: 800,
+    color: theme.text, tracking: -3, align: 'center' });
+  write(ctx, subtitle, W / 2, 360, { size: 34, color: theme.muted, align: 'center' });
 
   // Totals
   const tileW = (INNER - 48) / 3;
   [
-    [totalListens, word(totalListens, 'listen')],
-    [uniqueAlbums, word(uniqueAlbums, 'album')],
+    [totalListens, `total ${word(totalListens, 'listen')}`],
+    [uniqueAlbums, `different ${word(uniqueAlbums, 'album')}`],
     [uniqueArtists, word(uniqueArtists, 'artist')],
   ].forEach(([value, label], i) => {
     const x = PAD + i * (tileW + 24);
     box(ctx, x, 400, tileW, 168, 32, i === 0 ? theme.accent : theme.surface);
     const text = fmt(value);
-    write(ctx, text, x + 32, 494, { size: fitSize(ctx, text, 76, 800, tileW - 64), weight: 800,
-      color: i === 0 ? theme.bg : theme.text });
-    write(ctx, label, x + 32, 536, { size: 28, weight: i === 0 ? 600 : 400,
-      color: i === 0 ? theme.bg : theme.muted });
+    write(ctx, text, x + tileW / 2, 494, { size: fitSize(ctx, text, 76, 800, tileW - 64), weight: 800,
+      color: i === 0 ? theme.bg : theme.text, align: 'center' });
+    write(ctx, label, x + tileW / 2, 536, { size: 26, weight: i === 0 ? 600 : 400,
+      color: i === 0 ? theme.bg : theme.muted, align: 'center', max: tileW - 24 });
   });
 
   if (!list.length) {
@@ -243,17 +238,12 @@ export async function generateMonthlyWrappedPng({
       // Rank, name and totals above; the covers sit level with the foot of the photo.
       write(ctx, String(first.rank ?? 1), textX, heroY + 112,
         { size: 96, weight: 800, color: theme.accent });
-      font(ctx, 52, 800, -1);
-      let y = heroY + 188;
-      for (const line of wrap(ctx, first.title, textW, 2)) {
-        write(ctx, line, textX, y, { size: 52, weight: 800, color: theme.text, tracking: -1 });
-        y += 56;
-      }
-      const total = `${fmt(first.count)} ${word(first.count, 'listen')}`;
-      write(ctx, total, textX, y - 6, { size: 32, weight: 800, color: theme.accent });
-      const used = ctx.measureText(total).width;
-      write(ctx, ` · ${first.artist}`, textX + used, y - 6,
-        { size: 30, color: theme.muted, max: textW - used });
+      // One line each for name, listens and albums, so nothing gets cut short.
+      write(ctx, first.title, textX, heroY + 188, { size: fitSize(ctx, first.title, 52, 800, textW),
+        weight: 800, color: theme.text, tracking: -1, max: textW });
+      write(ctx, `${fmt(first.count)} ${word(first.count, 'listen')}`, textX, heroY + 238,
+        { size: 32, weight: 800, color: theme.accent });
+      write(ctx, first.artist, textX, heroY + 282, { size: 30, color: theme.muted, max: textW });
       albumCovers.forEach((image, i) => cover(ctx, image, textX + i * 112, heroY + 312, 96, 8, theme));
     } else {
       write(ctx, String(first.rank ?? 1), textX, heroY + 128,
@@ -291,8 +281,8 @@ export async function generateMonthlyWrappedPng({
   }
 
   // Footer
-  write(ctx, `@${username}`, PAD, 1840, { size: 28, weight: 600, color: theme.text, max: 600 });
-  write(ctx, 'tornamesa.app', W - PAD, 1840, { size: 28, color: theme.muted, align: 'right' });
+  write(ctx, `@${username}  ·  tornamesa.app`, W / 2, 1844,
+    { size: 28, weight: 600, color: theme.muted, align: 'center', max: INNER });
 
   return canvas.toDataURL('image/png');
 }

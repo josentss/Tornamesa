@@ -13,29 +13,50 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const fmt = (value) => new Intl.NumberFormat("en").format(value || 0);
 const root = (username) => "/" + encodeURIComponent(username);
-function AlbumRow({ album, featured = false, numbered = true }) {
+const focus = " focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7cc7e8]";
+const albumHref = (album) => "/album/" + encodeURIComponent(album.albumId);
+const listens = (count) => fmt(count) + (count === 1 ? " listen" : " listens");
+
+function SectionTitle({ id, kicker, title }) {
   return (
-    <Link href={"/album/" + encodeURIComponent(album.albumId)}
-      className={"group flex min-w-0 items-center gap-3 rounded-xl border p-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8] " +
-        (featured ? "border-[#7cc7e8]/40 bg-[#131e2c]" :
-          "border-[#2a3645] bg-[#131e2c]/60 hover:border-[#3d5068]")}>
-      {numbered && <span className={"w-6 shrink-0 text-center font-semibold tabular-nums " +
-        (featured ? "text-lg text-[#7cc7e8]" : "text-sm text-stone-400")}>{album.rank}</span>}
-      <div className={"relative shrink-0 overflow-hidden rounded-lg bg-[#1f2b3a] " +
-        (featured ? "h-14 w-14" : "h-12 w-12")}>
-        {album.cover && <Image src={album.cover} alt="" fill
-          sizes={featured ? "56px" : "48px"} className="object-cover" />}
+    <div className="mb-8 text-center">
+      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#7cc7e8]">{kicker}</p>
+      <h2 id={id} className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{title}</h2>
+    </div>
+  );
+}
+
+function Cover({ src, sizes, className = "" }) {
+  return (
+    <div className={"relative aspect-square overflow-hidden bg-[#1f2b3a] " + className}>
+      {src && <Image src={src} alt="" fill sizes={sizes} className="object-cover" />}
+    </div>
+  );
+}
+
+// Artists are round, records are square: the same rule as the share images.
+function Portrait({ name, src, className }) {
+  return (
+    <div className={"relative mx-auto flex aspect-square items-center justify-center overflow-hidden rounded-full bg-[#183143] " + className}>
+      <span aria-hidden="true" className="text-3xl font-extrabold text-[#7cc7e8]">{Array.from(name)[0]?.toUpperCase()}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src && <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+    </div>
+  );
+}
+
+function AlbumTile({ album }) {
+  return (
+    <Link href={albumHref(album)} className={"group block min-w-0" + focus}>
+      <div className="relative">
+        <Cover src={album.cover} sizes="(min-width: 640px) 170px, 45vw" />
+        <span className="absolute left-0 top-0 bg-[#0a0f16] px-2.5 py-1 text-sm font-extrabold tabular-nums text-[#7cc7e8]">{album.rank}</span>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white group-hover:text-[#7cc7e8]">{album.title}</p>
-        <p className="mt-0.5 truncate text-xs text-stone-400">{album.artist}</p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end">
-        <span className="text-xs font-bold tabular-nums text-[#7cc7e8]">×{fmt(album.count)}</span>
-        {album.rating != null && <span className="text-xs text-stone-400">
-          ★ {Number(album.rating).toFixed(1)}
-        </span>}
-      </div>
+      <p className="mt-2 truncate text-sm font-semibold text-white group-hover:text-[#7cc7e8]">{album.title}</p>
+      <p className="truncate text-xs text-stone-400">{album.artist}</p>
+      <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#7cc7e8]">
+        {listens(album.count)}{album.rating != null && <span className="text-stone-400"> · ★ {Number(album.rating).toFixed(1)}</span>}
+      </p>
     </Link>
   );
 }
@@ -46,22 +67,19 @@ function Activity({ monthly }) {
   const max = Math.max(1, ...months.map((m) => m.listens));
   const peak = months.find((m) => m.listens === max);
   return (
-    <section aria-label="Monthly listening activity" className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-white">Listening through the year</h2>
-          <p className="mt-1 text-xs text-stone-400">Album listens by month</p>
-        </div>
-        {peak && <p className="text-xs text-stone-400">Most active: {MONTHS[peak.month - 1]} · {fmt(peak.listens)} listens</p>}
-      </div>
-      <div className="mt-5 grid grid-cols-12 items-end gap-0.5 sm:gap-3" aria-hidden="true">
+    <section aria-label="Monthly listening activity">
+      <SectionTitle kicker="Month by month"
+        title={peak?.listens ? MONTH_NAMES[peak.month - 1] + " was the loudest" : "Listening through the year"} />
+      <div className="grid grid-cols-12 items-end gap-1 sm:gap-3" aria-hidden="true">
         {months.map((m) => (
-          <div key={m.month} title={MONTH_NAMES[m.month - 1] + ": " + fmt(m.listens) + " album listens"}
+          <div key={m.month} title={MONTH_NAMES[m.month - 1] + ": " + listens(m.listens)}
             className="flex min-w-0 flex-col items-center gap-2">
-            <div className="flex h-28 w-full items-end justify-center bg-[#0a121c]/50">
-              <div className={"w-full max-w-[30px] rounded-t-sm " +
-                (m.listens === max && m.listens > 0 ? "bg-[#7cc7e8]" : "bg-[#3a6078]")}
-                style={{ height: m.listens ? Math.max(5, m.listens / max * 100) + "%" : "2px" }} />
+            <div className="flex h-40 w-full flex-col items-center justify-end gap-1">
+              {m.listens > 0 && <span className={"text-xs tabular-nums " +
+                (m.listens === max ? "font-bold text-[#7cc7e8]" : "text-stone-400")}>{m.listens}</span>}
+              <div className={"w-full max-w-[34px] rounded-t " +
+                (m.listens === max && m.listens > 0 ? "bg-[#7cc7e8]" : "bg-[#2a3645]")}
+                style={{ height: m.listens ? Math.max(4, m.listens / max * 82) + "%" : "2px" }} />
             </div>
             <span className="text-xs text-stone-400">{MONTHS[m.month - 1]}</span>
           </div>
@@ -69,7 +87,7 @@ function Activity({ monthly }) {
       </div>
       <ol className="sr-only" aria-label="Monthly listening totals">
         {months.map((m) => <li key={m.month}>
-          {MONTH_NAMES[m.month - 1]}: {fmt(m.listens)} album listens
+          {MONTH_NAMES[m.month - 1]}: {fmt(m.listens)} total listens
         </li>)}
       </ol>
     </section>
@@ -88,6 +106,8 @@ function YearlyContent() {
   const [allAlbums, setAllAlbums] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const [wrappedOpen, setWrappedOpen] = useState(false);
+  // Artist photos and the first and last record come with the Wrapped data.
+  const [extra, setExtra] = useState(null);
   const { user: viewer } = useAuth();
 
   useEffect(() => {
@@ -113,17 +133,38 @@ function YearlyContent() {
 
   useEffect(() => { setWrappedOpen(false); }, [viewer?.id, viewer?.username]);
 
+  useEffect(() => {
+    setExtra(null);
+    if (!data?.summary?.totalListens) return;
+    const controller = new AbortController();
+    const options = { year: data.year, signal: controller.signal };
+    (async () => {
+      let result = await api.getYearlyWrapped(data.username, options);
+      setExtra(result);
+      if (viewer?.username === data.username && result.artists.some((a) => !a.photo)) {
+        result = await api.getYearlyWrapped(data.username, { ...options, fetchPhotos: true });
+        setExtra(result);
+      }
+    })().catch(() => {}); // The page works without them.
+    return () => controller.abort();
+  }, [data, viewer?.username]);
+
   const s = data?.summary;
   const albums = data?.albums || [];
   const rated = data?.bestRated || [];
   const artists = data?.topArtists || [];
   const years = data?.availableYears || [];
   const countItems = [
-    ["Albums", s?.uniqueAlbums],
+    ["Different albums", s?.uniqueAlbums],
     ["Artists", s?.uniqueArtists],
     ["First-time albums", s?.discoveries],
     ["Repeat listens", s?.repeatListens],
   ];
+  const mine = !!data && viewer?.username === data.username;
+  const whose = mine ? "Your" : data ? "@" + data.username + "’s" : "";
+  const topAlbum = albums[0];
+  const topArtist = artists[0];
+  const photoOf = (name) => extra?.artists.find((a) => a.name === name)?.photo;
 
   async function share() {
     if (!data) return;
@@ -152,114 +193,150 @@ function YearlyContent() {
   </div>;
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12">
-      <Link href={root(data.username)} className="text-xs text-stone-400 hover:text-[#7cc7e8]">
-        ← @{data.username}
-      </Link>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Yearly Top</h1>
-          <p className="mt-1 text-sm text-stone-400">{data.year} in music</p>
-        </div>
+    <main className="mx-auto w-full max-w-4xl flex-1 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href={root(data.username)} className={"text-xs text-stone-400 hover:text-[#7cc7e8]" + focus}>
+          ← @{data.username}
+        </Link>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="year-top-year" className="sr-only">Choose year</label>
           <select id="year-top-year" value={data.year} onChange={(event) => router.push(
             root(data.username) + "/yearly-top?year=" + event.target.value)}
-            className="rounded-lg border border-[#2a3645] bg-[#1f2b3a] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#7cc7e8] focus-visible:ring-2 focus-visible:ring-[#7cc7e8]">
+            className="rounded-full border border-[#2a3645] bg-[#131e2c] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#7cc7e8] focus-visible:ring-2 focus-visible:ring-[#7cc7e8]">
             {years.map((year) => <option value={year} key={year}>{year}</option>)}
           </select>
           <button type="button" onClick={share}
-            className="rounded-lg border border-[#2a3645] bg-[#1f2b3a] px-3 py-2 text-xs font-semibold text-[#7cc7e8] hover:border-[#7cc7e8]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8]">
+            className={"rounded-full border border-[#2a3645] bg-[#131e2c] px-3 py-2 text-xs font-semibold text-[#7cc7e8] hover:border-[#7cc7e8]/40" + focus}>
             Share link
           </button>
         </div>
       </div>
       {shareMessage && <p role="status" className="mt-2 text-right text-xs text-[#7cc7e8]">{shareMessage}</p>}
-      <nav aria-label="Top periods" className="mt-6 flex gap-1 border-b border-[#2a3645] text-xs font-semibold">
+      <nav aria-label="Top periods" className="mt-4 flex justify-center gap-1 border-b border-[#2a3645] text-xs font-semibold">
         <Link href={root(data.username) + "/monthly-top"}
-          className="px-4 py-3 text-stone-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8]">Monthly</Link>
+          className={"px-4 py-3 text-stone-400 hover:text-white" + focus}>Monthly</Link>
         <span aria-current="page" className="border-b-2 border-[#7cc7e8] px-4 py-3 text-[#7cc7e8]">Yearly</span>
       </nav>
 
-      <section aria-label="Year in review" className="mt-6 rounded-xl border border-[#2a3645] bg-[#131e2c] p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#7cc7e8]">
-          {data.year} in albums
-        </p>
-        <div className="mt-3 flex items-baseline gap-3">
-          <span className="text-4xl font-bold tabular-nums tracking-tight text-white sm:text-5xl">{fmt(s?.totalListens)}</span>
-          <span className="text-sm text-stone-400">album listens</span>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#2a3645] pt-5 sm:grid-cols-4">
-          {countItems.map(([label, count]) => <div key={label}>
-            <p className="text-xl font-bold tabular-nums text-white sm:text-2xl">{fmt(count)}</p>
-            <p className="mt-0.5 text-xs text-stone-400">{label}</p>
-          </div>)}
+      {/* The event's cover: the year's records behind the year itself. */}
+      <section aria-label="Year in review" className="relative mt-6 overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]">
+        {albums.length >= 4 && <div aria-hidden="true" className="absolute inset-0 grid grid-cols-4 content-start opacity-50 sm:grid-cols-6">
+          {albums.slice(0, 24).map((album) => <Cover key={album.albumId} src={album.cover} sizes="150px" />)}
+        </div>}
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/40 via-[#0a0f16]/75 to-[#0a0f16]" />
+        <div className="relative px-5 pb-10 pt-14 text-center sm:pb-14 sm:pt-20">
+          <h1 className="text-xs font-semibold uppercase tracking-[0.35em] text-[#7cc7e8]">{whose} year in records</h1>
+          <p className="mt-2 text-[88px] font-extrabold leading-none tracking-tighter text-white sm:text-[160px]">{data.year}</p>
+          {s?.totalListens > 0 ? <>
+            <p className="mt-4 text-stone-300">
+              <span className="text-2xl font-extrabold tabular-nums text-white">{fmt(s.totalListens)}</span> total album listens
+            </p>
+            <button type="button" aria-haspopup="dialog" onClick={() => setWrappedOpen(true)}
+              className={"mt-7 rounded-full bg-[#7cc7e8] px-8 py-3.5 text-sm font-bold text-[#0a0f16] hover:bg-[#9ddbf2]" + focus}>
+              ▶ View Wrapped
+            </button>
+          </> : <p className="mt-4 text-sm text-stone-300">No albums logged in {data.year}. Choose another year.</p>}
         </div>
       </section>
-      <div className="mt-3 flex justify-end">
-        <button type="button" aria-haspopup="dialog" onClick={() => setWrappedOpen(true)}
-          className="rounded-lg border border-[#2a3645] bg-[#131e2c] px-4 py-2.5 text-sm font-semibold text-[#7cc7e8] hover:border-[#7cc7e8]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8]">
-          View Wrapped
-        </button>
-      </div>
       {wrappedOpen && <YearlyWrappedGallery
         key={[data.username, data.year, viewer?.id || viewer?.username || "guest"].join(":")}
         username={data.username} year={data.year} onClose={() => setWrappedOpen(false)} />}
 
-      {s?.totalListens > 0 ? <>
-        <div className="mt-5"><Activity monthly={data.monthly || []} /></div>
-        <div className="mt-8 grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <section className="min-w-0" aria-labelledby="yearly-albums">
-            <div className="mb-3 flex items-baseline justify-between gap-3">
-              <h2 id="yearly-albums" className="text-base font-semibold">Most listened albums</h2>
-              <span className="text-xs text-stone-400">Top {albums.length} of {fmt(s?.uniqueAlbums)} albums</span>
-            </div>
-            <div id="yearly-album-list" className="space-y-2">
-              {(allAlbums ? albums : albums.slice(0, 10)).map((album) =>
-                <AlbumRow key={album.albumId} album={album} featured={album.rank === 1} />)}
-            </div>
-            {albums.length > 10 && <button type="button" aria-controls="yearly-album-list" aria-expanded={allAlbums}
-              onClick={() => setAllAlbums((value) => !value)}
-              className="mt-4 w-full rounded-lg border border-[#2a3645] py-2.5 text-xs font-semibold text-stone-300 hover:border-[#7cc7e8]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8]">
-              {allAlbums ? "Show less" : "Show top " + albums.length + " albums"}
-            </button>}
-          </section>
-          <div className="min-w-0 space-y-7">
-            <section aria-labelledby="yearly-artists">
-              <h2 id="yearly-artists" className="text-base font-semibold">Top artists</h2>
-              <p className="mb-3 mt-1 text-xs text-stone-400">Based on each album&apos;s main artist</p>
-              {artists.length ? <div className="overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]/60">
-                {artists.map((artist, index) => <div key={artist.name}
-                  className={"flex min-w-0 items-center gap-3 px-4 py-3 " +
-                    (index ? "border-t border-[#2a3645]" : "")}>
-                  <span className="w-5 text-center text-xs font-bold text-[#7cc7e8]">{index + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">{artist.name}</p>
-                    <p className="text-xs text-stone-400">{fmt(artist.albums)} albums</p>
-                  </div>
-                  <span className="text-xs font-semibold tabular-nums text-stone-300">×{fmt(artist.listens)}</span>
-                </div>)}
-              </div> : <p className="text-sm text-stone-400">No artist data available.</p>}
-            </section>
-            <section aria-labelledby="yearly-rated">
-              <h2 id="yearly-rated" className="text-base font-semibold">Highest rated</h2>
-              <p className="mb-3 mt-1 text-xs text-stone-400">Your general album ratings</p>
-              {rated.length ? <div className="space-y-2">
-                {rated.map((album) => <AlbumRow key={album.albumId} album={album} numbered={false} />)}
-              </div> : <p className="rounded-xl border border-[#2a3645] bg-[#131e2c]/60 p-4 text-sm text-stone-400">
-                No rated albums in this year.
-              </p>}
-            </section>
+      {s?.totalListens > 0 && <div className="mt-14 space-y-20">
+        <dl className="grid grid-cols-2 gap-y-8 text-center sm:grid-cols-4">
+          {countItems.map(([label, count]) => <div key={label} className="flex flex-col-reverse">
+            <dt className="mt-1 text-xs text-stone-400">{label}</dt>
+            <dd className="text-4xl font-extrabold tabular-nums tracking-tight text-white">{fmt(count)}</dd>
+          </div>)}
+        </dl>
+
+        {topAlbum && <section aria-labelledby="yearly-winners">
+          <SectionTitle id="yearly-winners" kicker="Number one" title="The record and the voice of the year" />
+          <div className="grid grid-cols-2 gap-5 text-center sm:gap-14">
+            <Link href={albumHref(topAlbum)} className={"group mx-auto block w-full max-w-[300px]" + focus}>
+              <Cover src={topAlbum.cover} sizes="(min-width: 640px) 300px, 45vw" className="rounded-xl" />
+              <p className="mt-4 text-base font-extrabold text-white group-hover:text-[#7cc7e8] sm:text-xl">{topAlbum.title}</p>
+              <p className="text-xs text-stone-400 sm:text-sm">{topAlbum.artist} · {listens(topAlbum.count)}</p>
+            </Link>
+            {topArtist && <div className="mx-auto w-full max-w-[300px]">
+              <Portrait name={topArtist.name} src={photoOf(topArtist.name)} className="w-full" />
+              <p className="mt-4 text-base font-extrabold text-white sm:text-xl">{topArtist.name}</p>
+              <p className="text-xs text-stone-400 sm:text-sm">{listens(topArtist.listens)} · {fmt(topArtist.albums)} different albums</p>
+            </div>}
           </div>
-        </div>
-      </> : <div className="mt-7 rounded-xl border border-[#2a3645] bg-[#131e2c]/50 px-5 py-14 text-center">
-        <p className="text-sm text-stone-300">No albums logged in {data.year}.</p>
-        <p className="mt-1 text-xs text-stone-400">Choose another year to explore its listening history.</p>
+        </section>}
+
+        <section aria-labelledby="yearly-albums">
+          <SectionTitle id="yearly-albums" kicker="On repeat" title={mine ? "The records you came back to" : "Records on repeat"} />
+          <p className="-mt-5 mb-6 text-center text-xs text-stone-400">
+            Top {albums.length} of {fmt(s?.uniqueAlbums)} albums
+          </p>
+          <div id="yearly-album-list" className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-5">
+            {(allAlbums ? albums : albums.slice(0, 10)).map((album) => <AlbumTile key={album.albumId} album={album} />)}
+          </div>
+          {albums.length > 10 && <div className="mt-8 text-center">
+            <button type="button" aria-controls="yearly-album-list" aria-expanded={allAlbums}
+              onClick={() => setAllAlbums((value) => !value)}
+              className={"rounded-full border border-[#2a3645] px-6 py-2.5 text-xs font-semibold text-stone-300 hover:border-[#7cc7e8]/40" + focus}>
+              {allAlbums ? "Show less" : "Show top " + albums.length + " albums"}
+            </button>
+          </div>}
+        </section>
+
+        {artists.length > 0 && <section aria-labelledby="yearly-artists">
+          <SectionTitle id="yearly-artists" kicker="Top artists" title="Voices of the year" />
+          <ol className="flex flex-wrap justify-center gap-x-6 gap-y-8">
+            {artists.slice(0, 5).map((artist, index) => <li key={artist.name} className="w-32 text-center">
+              <Portrait name={artist.name} src={photoOf(artist.name)} className="w-28" />
+              <p className="mt-3 truncate text-sm font-semibold text-white">{index + 1}. {artist.name}</p>
+              <p className="text-xs text-stone-400">{listens(artist.listens)}</p>
+            </li>)}
+          </ol>
+        </section>}
+
+        <Activity monthly={data.monthly || []} />
+
+        {extra?.first && extra?.last && <section aria-labelledby="yearly-sides">
+          <SectionTitle id="yearly-sides" kicker="First and last" title="First spin, last spin" />
+          <div className="grid grid-cols-2 gap-5 sm:gap-14">
+            {[["Side A", extra.first, "ml-auto"], ["Side B", extra.last, "mr-auto"]].map(([label, item, side]) =>
+              <div key={label} className={"w-full max-w-[240px] text-center " + side}>
+                <Cover src={item.cover} sizes="(min-width: 640px) 240px, 45vw" className="rounded-xl" />
+                <p className="mt-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#7cc7e8]">
+                  {label} · {MONTHS[Number(item.date.slice(5, 7)) - 1]} {Number(item.date.slice(8, 10))}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-white">{item.title}</p>
+                <p className="text-xs text-stone-400">{item.artist}</p>
+              </div>)}
+          </div>
+        </section>}
+
+        {rated.length > 0 && <section aria-labelledby="yearly-rated">
+          <SectionTitle id="yearly-rated" kicker={mine ? "Your ratings" : "Ratings"} title="Highest rated" />
+          <ul className="flex flex-wrap justify-center gap-4">
+            {rated.map((album) => <li key={album.albumId} className="w-32">
+              <Link href={albumHref(album)} className={"group block text-center" + focus}>
+                <Cover src={album.cover} sizes="128px" />
+                <p className="mt-2 text-sm font-bold text-[#7cc7e8]">★ {Number(album.rating).toFixed(1)}</p>
+                <p className="truncate text-xs text-white group-hover:text-[#7cc7e8]">{album.title}</p>
+              </Link>
+            </li>)}
+          </ul>
+        </section>}
+
+        <section className="rounded-xl bg-[#7cc7e8] px-6 py-12 text-center text-[#0a0f16]">
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">That was {data.year}.</h2>
+          <p className="mt-2 text-sm font-medium">Play it as a story{mine ? " and take it with you" : ""}.</p>
+          <button type="button" aria-haspopup="dialog" onClick={() => setWrappedOpen(true)}
+            className="mt-6 rounded-full bg-[#0a0f16] px-8 py-3 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0a0f16]">
+            {mine ? "Share your year" : "Play the story"}
+          </button>
+        </section>
       </div>}
 
-      <p className="mt-9 text-xs leading-5 text-stone-400">
-        First-time albums are albums you first logged during {data.year}.
-        Imported listens count in their assigned months. Shared links respect privacy settings.
+      <p className="mt-12 text-center text-xs leading-5 text-stone-400">
+        First-time albums are albums first logged during {data.year}. Imported listens count in their assigned months.
+        Shared links respect privacy settings.
       </p>
     </main>
   );

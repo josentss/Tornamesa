@@ -74,6 +74,7 @@ test('monthly activity shows distinct readable month labels and accessible total
   assert.match(page, /aria-hidden="true"/);
   assert.match(page, /MONTH_NAMES\[m\.month - 1\]/);
   assert.match(page, /text-xs text-stone-400">\{MONTHS\[m\.month - 1\]\}/);
+  assert.match(page, /total listens/);
   assert.doesNotMatch(page, /MONTHS\[m\.month - 1\]\[0\]/);
 });
 
