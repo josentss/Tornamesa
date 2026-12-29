@@ -48,7 +48,7 @@ test('every story draws at the start, middle and end of its entrance, full or em
     summary: { totalListens: 0, uniqueAlbums: 0, uniqueArtists: 0, discoveries: 0, repeatListens: 0 } };
   for (const card of Object.keys(YEARLY_CARDS)) {
     for (const value of [data, empty]) {
-      for (const t of [0, 0.5, 1]) assert.ok(draw(card, value, t).includes('@ana'), card);
+      for (const t of [0, 0.5, 1]) assert.ok(draw(card, value, t).some((text) => text.startsWith('@ana')), card);
     }
   }
 });
@@ -60,11 +60,15 @@ test('the finished image shows the real totals, every month and the owner dates'
   for (let i = 1; i <= 12; i++) assert.ok(insights.includes(String(i)), 'month ' + i);
   const bookends = draw('bookends');
   assert.ok(bookends.includes('SIDE A · JANUARY 2') && bookends.includes('SIDE B · DECEMBER 31'));
-  assert.ok(draw('artists').includes('68 listens · 12 albums'));
+  assert.ok(draw('artists').includes('12 different albums') && draw('artists').includes('68 listens'));
+  for (const card of ['intro', 'summary']) {
+    // Total listens and different albums are never both just "albums".
+    assert.ok(draw(card).includes('total album listens') && draw(card).includes('different albums'), card);
+  }
 });
 
 test('the collage fills only complete grids', () => {
-  assert.deepEqual([1, 4, 6, 9, 12].map((n) => engine.collageLayout(n).total), [1, 4, 6, 9, 12]);
+  assert.deepEqual([1, 4, 6, 9, 12].map((n) => engine.collageLayout(n).total), [1, 4, 6, 9, 9]);
   assert.equal(engine.collageLayout(8).total, 6);
 });
 
