@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import YearlyWrappedGallery from "@/components/yearly/YearlyWrappedGallery";
 import Image from "next/image";
 import Link from "next/link";
@@ -108,7 +108,8 @@ function YearlyContent() {
   const [wrappedOpen, setWrappedOpen] = useState(false);
   // Artist photos and the first and last record come with the Wrapped data.
   const [extra, setExtra] = useState(null);
-  const { user: viewer } = useAuth();
+  const [seen, setSeen] = useState(false);
+  const { user: viewer, loading: authLoading } = useAuth();
 
   useEffect(() => {
     if (!username) return;
@@ -149,6 +150,18 @@ function YearlyContent() {
     return () => controller.abort();
   }, [data, viewer?.username]);
 
+  // Remembered on this device only.
+  const seenKey = data ? "tornamesa:wrapped-seen:" + data.username + ":" + data.year : null;
+  useEffect(() => {
+    let value = false;
+    try { value = !!seenKey && window.localStorage.getItem(seenKey) === "1"; } catch {}
+    setSeen(value);
+  }, [seenKey]);
+  const markSeen = useCallback(() => {
+    setSeen(true);
+    try { window.localStorage.setItem(seenKey, "1"); } catch {}
+  }, [seenKey]);
+
   const s = data?.summary;
   const albums = data?.albums || [];
   const rated = data?.bestRated || [];
@@ -185,12 +198,15 @@ function YearlyContent() {
     }
   }
 
-  if (loading) return <div className="flex flex-1 items-center justify-center py-20">
+  if (loading || authLoading) return <div className="flex flex-1 items-center justify-center py-20">
     <LoadingSpinner message="Loading yearly top..." />
   </div>;
   if (error || !data) return <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
     <ErrorMessage message={error || "Could not load yearly top"} />
   </div>;
+
+  // Only the owner is kept from spoilers, and only until the story is watched.
+  const teaser = mine && !seen && s?.totalListens > 0;
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-10">
@@ -220,7 +236,7 @@ function YearlyContent() {
 
       {/* The event's cover: the year's records behind the year itself. */}
       <section aria-label="Year in review" className="relative mt-6 overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]">
-        {albums.length >= 4 && <div aria-hidden="true" className="absolute inset-0 grid grid-cols-4 content-start opacity-50 sm:grid-cols-6">
+        {!teaser && albums.length >= 4 && <div aria-hidden="true" className="absolute inset-0 grid grid-cols-4 content-start opacity-50 sm:grid-cols-6">
           {albums.slice(0, 24).map((album) => <Cover key={album.albumId} src={album.cover} sizes="150px" />)}
         </div>}
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/40 via-[#0a0f16]/75 to-[#0a0f16]" />
@@ -233,16 +249,27 @@ function YearlyContent() {
             </p>
             <button type="button" aria-haspopup="dialog" onClick={() => setWrappedOpen(true)}
               className={"mt-7 rounded-full bg-[#7cc7e8] px-8 py-3.5 text-sm font-bold text-[#0a0f16] hover:bg-[#9ddbf2]" + focus}>
-              ▶ View Wrapped
+              {seen ? "↻ Replay Wrapped" : "▶ View Wrapped"}
             </button>
           </> : <p className="mt-4 text-sm text-stone-300">No albums logged in {data.year}. Choose another year.</p>}
         </div>
       </section>
-      {wrappedOpen && <YearlyWrappedGallery
+      {wrappedOpen && <YearlyWrappedGallery onSeen={markSeen}
         key={[data.username, data.year, viewer?.id || viewer?.username || "guest"].join(":")}
         username={data.username} year={data.year} onClose={() => setWrappedOpen(false)} />}
 
-      {s?.totalListens > 0 && <div className="mt-14 space-y-20">
+      {teaser && <section aria-labelledby="yearly-peek" className="mt-14 text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#7cc7e8]">Sneak peek</p>
+        <h2 id="yearly-peek" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Your Wrapped is ready</h2>
+        <ul className="mx-auto mt-8 max-w-md divide-y divide-[#2a3645] border-y border-[#2a3645] text-stone-300">
+          <li className="py-4">You played <strong className="text-white">{fmt(s.uniqueAlbums)} different albums</strong></li>
+          <li className="py-4">From <strong className="text-white">{fmt(s.uniqueArtists)} artists</strong></li>
+          <li className="py-4"><strong className="text-white">{fmt(s.discoveries)}</strong> of those records were new to you</li>
+          <li className="py-4">One of them is your album of the year. Press play to meet it.</li>
+        </ul>
+      </section>}
+
+      {s?.totalListens > 0 && !teaser && <div className="mt-14 space-y-20">
         <dl className="grid grid-cols-2 gap-y-8 text-center sm:grid-cols-4">
           {countItems.map(([label, count]) => <div key={label} className="flex flex-col-reverse">
             <dt className="mt-1 text-xs text-stone-400">{label}</dt>

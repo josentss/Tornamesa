@@ -54,16 +54,17 @@ test('every story draws at the start, middle and end of its entrance, full or em
 });
 
 test('the finished image shows the real totals, every month and the owner dates', () => {
-  assert.ok(draw('summary').includes('561') && draw('intro').includes('561'));
+  assert.ok(draw('summary').includes('561') && draw('intro').includes('561 times'));
   assert.deepEqual(Object.keys(YEARLY_CARDS).at(-1), 'summary');
   const insights = draw('insights');
   for (let i = 1; i <= 12; i++) assert.ok(insights.includes(String(i)), 'month ' + i);
   const bookends = draw('bookends');
   assert.ok(bookends.includes('SIDE A · JANUARY 2') && bookends.includes('SIDE B · DECEMBER 31'));
-  assert.ok(draw('artists').includes('12 different albums') && draw('artists').includes('68 listens'));
+  assert.ok(draw('artists').includes('68 listens · 12 different albums'));
+  assert.ok(draw('summary').includes('total album listens') && draw('summary').includes('different albums'));
   for (const card of ['intro', 'summary']) {
-    // Total listens and different albums are never both just "albums".
-    assert.ok(draw(card).includes('total album listens') && draw(card).includes('different albums'), card);
+    // The welcome must not spoil what comes next.
+    assert.equal(draw(card).includes('Album 0'), card === 'summary', 'only the last story names albums');
   }
 });
 

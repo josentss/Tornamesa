@@ -95,12 +95,30 @@ export async function GET(request, { params }) {
       ? { ...describe(row.album_id), date: localDateKey(row.listened_at, tz) }
       : null;
 
+    // Optional extras for the welcome story; the rest never depends on them.
+    let ms = 0;
+    const days = new Set();
+    for (let from = 0; from < 10000; from += 1000) {
+      const { data, error } = await supabase.from('listens')
+        .select('listened_at, albums(duration_ms)').eq('user_id', profile.id)
+        .gte('listened_at', ranges[0].start).lt('listened_at', ranges[ranges.length - 1].end)
+        .order('id').range(from, from + 999);
+      if (error) { console.warn('yearly time:', error.code || 'failed'); ms = 0; days.clear(); break; }
+      for (const row of data || []) {
+        ms += Number(row.albums?.duration_ms) || 0;
+        days.add(localDateKey(row.listened_at, tz));
+      }
+      if (!data || data.length < 1000) break;
+    }
+
     const summary = stats.data;
     return json({
       username: profile.username,
       year,
       summary: {
         totalListens: Number(summary.totalListens || 0),
+        hours: Math.round(ms / 3600000),
+        activeDays: days.size,
         uniqueAlbums: Number(summary.uniqueAlbums || 0),
         uniqueArtists: Number(summary.uniqueArtists || 0),
         repeatListens: Number(summary.repeatListens || 0),

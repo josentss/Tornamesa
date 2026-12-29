@@ -39,6 +39,22 @@ function Thumbnail({ card, label, story, theme, logo, selected, onSelect }) {
 const focus = " focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7e8]";
 const button = "rounded-lg border border-[#2a3645] px-3 py-2.5 text-sm font-semibold text-stone-200 hover:border-[#7cc7e8]/60 disabled:opacity-40" + focus;
 
+const ICONS = {
+  download: "M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16",
+  share: "M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7",
+  replay: "M4 4v6h6M4.5 10a8 8 0 1 1 .5 6",
+  skip: "m5 5 8 7-8 7V5Zm13 0v14",
+};
+
+function Icon({ name }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
 function PlayIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 512 512" className="h-4 w-4">
@@ -55,7 +71,7 @@ function PauseIcon() {
   );
 }
 
-export default function YearlyWrappedGallery({ username, year, onClose }) {
+export default function YearlyWrappedGallery({ username, year, onClose, onSeen }) {
   const dialog = useRef(null);
   const closeButton = useRef(null);
   const canvas = useRef(null);
@@ -76,6 +92,9 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
   const [card, title] = CARDS[index];
   const theme = YEARLY_THEMES[color];
   const ready = !!story && !!png && png.key === `${card}:${color}`;
+
+  // Reaching the share screen means the story has been watched.
+  useEffect(() => { if (sharing) onSeen?.(); }, [sharing, onSeen]);
 
   useEffect(() => {
     const node = dialog.current;
@@ -239,23 +258,23 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
   return (
     <dialog ref={dialog} aria-labelledby="wrapped-gallery-title" onKeyDown={handleKeys}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className="fixed inset-0 m-auto max-h-[100dvh] w-full max-w-[500px] overflow-y-auto border-0 bg-[#0a0f16] p-0 text-[#f0f9ff] backdrop:bg-black/85 sm:max-h-[95dvh] sm:rounded-xl sm:border sm:border-[#2a3645]">
-      <div className="flex min-h-[100dvh] flex-col justify-center gap-2 px-3 py-2 sm:min-h-0 sm:px-4 sm:py-3">
-        <header className="flex shrink-0 items-center justify-between gap-2">
+      className={(sharing ? "lg:max-w-[860px] " : "") + "fixed inset-0 m-auto max-h-[100dvh] w-full max-w-[500px] overflow-y-auto border-0 bg-[#0a0f16] p-0 text-[#f0f9ff] backdrop:bg-black/85 sm:max-h-[95dvh] sm:rounded-xl sm:border sm:border-[#2a3645]"}>
+      <div className={"flex min-h-[100dvh] flex-col justify-center gap-3 px-3 py-2 sm:min-h-0 sm:px-5 sm:py-4" + (sharing ? " lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:content-center lg:gap-x-8" : "")}>
+        <header className="flex shrink-0 items-center justify-between gap-2 lg:col-span-2">
           <h2 id="wrapped-gallery-title" className="text-sm font-semibold">
             {sharing ? `Share your ${year}` : `Your ${year} Wrapped`}
           </h2>
           <div className="flex items-center gap-1">
             {story && !sharing && (
               <button type="button" onClick={openSharing}
-                className={"h-10 rounded-full px-3 text-xs font-semibold text-stone-300 hover:bg-white/10" + focus}>
-                Skip to share
+                className={"flex h-9 items-center gap-2 rounded-full border border-[#2a3645] px-3 text-xs font-semibold text-stone-200 hover:border-[#7cc7e8]/60" + focus}>
+                <Icon name="skip" /> Skip to share
               </button>
             )}
             {sharing && (
               <button type="button" onClick={replay}
-                className={"h-10 rounded-full px-3 text-xs font-semibold text-stone-300 hover:bg-white/10" + focus}>
-                Replay
+                className={"flex h-9 items-center gap-2 rounded-full border border-[#2a3645] px-3 text-xs font-semibold text-stone-200 hover:border-[#7cc7e8]/60" + focus}>
+                <Icon name="replay" /> Replay
               </button>
             )}
             {!reduced && !sharing && (
@@ -286,7 +305,7 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
           </div>
         )}
 
-        <div className="relative mx-auto aspect-[9/16] overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]"
+        <div className="relative mx-auto aspect-[9/16] shrink-0 overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]"
           style={{ width: `min(100%, 360px, max(135px, calc((100dvh - ${sharing ? 340 : 170}px) * 0.5625)))` }}>
           <canvas ref={canvas} width={STORY_WIDTH} height={STORY_HEIGHT} role="img"
             aria-label={`${title} — ${year}`} className="h-full w-full" />
@@ -312,35 +331,38 @@ export default function YearlyWrappedGallery({ username, year, onClose }) {
         <p aria-live="polite" className="sr-only">{title} · {index + 1}/{CARDS.length}</p>
 
         {sharing && story && (
-          <>
-            <div className="flex shrink-0 snap-x gap-2 overflow-x-auto px-1 py-1" aria-label="All your stories">
+          <div className="flex min-w-0 flex-col justify-center gap-4">
+            <div className="flex snap-x gap-2 overflow-x-auto py-1 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:justify-items-center lg:overflow-visible" aria-label="All your stories">
               {CARDS.map(([id, label], i) => (
                 <Thumbnail key={id} card={id} label={label} story={story} theme={theme} logo={logo}
                   selected={i === index} onSelect={() => go(i)} />
               ))}
             </div>
-            <fieldset className="shrink-0 text-center">
+            <fieldset>
               <legend className="sr-only">Color for all images</legend>
-              <div className="flex justify-center gap-2">
+              <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#2a3645] p-1">
                 {Object.entries(YEARLY_THEMES).map(([id, item]) => (
-                  <button key={id} type="button" aria-label={`Use ${item.label} color`} title={item.label}
+                  <button key={id} type="button" aria-label={`Use ${item.label} color`}
                     aria-pressed={color === id} onClick={() => setColor(id)}
-                    className={"flex h-10 w-10 items-center justify-center rounded-full border-2 " +
-                      (color === id ? "border-white" : "border-[#3a4c60]") + focus}
-                    style={{ backgroundColor: item.bg }}>
-                    <span aria-hidden="true" className="h-5 w-5 rounded-full" style={{ backgroundColor: item.accent }} />
+                    className={"flex flex-col items-center gap-1 rounded-lg py-2 text-xs font-semibold " +
+                      (color === id ? "bg-[#1f2b3a] text-white" : "text-stone-400 hover:text-white") + focus}>
+                    <span aria-hidden="true" className="h-2 w-10 rounded-full" style={{ backgroundColor: item.accent }} />
+                    {item.label}
                   </button>
                 ))}
               </div>
             </fieldset>
-            <div className="grid shrink-0 grid-cols-2 gap-2" aria-label="Yearly image actions">
-              <button type="button" onClick={() => exportImage(false)} disabled={!ready} className={button}>Download PNG</button>
+            <div className="grid grid-cols-2 gap-2" aria-label="Yearly image actions">
+              <button type="button" onClick={() => exportImage(false)} disabled={!ready}
+                className={button + " flex items-center justify-center gap-2"}>
+                <Icon name="download" /> Download PNG
+              </button>
               <button type="button" onClick={() => exportImage(true)} disabled={!ready}
-                className={"rounded-lg bg-[#7cc7e8] px-3 py-2.5 text-sm font-semibold text-[#0a0f16] hover:bg-[#9ddbf2] disabled:opacity-40" + focus}>
-                Share image
+                className={"flex items-center justify-center gap-2 rounded-lg bg-[#7cc7e8] px-3 py-2.5 text-sm font-semibold text-[#0a0f16] hover:bg-[#9ddbf2] disabled:opacity-40" + focus}>
+                <Icon name="share" /> Share image
               </button>
             </div>
-          </>
+          </div>
         )}
         {message && <p role="status" aria-live="polite" className="text-center text-xs text-stone-400">{message}</p>}
       </div>
