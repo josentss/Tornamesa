@@ -14,24 +14,22 @@ const SLIDE_MS = 6000;
 const SPIN_PER_MS = (Math.PI * 2) / 4000;
 
 const LAST = CARDS.length - 1;
-const THUMB = 0.15;
+const SLIDE = 0.5;
 
-// Small live copy of a story, repainted when the color changes.
-function Thumbnail({ card, label, story, theme, logo, selected, onSelect }) {
+// One finished image in the share carousel.
+function Slide({ card, label, story, theme, logo, selected, onSelect }) {
   const ref = useRef(null);
   useEffect(() => {
     const ctx = ref.current.getContext("2d");
-    ctx.setTransform(THUMB, 0, 0, THUMB, 0, 0);
-    drawYearlyCard(ctx, { card, data: story.data, images: story.images, theme, logo, t: 1, angle: 0 });
+    ctx.setTransform(SLIDE, 0, 0, SLIDE, 0, 0);
+    drawYearlyCard(ctx, { card, data: story.data, images: story.images, theme, logo });
   }, [card, story, theme, logo]);
-  useEffect(() => {
-    if (selected) ref.current.parentElement.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [selected]);
   return (
     <button type="button" onClick={onSelect} aria-label={label} aria-pressed={selected}
-      className={"shrink-0 snap-center overflow-hidden rounded-md border-2 " +
-        (selected ? "border-[#f0f9ff]" : "border-transparent opacity-60") + focus}>
-      <canvas ref={ref} width={STORY_WIDTH * THUMB} height={STORY_HEIGHT * THUMB} className="block h-[86px] w-auto" />
+      className={"shrink-0 snap-center overflow-hidden rounded-xl border transition duration-300 " +
+        (selected ? "border-[#7cc7e8]" : "scale-90 border-[#2a3645] opacity-45 hover:opacity-70") + focus}
+      style={{ width: "var(--slide)" }}>
+      <canvas ref={ref} width={STORY_WIDTH * SLIDE} height={STORY_HEIGHT * SLIDE} className="block h-auto w-full" />
     </button>
   );
 }
@@ -144,10 +142,10 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
     return () => { cancelled = true; };
   }, [theme]);
 
-  const paint = useCallback((target, t, angle) => {
+  const paint = useCallback((target, t, angle, live = false) => {
     if (!target || !story) return;
     drawYearlyCard(target.getContext("2d"),
-      { card, data: story.data, images: story.images, theme, logo, t, angle });
+      { card, data: story.data, images: story.images, theme, logo, t, angle, live });
   }, [story, card, theme, logo]);
 
   const go = useCallback((next) => {
@@ -160,7 +158,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
   useEffect(() => {
     if (!story) return;
     // The share screen shows the finished images.
-    if (reduced || sharing) { paint(canvas.current, 1, 0); return; }
+    if (reduced || sharing) { paint(canvas.current, 1, 0, true); return; }
     let frame;
     let previous = null;
     const tick = (now) => {
@@ -168,7 +166,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
       previous = now;
       const time = elapsed.current;
       // Moving between stories while paused shows each one complete.
-      paint(canvas.current, !playing && time === 0 ? 1 : Math.min(1, time / ENTRANCE_MS), time * SPIN_PER_MS);
+      paint(canvas.current, !playing && time === 0 ? 1 : Math.min(1, time / ENTRANCE_MS), time * SPIN_PER_MS, true);
       if (bar.current) bar.current.style.width = `${Math.min(100, (time / SLIDE_MS) * 100)}%`;
       if (playing && time >= SLIDE_MS) {
         if (index < LAST) go(index + 1);
@@ -239,6 +237,28 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
     }
   }
 
+  // The carousel follows the selection, and the selection follows a swipe.
+  const track = useRef(null);
+  const settle = useRef(null);
+  useEffect(() => {
+    const slide = sharing && track.current?.children[index];
+    if (!slide) return;
+    track.current.scrollTo({ left: slide.offsetLeft - (track.current.clientWidth - slide.offsetWidth) / 2,
+      behavior: reduced ? "auto" : "smooth" });
+  }, [sharing, index, reduced]);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  function handleScroll() {
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      const node = track.current;
+      if (!node) return;
+      const middle = node.scrollLeft + node.clientWidth / 2;
+      const distance = (child) => Math.abs(child.offsetLeft + child.offsetWidth / 2 - middle);
+      const slides = Array.from(node.children);
+      go(slides.indexOf(slides.reduce((a, b) => (distance(b) < distance(a) ? b : a))));
+    }, 160);
+  }
+
   function openSharing() {
     go(LAST);
     setSharing(true);
@@ -258,9 +278,9 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
   return (
     <dialog ref={dialog} aria-labelledby="wrapped-gallery-title" onKeyDown={handleKeys}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className={(sharing ? "lg:max-w-[860px] " : "") + "fixed inset-0 m-auto max-h-[100dvh] w-full max-w-[500px] overflow-y-auto border-0 bg-[#0a0f16] p-0 text-[#f0f9ff] backdrop:bg-black/85 sm:max-h-[95dvh] sm:rounded-xl sm:border sm:border-[#2a3645]"}>
-      <div className={"flex min-h-[100dvh] flex-col justify-center gap-3 px-3 py-2 sm:min-h-0 sm:px-5 sm:py-4" + (sharing ? " lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:content-center lg:gap-x-8" : "")}>
-        <header className="flex shrink-0 items-center justify-between gap-2 lg:col-span-2">
+      className={(sharing ? "max-w-[min(1120px,100vw)] sm:max-w-[min(1120px,96vw)] " : "max-w-[500px] ") + "fixed inset-0 m-auto max-h-[100dvh] w-full overflow-y-auto border-0 bg-[#0a0f16] p-0 text-[#f0f9ff] backdrop:bg-black/85 sm:max-h-[95dvh] sm:rounded-xl sm:border sm:border-[#2a3645]"}>
+      <div className={"flex min-h-[100dvh] flex-col justify-center gap-3 px-3 py-2 sm:min-h-0 sm:px-5 sm:py-4"}>
+        <header className="flex shrink-0 items-center justify-between gap-2">
           <h2 id="wrapped-gallery-title" className="text-sm font-semibold">
             {sharing ? `Share your ${year}` : `Your ${year} Wrapped`}
           </h2>
@@ -305,8 +325,8 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
           </div>
         )}
 
-        <div className="relative mx-auto aspect-[9/16] shrink-0 overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]"
-          style={{ width: `min(100%, 360px, max(135px, calc((100dvh - ${sharing ? 340 : 170}px) * 0.5625)))` }}>
+        {!sharing && <div className="relative mx-auto aspect-[9/16] shrink-0 overflow-hidden rounded-xl border border-[#2a3645] bg-[#131e2c]"
+          style={{ width: "min(100%, 360px, max(135px, calc((100dvh - 170px) * 0.5625)))" }}>
           <canvas ref={canvas} width={STORY_WIDTH} height={STORY_HEIGHT} role="img"
             aria-label={`${title} — ${year}`} className="h-full w-full" />
           {story ? (!sharing && (
@@ -327,17 +347,32 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
               ) : <p role="status" className="text-sm text-stone-400">Loading your year…</p>}
             </div>
           )}
-        </div>
+        </div>}
         <p aria-live="polite" className="sr-only">{title} · {index + 1}/{CARDS.length}</p>
 
         {sharing && story && (
-          <div className="flex min-w-0 flex-col justify-center gap-4">
-            <div className="flex snap-x gap-2 overflow-x-auto py-1 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:justify-items-center lg:overflow-visible" aria-label="All your stories">
-              {CARDS.map(([id, label], i) => (
-                <Thumbnail key={id} card={id} label={label} story={story} theme={theme} logo={logo}
-                  selected={i === index} onSelect={() => go(i)} />
-              ))}
+          <div className="flex min-w-0 flex-col gap-4" style={{ "--slide": "min(72vw, 420px, calc((100dvh - 290px) * 0.5625))" }}>
+            <div className="relative">
+              <div ref={track} onScroll={handleScroll} aria-label="All your stories"
+                className="relative flex snap-x snap-mandatory items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none]"
+                style={{ paddingInline: "calc(50% - var(--slide) / 2)" }}>
+                {CARDS.map(([id, label], i) => (
+                  <Slide key={id} card={id} label={label} story={story} theme={theme} logo={logo}
+                    selected={i === index} onSelect={() => go(i)} />
+                ))}
+              </div>
+              {[[-1, "Previous image", "left-1", "‹"], [1, "Next image", "right-1", "›"]].map(([delta, label, side, arrow]) =>
+                <button key={label} type="button" aria-label={label} onClick={() => go(index + delta)}
+                  disabled={index + delta < 0 || index + delta > LAST}
+                  className={"absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-[#2a3645] bg-[#0a0f16]/90 text-2xl text-white hover:border-[#7cc7e8] disabled:opacity-0 sm:flex " + side + focus}>
+                  {arrow}
+                </button>)}
             </div>
+            <div aria-hidden="true" className="flex justify-center gap-1.5">
+              {CARDS.map(([id], i) => <span key={id}
+                className={"h-1.5 rounded-full transition-all " + (i === index ? "w-6 bg-[#7cc7e8]" : "w-1.5 bg-[#2a3645]")} />)}
+            </div>
+            <div className="mx-auto grid w-full max-w-[860px] gap-3 lg:grid-cols-2 lg:items-center">
             <fieldset>
               <legend className="sr-only">Color for all images</legend>
               <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#2a3645] p-1">
@@ -361,6 +396,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
                 className={"flex items-center justify-center gap-2 rounded-lg bg-[#7cc7e8] px-3 py-2.5 text-sm font-semibold text-[#0a0f16] hover:bg-[#9ddbf2] disabled:opacity-40" + focus}>
                 <Icon name="share" /> Share image
               </button>
+            </div>
             </div>
           </div>
         )}
