@@ -99,3 +99,13 @@ test('the monthly artist covers are loaded with the normal time limit', () => {
   // Array.map would pass the index as the timeout and drop every cover.
   assert.doesNotMatch(read('../src/lib/monthlyWrappedImage.js'), /\.map\(loadImage\)/);
 });
+
+test('greetings shown while playing never reach the exported image', () => {
+  const texts = (live) => {
+    const { ctx, texts: out } = recorder();
+    engine.drawYearlyCard(ctx, { card: 'intro', data, images: new Map(), theme: YEARLY_THEMES.night, logo: null, live });
+    return out.join('|');
+  };
+  assert.match(texts(true), /WELCOME TO YOUR WRAPPED.*drop the needle/);
+  assert.doesNotMatch(texts(false), /WELCOME|needle/);
+});
