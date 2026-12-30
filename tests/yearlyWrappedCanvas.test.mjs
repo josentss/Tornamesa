@@ -106,8 +106,8 @@ test('greetings shown while playing never reach the exported image', () => {
     engine.drawYearlyCard(ctx, { card: 'intro', data, images: new Map(), theme: YEARLY_THEMES.night, logo: null, live });
     return out.join('|');
   };
-  assert.match(texts(true), /WELCOME TO YOUR WRAPPED.*drop the needle/);
-  assert.doesNotMatch(texts(false), /WELCOME|needle/);
+  assert.match(texts(true), /YOUR LINER NOTES.*drop the needle/);
+  assert.doesNotMatch(texts(false), /LINER NOTES|needle/);
 });
 
 test('cards carry a section label but never repeat the year around it', () => {

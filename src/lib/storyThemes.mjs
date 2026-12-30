@@ -15,5 +15,5 @@ export const YEARLY_CARDS = Object.freeze({
   albums: 'Top five albums',
   album: 'Album of the year',
   bookends: 'First and last record',
-  summary: 'Year wrapped',
+  summary: 'Liner Notes',
 });
