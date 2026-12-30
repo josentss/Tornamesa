@@ -149,45 +149,57 @@ function intro(ctx, data, images, theme, t, angle, live) {
   if (live) enter(ctx, step(t, 0.65), () => middle('Let’s drop the needle.', 1710, 34, theme.muted));
 }
 
-// The image to share: the two winners face each other with their lists.
+// Fades part of a band into the background. `stops` are [position, hex alpha].
+function fade(ctx, theme, area, stops) {
+  const [x, y, width, height, across] = area;
+  const gradient = ctx.createLinearGradient(x, y, across ? x + width : x, across ? y : y + height);
+  stops.forEach(([at, alpha]) => gradient.addColorStop(at, theme.bg + alpha));
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x, y, width, height);
+}
+
+// The image to share: both winners as one header, the figures, then the tops.
 function summary(ctx, data, images, theme, t) {
-  heading(ctx, data, 'WRAPPED', theme, t);
-  const rule = (y) => box(ctx, PAD, y, INNER, 2, 1, theme.border);
-  const list = (label, names, x, y) => {
-    write(ctx, label, x, y + 36, { size: 24, weight: 800, color: theme.accent, tracking: 5 });
-    names.slice(0, 5).forEach((name, i) => {
-      const line = y + 112 + i * 66;
-      write(ctx, String(i + 1), x, line, { size: 30, weight: 800, color: theme.muted });
-      write(ctx, name, x + 44, line, { size: i ? 30 : 36, weight: i ? 600 : 800, color: theme.text, max: 436 });
-    });
-  };
+  const first = data.albums[0];
   const artist = data.artists[0];
-  enter(ctx, step(t, 0.1), () => {
-    cover(ctx, images.get(data.albums[0]?.cover), PAD, 240, 400, 12, theme);
-    list('TOP ALBUMS', data.albums.map((a) => a.title), PAD + 440, 240);
-  });
-  enter(ctx, step(t, 0.25), () => {
-    list('TOP ARTISTS', data.artists.map((a) => a.name), PAD, 690);
-    photo(ctx, images.get(artist?.photo), STORY_WIDTH - PAD - 400, 690, 400, theme, artist?.name || '?');
-  });
-  enter(ctx, step(t, 0.4), () => {
-    rule(1150);
+  const TOP = 220;
+  enter(ctx, step(t, 0), () => {
+    crop(ctx, images.get(first?.cover), 0, TOP, MID, 640, theme);
+    crop(ctx, images.get(artist?.photo), MID, TOP, MID, 640, theme);
+    // Soft seam between the two, and a soft edge above and below.
+    fade(ctx, theme, [MID - 90, TOP, 180, 640, true], [[0, '00'], [0.5, 'b3'], [1, '00']]);
+    fade(ctx, theme, [0, TOP, STORY_WIDTH, 120], [[0, 'ff'], [1, '00']]);
+    fade(ctx, theme, [0, TOP + 300, STORY_WIDTH, 342], [[0, '00'], [0.72, 'e6'], [1, 'ff']]);
+    [['TOP ALBUM', first?.title, 280], ['TOP ARTIST', artist?.name, 800]].forEach(([label, name, x]) => {
+      kicker(ctx, label, x, 790, theme, 22);
+      write(ctx, name || 'None yet', x, 846, { size: fitSize(ctx, name || 'None yet', 48, 800, 460), weight: 800,
+        color: theme.text, align: 'center', max: 460, tracking: -1 });
+    });
+  }, 0);
+  heading(ctx, data, 'WRAPPED', theme, t);
+  enter(ctx, step(t, 0.3), () => {
     const total = fmt(data.summary.totalListens);
-    write(ctx, total, MID, 1370, { size: fitSize(ctx, total, 200, 800, INNER), weight: 800,
-      color: theme.accent, align: 'center', tracking: -7 });
-    write(ctx, `total album ${word(data.summary.totalListens, 'listen')}`, MID, 1434,
-      { size: 34, color: theme.muted, align: 'center' });
-    rule(1500);
-  });
-  enter(ctx, step(t, 0.55), () => {
+    write(ctx, total, MID, 1036, { size: fitSize(ctx, total, 170, 800, INNER), weight: 800,
+      color: theme.accent, align: 'center', tracking: -6 });
+    write(ctx, `total album ${word(data.summary.totalListens, 'listen')}`, MID, 1088,
+      { size: 30, color: theme.muted, align: 'center' });
     const figures = [[data.summary.uniqueAlbums, 'different albums'], [data.summary.uniqueArtists, 'artists'],
       ...(data.summary.hours > 0 ? [[data.summary.hours, 'hours of music']] : [])];
     figures.forEach(([value, label], i) => {
       const x = PAD + (INNER / figures.length) * (i + 0.5);
-      write(ctx, fmt(value), x, 1644, { size: 84, weight: 800, color: theme.text, align: 'center', tracking: -2 });
-      write(ctx, label, x, 1700, { size: 28, color: theme.muted, align: 'center' });
+      write(ctx, fmt(value), x, 1200, { size: 68, weight: 800, color: theme.text, align: 'center', tracking: -2 });
+      write(ctx, label, x, 1244, { size: 26, color: theme.muted, align: 'center' });
     });
   });
+  [['TOP ALBUMS', data.albums.map((a) => a.title), PAD], ['TOP ARTISTS', data.artists.map((a) => a.name), MID + 30]]
+    .forEach(([label, names, x], column) => enter(ctx, step(t, 0.45 + column * 0.1), () => {
+      box(ctx, x, 1308, 430, 2, 1, theme.border);
+      write(ctx, label, x, 1376, { size: 24, weight: 800, color: theme.accent, tracking: 5 });
+      names.slice(0, 5).forEach((name, i) => {
+        write(ctx, String(i + 1), x, 1454 + i * 72, { size: 30, weight: 800, color: theme.muted });
+        write(ctx, name, x + 42, 1454 + i * 72, { size: 32, weight: 700, color: theme.text, max: 388 });
+      });
+    }));
 }
 
 function album(ctx, data, images, theme, t, angle) {
@@ -221,56 +233,51 @@ function album(ctx, data, images, theme, t, angle) {
 const centered = (ctx, text, x, y, size, color, weight, width) =>
   write(ctx, text, x, y, { size: fitSize(ctx, text, size, weight, width), weight, color, align: 'center', max: width });
 
-// Records read as a chart: the winner beside its sleeve, then one line each.
-function albums(ctx, data, images, theme, t, angle) {
-  if (!data.albums.length) return empty(ctx, 'Your top albums', theme, angle);
-  heading(ctx, data, 'TOP ALBUMS', theme, t);
-  const [first, ...rest] = data.albums.slice(0, 5);
-  enter(ctx, step(t, 0.1), () => {
-    cover(ctx, images.get(first.cover), PAD, 260, 500, 12, theme);
-    const x = PAD + 540;
-    write(ctx, '1', x, 390, { size: 170, weight: 800, color: theme.accent, tracking: -8 });
-    const y = lines(ctx, first.title, x, 480, { size: 52, width: 380, max: 3, color: theme.text });
-    write(ctx, first.artist, x, y, { size: 30, color: theme.muted, max: 380 });
-    write(ctx, plural(first.count, 'listen'), x, 750, { size: 34, weight: 800, color: theme.accent });
-  });
-  rest.forEach((item, i) => enter(ctx, step(t, 0.3 + i * 0.1), () => {
-    const y = 800 + i * 244;
-    box(ctx, PAD, y, INNER, 2, 1, theme.border);
-    write(ctx, String(i + 2), PAD, y + 154, { size: 88, weight: 800, color: theme.muted, tracking: -4 });
-    cover(ctx, images.get(item.cover), PAD + 100, y + 24, 196, 8, theme);
-    write(ctx, item.title, PAD + 332, y + 96, { size: 42, weight: 800, color: theme.text, max: 588 });
-    write(ctx, item.artist, PAD + 332, y + 144, { size: 30, color: theme.muted, max: 588 });
-    write(ctx, plural(item.count, 'listen'), PAD + 332, y + 196, { size: 30, weight: 800, color: theme.accent });
+// The place sits on the lower edge of each picture, centered.
+function badge(ctx, place, x, y, radius, theme) {
+  circle(ctx, x, y, radius + 6, theme.bg);
+  circle(ctx, x, y, radius, theme.accent);
+  centered(ctx, String(place), x, y + radius * 0.36, radius, theme.bg, 800, radius * 2);
+}
+
+// Both tops share one composition: the winner, then a 2 × 2 around the axis.
+// Records are square and artists are round.
+function lineup(ctx, list, theme, t, { spots, picture }) {
+  list.forEach((item, i) => enter(ctx, step(t, 0.1 + i * 0.12), () => {
+    const [x, y, size] = spots[i];
+    const width = i ? 420 : INNER;
+    picture(item, x - size / 2, y, size);
+    badge(ctx, i + 1, x, y + size, i ? 30 : 42, theme);
+    const name = y + size + (i ? 70 : 100);
+    write(ctx, item.name, x, name, { size: Math.max(i ? 28 : 44, fitSize(ctx, item.name, i ? 34 : 60, 800, width)),
+      weight: 800, color: theme.text, align: 'center', max: width });
+    centered(ctx, item.detail, x, name + (i ? 36 : 50), i ? 26 : 32, i ? theme.muted : theme.accent, 600, width);
   }));
 }
 
-// Artists are a leaderboard: the winner centered, then a measured race.
+function albums(ctx, data, images, theme, t, angle) {
+  if (!data.albums.length) return empty(ctx, 'Your top albums', theme, angle);
+  heading(ctx, data, 'TOP ALBUMS', theme, t);
+  const list = data.albums.slice(0, 5).map((a, i) => ({
+    ...a, name: a.title, detail: i ? plural(a.count, 'listen') : `${a.artist} · ${plural(a.count, 'listen')}`,
+  }));
+  lineup(ctx, list, theme, t, {
+    spots: [[MID, 236, 500], [310, 940, 270], [770, 940, 270], [310, 1370, 270], [770, 1370, 270]],
+    picture: (item, x, y, size) => cover(ctx, images.get(item.cover), x, y, size, 16, theme),
+  });
+}
+
 function artists(ctx, data, images, theme, t, angle) {
   if (!data.artists.length) return empty(ctx, 'Your top artists', theme, angle);
   heading(ctx, data, 'TOP ARTISTS', theme, t);
-  const [first, ...rest] = data.artists.slice(0, 5);
-  const detail = (a) => `${plural(a.listens, 'listen')} · ${plural(a.albums, 'different album')}`;
-  enter(ctx, step(t, 0.1), () => {
-    photo(ctx, images.get(first.photo), MID - 220, 240, 440, theme, first.name);
-    circle(ctx, MID - 160, 300, 52, theme.accent);
-    write(ctx, '1', MID - 160, 319, { size: 54, weight: 800, color: theme.bg, align: 'center' });
-    write(ctx, first.name, MID, 772, { size: fitSize(ctx, first.name, 72, 800, INNER), weight: 800,
-      color: theme.text, align: 'center', max: INNER, tracking: -2 });
-    write(ctx, detail(first), MID, 826, { size: 32, weight: 600, color: theme.accent, align: 'center' });
-  });
-  rest.forEach((artist, i) => enter(ctx, step(t, 0.3 + i * 0.1), () => {
-    const y = 870 + i * 226;
-    box(ctx, PAD, y, INNER, 2, 1, theme.border);
-    write(ctx, String(i + 2), PAD, y + 140, { size: 72, weight: 800, color: theme.muted });
-    photo(ctx, images.get(artist.photo), PAD + 88, y + 28, 170, theme, artist.name);
-    const x = PAD + 292;
-    write(ctx, artist.name, x, y + 92, { size: 44, weight: 800, color: theme.text, max: 628 });
-    write(ctx, detail(artist), x, y + 138, { size: 28, color: theme.muted, max: 628 });
-    box(ctx, x, y + 164, 628, 8, 4, theme.surface);
-    const share = (628 * artist.listens) / Math.max(1, first.listens) * step(t, 0.45 + i * 0.1, 0.35);
-    if (share > 1) box(ctx, x, y + 164, share, 8, 4, theme.accent);
+  const list = data.artists.slice(0, 5).map((a, i) => ({
+    ...a, detail: i ? plural(a.listens, 'listen')
+      : `${plural(a.listens, 'listen')} · ${plural(a.albums, 'different album')}`,
   }));
+  lineup(ctx, list, theme, t, {
+    spots: [[MID, 236, 460], [310, 920, 290], [770, 920, 290], [310, 1380, 290], [770, 1380, 290]],
+    picture: (item, x, y, size) => photo(ctx, images.get(item.photo), x, y, size, theme, item.name),
+  });
 }
 
 // Largest full grid that the year can fill: never an empty or repeated tile.
