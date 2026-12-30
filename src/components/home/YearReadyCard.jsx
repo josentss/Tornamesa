@@ -53,12 +53,13 @@ export default function YearReadyCard({ username }) {
       className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] p-5 pr-16 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6 sm:pr-20"
     >
       <div className="min-w-0">
-        <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff]">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#7cc7e8]">Liner Notes</p>
+        <h2 className="mt-1 text-xl font-bold tracking-tight text-[#f0f9ff]">
           Your {ready.year} is ready
         </h2>
         <p className="mt-1 text-[15px] text-stone-400">
           {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
-          your top records and a Wrapped to share.
+          and the story behind them.
         </p>
       </div>
       <Link

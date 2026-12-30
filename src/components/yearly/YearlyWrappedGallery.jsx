@@ -282,7 +282,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
       <div className={"flex min-h-[100dvh] flex-col justify-center gap-3 px-3 py-2 sm:min-h-0 sm:px-5 sm:py-4"}>
         <header className="flex shrink-0 items-center justify-between gap-2">
           <h2 id="wrapped-gallery-title" className="text-sm font-semibold">
-            {sharing ? `Share your ${year}` : `Your ${year} Wrapped`}
+            {sharing ? `Share your ${year}` : `${year} Liner Notes`}
           </h2>
           <div className="flex items-center gap-1">
             {story && !sharing && (
@@ -304,7 +304,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
                 {playing ? <PauseIcon /> : <PlayIcon />}
               </button>
             )}
-            <button ref={closeButton} type="button" onClick={onClose} aria-label="Close Wrapped"
+            <button ref={closeButton} type="button" onClick={onClose} aria-label="Close Liner Notes"
               className={"h-10 w-10 rounded-full text-xl text-stone-300 hover:bg-white/10" + focus}>×</button>
           </div>
         </header>

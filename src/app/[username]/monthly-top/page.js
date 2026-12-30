@@ -329,7 +329,7 @@ function MonthlyTopContent({ username: usernameProp }) {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: "Tornamesa Wrapped",
+          title: "Tornamesa Liner Notes",
           text: caption,
         });
         flashShare("Shared");
@@ -414,7 +414,7 @@ function MonthlyTopContent({ username: usernameProp }) {
               onClick={openWrapped}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-[#7cc7e8] text-[#0a121c] hover:bg-[#a5d8f0] transition-colors"
             >
-              {week != null ? `Week ${week} Wrapped` : "Generate Wrapped"}
+              {week != null ? `Week ${week} Liner Notes` : "Generate Liner Notes"}
             </button>
           )}
 
@@ -658,7 +658,7 @@ function MonthlyTopContent({ username: usernameProp }) {
               <h3 className="text-sm font-bold uppercase tracking-wider text-white">
                 {week != null
                   ? `Week ${week} · ${data?.label}`
-                  : `${data?.label} Wrapped`}
+                  : `${data?.label} Liner Notes`}
               </h3>
               <button
                 type="button"
@@ -721,7 +721,7 @@ function MonthlyTopContent({ username: usernameProp }) {
                 <div className="flex flex-col items-center gap-2 min-w-0">
                   <img
                     src={wrappedUrl}
-                    alt="Wrapped"
+                    alt="Liner Notes"
                     className="w-auto max-w-full max-h-[56vh] aspect-[9/16] rounded-xl border border-[#2a3645] shadow-lg shadow-black/40"
                   />
                   {photoWait && wrappedKind === "artists" && (

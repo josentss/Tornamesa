@@ -154,7 +154,7 @@ function intro(ctx, data, images, theme, t, angle, live) {
   const middle = (text, y, size, color, weight = 600) =>
     write(ctx, text, MID, y, { size: fitSize(ctx, text, size, weight, INNER), weight, color, align: 'center' });
   enter(ctx, step(t, 0), () => {
-    if (live) kicker(ctx, 'WELCOME TO YOUR WRAPPED', MID, 270, theme);
+    if (live) kicker(ctx, 'YOUR LINER NOTES', MID, 270, theme);
     middle(`Your ${data.year}, on record`, 366, 78, theme.text, 800);
   });
   enter(ctx, step(t, 0.1), () => record(ctx, MID, 800, 340, theme, angle));
@@ -207,7 +207,7 @@ function summary(ctx, data, images, theme, t) {
     fade(ctx, theme, [0, TOP, STORY_WIDTH, 90], [[0, 'ff'], [1, '00']]);
     fade(ctx, theme, [0, TOP + HEIGHT - 260, STORY_WIDTH, 262], [[0, '00'], [1, 'ff']]);
   }, 0);
-  heading(ctx, data, 'WRAPPED', theme, t, true);
+  heading(ctx, data, 'LINER NOTES', theme, t);
   enter(ctx, step(t, 0.3), () => {
     const total = fmt(data.summary.totalListens);
     write(ctx, total, MID, 1008, { size: fitSize(ctx, total, 200, 800, INNER), weight: 800,
@@ -285,29 +285,29 @@ function lineup(ctx, list, theme, t, { spots, picture }) {
   }));
 }
 
-// Records are a wall where size is the rank, with the details listed below.
-// Every sleeve stays square and whole.
+// One strict grid: the winner large, two to five stacked beside it in order,
+// and a roomy list underneath. Every sleeve stays square.
 function albums(ctx, data, images, theme, t, angle, live) {
   if (!data.albums.length) return empty(ctx, 'Your top albums', theme, angle);
   heading(ctx, data, 'TOP ALBUMS', theme, t, live);
   const list = data.albums.slice(0, 5);
-  // A pyramid: each step down the chart is a step down in size.
-  const wall = [[MID - 260, 224, 520], [MID - 368, 758, 360], [MID + 8, 758, 360],
-    [MID - 258, 1132, 250], [MID + 8, 1132, 250]];
+  const gap = 14;
+  const big = 733;
+  const small = (big - gap * 3) / 4;
   list.forEach((item, i) => enter(ctx, step(t, 0.08 + i * 0.09), () => {
-    const [x, y, size] = wall[i];
+    const size = i ? small : big;
+    const x = i ? PAD + big + gap : list.length > 1 ? PAD : MID - big / 2;
+    const y = 240 + (i ? (i - 1) * (small + gap) : 0);
     cover(ctx, images.get(item.cover), x, y, size, 8, theme);
-    box(ctx, x, y + size - 62, 62, 62, 8, theme.bg);
-    write(ctx, String(i + 1), x + 31, y + size - 18, { size: 36, weight: 800, color: theme.accent, align: 'center' });
   }));
   list.forEach((item, i) => enter(ctx, step(t, 0.45 + i * 0.07), () => {
-    const y = 1400 + i * 79;
+    const y = 1042 + i * 148;
     box(ctx, PAD, y, INNER, 2, 1, theme.border);
-    write(ctx, String(i + 1), PAD, y + 50, { size: 32, weight: 800, color: theme.accent });
-    write(ctx, item.title, PAD + 48, y + 38, { size: 32, weight: 800, color: theme.text, max: 640 });
-    write(ctx, item.artist, PAD + 48, y + 68, { size: 24, color: theme.muted, max: 640 });
-    write(ctx, plural(item.count, 'listen'), STORY_WIDTH - PAD, y + 50,
-      { size: 28, weight: 600, color: theme.muted, align: 'right' });
+    write(ctx, String(i + 1), PAD, y + 92, { size: 52, weight: 800, color: i ? theme.muted : theme.accent });
+    write(ctx, item.title, PAD + 76, y + 70, { size: 40, weight: 800, color: theme.text, max: 650 });
+    write(ctx, item.artist, PAD + 76, y + 114, { size: 30, color: theme.muted, max: 650 });
+    write(ctx, plural(item.count, 'listen'), STORY_WIDTH - PAD, y + 90,
+      { size: 30, weight: 600, color: theme.accent, align: 'right' });
   }));
 }
 
