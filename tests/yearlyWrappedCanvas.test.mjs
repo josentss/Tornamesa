@@ -110,9 +110,15 @@ test('greetings shown while playing never reach the exported image', () => {
   assert.doesNotMatch(texts(false), /WELCOME|needle/);
 });
 
-test('only the closing image keeps a section label when shared', () => {
+test('cards carry a section label but never repeat the year around it', () => {
   for (const card of Object.keys(YEARLY_CARDS)) {
-    const labels = draw(card).filter((text) => text.startsWith('2026  ·  '));
-    assert.equal(labels.length, card === 'summary' ? 1 : 0, card);
+    const texts = draw(card);
+    assert.ok(!texts.some((text) => text.includes('2026  ·') || text.includes('·  2026')), card);
   }
+  assert.ok(draw('albums').includes('TOP ALBUMS'));
+});
+
+test('the record label follows the sleeve color', () => {
+  assert.equal(engine.dominantColor([200, 30, 30, 255, 10, 10, 10, 255]), 'rgb(200, 30, 30)');
+  assert.equal(engine.dominantColor([128, 128, 128, 255]), '#d6d3cd');
 });

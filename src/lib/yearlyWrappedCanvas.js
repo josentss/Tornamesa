@@ -32,6 +32,37 @@ function enter(ctx, progress, draw, distance = 60) {
   ctx.restore();
 }
 
+// The record label takes the liveliest color of its sleeve.
+const labelColors = new WeakMap();
+export function dominantColor(pixels) {
+  const buckets = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    const max = Math.max(r, g, b);
+    const chroma = max - Math.min(r, g, b);
+    if (chroma < 40 || max < 60) continue;
+    const hue = max === r ? (g - b) / chroma : max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+    const bucket = buckets[Math.floor(((hue + 6) % 6) * 2) % 12];
+    bucket[0] += r * chroma; bucket[1] += g * chroma; bucket[2] += b * chroma; bucket[3] += chroma;
+  }
+  const best = buckets.reduce((a, b) => (b[3] > a[3] ? b : a));
+  // Black and white sleeves get a paper label.
+  if (!best[3]) return '#d6d3cd';
+  return `rgb(${best.slice(0, 3).map((sum) => Math.round(sum / best[3])).join(', ')})`;
+}
+
+function readLabelColor(image) {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 24;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, 24, 24);
+    labelColors.set(image, dominantColor(ctx.getImageData(0, 0, 24, 24).data));
+  } catch {
+    // The theme color stays.
+  }
+}
+
 export async function loadYearlyImages(data) {
   const sources = [
     ...data.albums.map((a) => a.cover), data.first?.cover, data.last?.cover,
@@ -41,6 +72,7 @@ export async function loadYearlyImages(data) {
     Promise.all([...new Set(sources)].map(async (src) => [src, await loadImage(src)])),
     loadFonts(),
   ]);
+  for (const [, image] of entries) if (image) readLabelColor(image);
   return new Map(entries);
 }
 
@@ -51,7 +83,7 @@ export async function loadYearlyLogo(theme) {
 }
 
 // The record: grooves, an accent label and two marks that show it turning.
-function record(ctx, x, y, radius, theme, angle) {
+function record(ctx, x, y, radius, theme, angle, label = theme.accent) {
   circle(ctx, x, y, radius, '#05080c', theme.border);
   for (const scale of [0.92, 0.82, 0.7, 0.58, 0.46]) circle(ctx, x, y, radius * scale, '#05080c', '#2a3645');
   ctx.save();
@@ -64,8 +96,8 @@ function record(ctx, x, y, radius, theme, angle) {
     ctx.arc(0, 0, radius * 0.69, start, start + 0.3);
     ctx.stroke();
   }
-  circle(ctx, 0, 0, radius * 0.34, theme.accent);
-  circle(ctx, 0, 0, radius * 0.24, theme.accent, theme.bg);
+  circle(ctx, 0, 0, radius * 0.34, label);
+  circle(ctx, 0, 0, radius * 0.24, label, theme.bg);
   circle(ctx, 0, 0, radius * 0.05, theme.bg);
   ctx.restore();
 }
@@ -107,9 +139,8 @@ function kicker(ctx, text, x, y, theme, size = 26) {
 }
 
 // One small label right under the wordmark, so the content gets the room.
-function heading(ctx, data, label, theme, t, show) {
-  if (!show) return;
-  enter(ctx, step(t, 0), () => kicker(ctx, `${data.year}  ·  ${label}`, MID, 184, theme, 24), 20);
+function heading(ctx, data, label, theme, t) {
+  enter(ctx, step(t, 0), () => kicker(ctx, label, MID, 184, theme, 24), 20);
 }
 
 function empty(ctx, title, theme, angle) {
@@ -207,15 +238,16 @@ function album(ctx, data, images, theme, t, angle, live) {
   if (!first) return empty(ctx, 'Your album of the year', theme, angle);
   heading(ctx, data, 'ALBUM OF THE YEAR', theme, t, live);
   // The record slides out of the sleeve, then keeps turning.
-  record(ctx, MID, 940 - 390 * step(t, 0.25, 0.6), 310, theme, angle);
+  record(ctx, MID, 1000 - 400 * step(t, 0.25, 0.6), 365, theme, angle,
+    labelColors.get(images.get(first.cover)));
   enter(ctx, step(t, 0, 0.35), () => {
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.6)';
     ctx.shadowBlur = 60;
     ctx.shadowOffsetY = -18;
-    box(ctx, MID - 400, 590, 800, 800, 12, theme.shade);
+    box(ctx, MID - 380, 640, 760, 760, 12, theme.shade);
     ctx.restore();
-    cover(ctx, images.get(first.cover), MID - 400, 590, 800, 12, theme);
+    cover(ctx, images.get(first.cover), MID - 380, 640, 760, 12, theme);
   }, 40);
   enter(ctx, step(t, 0.45), () => {
     write(ctx, first.title, MID, 1500, { size: Math.max(46, fitSize(ctx, first.title, 78, 800, INNER)),
@@ -259,10 +291,9 @@ function albums(ctx, data, images, theme, t, angle, live) {
   if (!data.albums.length) return empty(ctx, 'Your top albums', theme, angle);
   heading(ctx, data, 'TOP ALBUMS', theme, t, live);
   const list = data.albums.slice(0, 5);
-  // With one or two records there is no wall to build: they sit on the axis.
-  const wall = list.length === 1 ? [[MID - 305, 240, 610]]
-    : list.length === 2 ? [[MID - 305, 240, 610], [MID - 227, 860, 455]]
-      : [[PAD, 240, 610], [PAD + 620, 240, 300], [PAD + 620, 550, 300], [PAD, 860, 455], [PAD + 465, 860, 455]];
+  // A pyramid: each step down the chart is a step down in size.
+  const wall = [[MID - 260, 224, 520], [MID - 368, 758, 360], [MID + 8, 758, 360],
+    [MID - 258, 1132, 250], [MID + 8, 1132, 250]];
   list.forEach((item, i) => enter(ctx, step(t, 0.08 + i * 0.09), () => {
     const [x, y, size] = wall[i];
     cover(ctx, images.get(item.cover), x, y, size, 8, theme);
@@ -270,12 +301,12 @@ function albums(ctx, data, images, theme, t, angle, live) {
     write(ctx, String(i + 1), x + 31, y + size - 18, { size: 36, weight: 800, color: theme.accent, align: 'center' });
   }));
   list.forEach((item, i) => enter(ctx, step(t, 0.45 + i * 0.07), () => {
-    const y = 1342 + i * 89;
+    const y = 1400 + i * 79;
     box(ctx, PAD, y, INNER, 2, 1, theme.border);
-    write(ctx, String(i + 1), PAD, y + 56, { size: 32, weight: 800, color: theme.accent });
-    write(ctx, item.title, PAD + 48, y + 44, { size: 32, weight: 800, color: theme.text, max: 640 });
-    write(ctx, item.artist, PAD + 48, y + 76, { size: 24, color: theme.muted, max: 640 });
-    write(ctx, plural(item.count, 'listen'), STORY_WIDTH - PAD, y + 56,
+    write(ctx, String(i + 1), PAD, y + 50, { size: 32, weight: 800, color: theme.accent });
+    write(ctx, item.title, PAD + 48, y + 38, { size: 32, weight: 800, color: theme.text, max: 640 });
+    write(ctx, item.artist, PAD + 48, y + 68, { size: 24, color: theme.muted, max: 640 });
+    write(ctx, plural(item.count, 'listen'), STORY_WIDTH - PAD, y + 50,
       { size: 28, weight: 600, color: theme.muted, align: 'right' });
   }));
 }
@@ -295,10 +326,10 @@ function artists(ctx, data, images, theme, t, angle, live) {
 
 // Largest full grid that the year can fill: never an empty or repeated tile.
 export function collageLayout(count) {
-  if (count >= 9) return { columns: 3, total: 9, size: 360 };
-  if (count >= 6) return { columns: 3, total: 6, size: 360 };
-  if (count >= 4) return { columns: 2, total: 4, size: 540 };
-  return { columns: 1, total: Math.min(count, 1), size: 1080 };
+  if (count >= 9) return { columns: 3, total: 9, size: 320 };
+  if (count >= 6) return { columns: 3, total: 6, size: 320 };
+  if (count >= 4) return { columns: 2, total: 4, size: 488 };
+  return { columns: 1, total: Math.min(count, 1), size: 980 };
 }
 
 function collage(ctx, data, images, theme, t, angle, live) {
@@ -311,7 +342,10 @@ function collage(ctx, data, images, theme, t, angle, live) {
     if (p <= 0) return;
     ctx.save();
     ctx.globalAlpha *= p;
-    crop(ctx, images.get(item.cover), (i % columns) * size, top + Math.floor(i / columns) * size, size, size, theme);
+    const gap = 18;
+    const left = MID - (columns * size + (columns - 1) * gap) / 2;
+    cover(ctx, images.get(item.cover), left + (i % columns) * (size + gap),
+      top + Math.floor(i / columns) * (size + gap), size, 6, theme);
     ctx.restore();
   });
   enter(ctx, step(t, 0.55), () => {
@@ -380,7 +414,8 @@ function side(ctx, item, image, theme, angle, { t, from, label, x, y, textX, ali
   ctx.save();
   ctx.globalAlpha *= p;
   // The record slides out from behind the sleeve.
-  record(ctx, x + SIZE / 2 + (vinylX - x - SIZE / 2) * p, y + SIZE / 2, 210, theme, angle);
+  record(ctx, x + SIZE / 2 + (vinylX - x - SIZE / 2) * p, y + SIZE / 2, 222, theme, angle,
+    labelColors.get(image));
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.55)';
   ctx.shadowBlur = 50;
@@ -401,10 +436,10 @@ function bookends(ctx, data, images, theme, t, angle, live) {
   heading(ctx, data, 'FIRST SPIN, LAST SPIN', theme, t, live);
   ctx.translate(0, -56);
   side(ctx, data.first, images.get(data.first.cover), theme, angle,
-    { t, from: 0.1, label: 'SIDE A', x: PAD, y: 390, textX: PAD, align: 'left', vinylX: PAD + 540 });
+    { t, from: 0.1, label: 'SIDE A', x: PAD, y: 390, textX: PAD, align: 'left', vinylX: PAD + 520 });
   side(ctx, data.last, images.get(data.last.cover), theme, angle,
     { t, from: 0.45, label: 'SIDE B', x: STORY_WIDTH - PAD - 460, y: 1130,
-      textX: STORY_WIDTH - PAD, align: 'right', vinylX: STORY_WIDTH - PAD - 540 });
+      textX: STORY_WIDTH - PAD, align: 'right', vinylX: STORY_WIDTH - PAD - 520 });
   const between = data.summary.totalListens - 2;
   if (between > 0) {
     // A divider between both sides carries what happened in the middle.
@@ -424,10 +459,7 @@ const CARDS = { intro, insights, artists, collage, albums, album, bookends, summ
 // t: entrance progress, 0 to 1. angle: rotation of the records, in radians.
 export function drawYearlyCard(ctx, { card, data, images, theme, logo, t = 1, angle = 0, live = false }) {
   ctx.save();
-  // Shared images lose their label, so the signature carries the year.
-  frame(ctx, data, theme, logo, card === 'summary'
-    ? `@${data.username}  ·  tornamesa.app`
-    : `@${data.username}  ·  ${data.year}  ·  tornamesa.app`);
+  frame(ctx, data, theme, logo, `@${data.username}  ·  tornamesa.app`);
   CARDS[card](ctx, data, images, theme, t, angle, live);
   ctx.restore();
 }
