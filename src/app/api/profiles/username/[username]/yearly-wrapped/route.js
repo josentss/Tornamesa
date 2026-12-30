@@ -68,7 +68,7 @@ export async function GET(request, { params }) {
     if (!stats.data || typeof stats.data !== 'object') throw new Error('Invalid yearly stats');
 
     // The albums behind each name identify the artist whose photo is shown.
-    const ranked = Array.isArray(stats.data.topArtists) ? stats.data.topArtists.slice(0, 5) : [];
+    const ranked = Array.isArray(stats.data.topArtists) ? stats.data.topArtists.slice(0, 10) : [];
     const withAlbums = await Promise.all(ranked.map(async (artist) => {
       const { data, error } = await topAlbums({ p_limit: 100, p_artist: String(artist.name).slice(0, 120) });
       if (error) console.warn('yearly artist albums:', error.code || 'failed');
