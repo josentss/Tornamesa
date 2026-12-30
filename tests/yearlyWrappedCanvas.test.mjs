@@ -109,3 +109,10 @@ test('greetings shown while playing never reach the exported image', () => {
   assert.match(texts(true), /WELCOME TO YOUR WRAPPED.*drop the needle/);
   assert.doesNotMatch(texts(false), /WELCOME|needle/);
 });
+
+test('only the closing image keeps a section label when shared', () => {
+  for (const card of Object.keys(YEARLY_CARDS)) {
+    const labels = draw(card).filter((text) => text.startsWith('2026  ·  '));
+    assert.equal(labels.length, card === 'summary' ? 1 : 0, card);
+  }
+});
