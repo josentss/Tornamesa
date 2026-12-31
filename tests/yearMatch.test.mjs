@@ -12,6 +12,10 @@ test('two years are compared by the records and artists both kept', () => {
   const match = yearMatch(theirs, own);
   assert.deepEqual(match.records.map((r) => [r.albumId, r.yours, r.count]), [['2', 8, 9]]);
   assert.deepEqual(match.artists, ['Y']);
-  assert.deepEqual(matchCards(match), ['count', 'sides', 'records']);
-  assert.deepEqual(matchCards(yearMatch(theirs, { username: 'a', albums: [] })), ['count']);
+  assert.deepEqual([match.forYou.albumId, match.forThem.albumId], ['1', '3']);
+  assert.deepEqual(Object.keys(matchCards(match)),
+    ['intro', 'numbers', 'common', 'sides', 'repeat', 'artists', 'swap', 'poster']);
+  // Without listens on one side only the cards that need no records remain.
+  assert.deepEqual(Object.keys(matchCards(yearMatch(theirs, { username: 'a', albums: [] }))),
+    ['intro', 'numbers', 'common']);
 });

@@ -20,10 +20,10 @@ const plural = (count, noun) => `${fmt(count)} ${word(count, noun)}`;
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (v) => 1 - (1 - clamp(v)) ** 3;
 // Progress of one element that starts at `from` and lasts `span` of the entrance.
-const step = (t, from, span = 0.45) => ease((t - from) / span);
+export const step = (t, from, span = 0.45) => ease((t - from) / span);
 
 // Fade and rise into place.
-function enter(ctx, progress, draw, distance = 60) {
+export function enter(ctx, progress, draw, distance = 60) {
   if (progress <= 0) return;
   ctx.save();
   ctx.globalAlpha *= progress;
@@ -83,7 +83,7 @@ export async function loadYearlyLogo(theme) {
 }
 
 // The record: grooves, an accent label and two marks that show it turning.
-function record(ctx, x, y, radius, theme, angle, label = theme.accent) {
+export function record(ctx, x, y, radius, theme, angle, label = theme.accent) {
   circle(ctx, x, y, radius, '#05080c', theme.border);
   for (const scale of [0.92, 0.82, 0.7, 0.58, 0.46]) circle(ctx, x, y, radius * scale, '#05080c', '#2a3645');
   ctx.save();
@@ -122,7 +122,7 @@ function lines(ctx, text, x, y, { size, width, max = 2, color, align = 'left', w
 }
 
 // Every card shares one frame: centered wordmark on top, signature at the bottom.
-function frame(ctx, data, theme, logoImage, signature) {
+export function frame(ctx, data, theme, logoImage, signature) {
   ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
   const logo = shareLogo(theme.text);
@@ -134,7 +134,7 @@ function frame(ctx, data, theme, logoImage, signature) {
     { size: 28, weight: 600, color: theme.muted, align: 'center', max: INNER });
 }
 
-function kicker(ctx, text, x, y, theme, size = 26) {
+export function kicker(ctx, text, x, y, theme, size = 26) {
   write(ctx, text, x, y, { size, weight: 800, color: theme.accent, tracking: 5, align: 'center' });
 }
 
