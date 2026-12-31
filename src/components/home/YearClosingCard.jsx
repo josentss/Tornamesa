@@ -19,25 +19,20 @@ export default function YearClosingCard() {
   }, []);
 
   if (!left) return null;
-  const units = [
-    [Math.floor(left.seconds / 3600), "hours"],
-    [Math.floor(left.seconds / 60) % 60, "min"],
-    [left.seconds % 60, "sec"],
-  ];
+  const two = (value) => String(value).padStart(2, "0");
+  const clock = [Math.floor(left.seconds / 3600), Math.floor(left.seconds / 60) % 60, left.seconds % 60].map(two).join(":");
 
   return (
     <section aria-label={`Your ${left.year} closes at midnight`}
-      className="rounded-xl border border-[#7cc7e8]/40 bg-gradient-to-br from-[#183143] to-[#131e2c] px-5 py-6 text-center">
-      <Vinyl label={"’" + String(left.year).slice(2)} className="relative mx-auto w-16" />
-      <h2 className="mt-3 text-xl font-extrabold tracking-tight text-white">Your {left.year} closes at midnight</h2>
-      <p className="mt-1 text-sm text-stone-300">Log today’s records so they count.</p>
-      <div role="timer" className="mt-4 flex justify-center gap-2">
-        {units.map(([value, label]) => <div key={label} className="w-20 rounded-[10px] bg-[#0a0f16] py-2">
-          <span className="block text-2xl font-extrabold tabular-nums text-[#7cc7e8]">{String(value).padStart(2, "0")}</span>
-          <span className="block text-xs text-stone-400">{label}</span>
-        </div>)}
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-[#2a3645] bg-[#131e2c] px-4 py-3">
+      <Vinyl label={"’" + String(left.year).slice(2)} className="relative w-12 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm font-semibold text-white">Your {left.year} closes at midnight</h2>
+        <p className="text-xs text-stone-400">
+          <span role="timer" className="font-semibold tabular-nums text-[#7cc7e8]">{clock}</span> left to log today’s records
+        </p>
       </div>
-      <Link href="/search" className={primaryButton + " mt-4"}>Log an album</Link>
+      <Link href="/search" className={primaryButton + " w-full sm:w-auto"}>Log an album</Link>
     </section>
   );
 }

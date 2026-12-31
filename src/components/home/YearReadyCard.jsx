@@ -72,27 +72,29 @@ export default function YearReadyCard({ username }) {
   return (
     <section
       aria-label={`Your ${ready.year} in albums`}
-      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-700"
+      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700"
     >
       {covers.length > 0 && <div aria-hidden="true" className="absolute -inset-3 grid grid-cols-4 content-start opacity-75 blur-[5px] sm:grid-cols-8">
         {covers.map((album) => <div key={album.id} className="relative aspect-square">
           <Image src={album.cover} alt="" fill sizes="(min-width: 640px) 130px, 25vw" className="object-cover" />
         </div>)}
       </div>}
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/35 via-[#0a0f16]/70 to-[#0a0f16]/90" />
-      <div className="relative flex flex-col items-center px-5 py-7 sm:py-9">
-        <Vinyl label={"’" + String(ready.year).slice(2)} className="relative w-20" />
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.3em] text-[#7cc7e8]">Liner Notes</p>
-        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          {ready.watched ? `Share your ${ready.year}` : `Your ${ready.year} is ready`}
-        </h2>
-        <p className="mt-2 text-sm text-stone-200">
-          {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
-          {ready.watched ? " ready to send to a friend." : " and the story behind them."}
-        </p>
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0a0f16]/80 to-[#0a0f16]/85" />
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap sm:pr-16">
+        <Vinyl label={"’" + String(ready.year).slice(2)} className="relative w-14 shrink-0" />
+        <div className="min-w-0 flex-1 pr-10 sm:pr-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7cc7e8]">Liner Notes</p>
+          <h2 className="text-base font-semibold text-white">
+            {ready.watched ? `Share your ${ready.year}` : `Your ${ready.year} is ready`}
+          </h2>
+          <p className="text-xs text-stone-300">
+            {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"}
+            {ready.watched ? ", ready to send to a friend." : " and the story behind them."}
+          </p>
+        </div>
         <Link
           href={`/${encodeURIComponent(username)}/yearly-top?year=${ready.year}`}
-          className={primaryButton + " mt-5" + focus}
+          className={primaryButton + " w-full shrink-0 sm:w-auto" + focus}
         >
           {ready.watched ? "Open and share" : "See your year"}
         </Link>

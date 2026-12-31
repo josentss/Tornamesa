@@ -106,7 +106,7 @@ const Section = ({ title, subtitle, href, linkLabel, children }) => (
     {/* Headings with a link keep the link's height; the rest sit flush, so rows of headings line up. */}
     <div className={`flex items-end justify-between gap-3 mb-3 ${href ? "min-h-[44px]" : ""}`}>
       <div className="min-w-0">
-        <h2 className="text-xl font-bold tracking-tight text-[#f0f9ff]">
+        <h2 className="text-base font-semibold text-[#f0f9ff]">
           {title}
         </h2>
         {subtitle && <p className="text-sm text-stone-400 mt-0.5">{subtitle}</p>}
@@ -234,9 +234,9 @@ export default function DashboardView({
   );
 
   return (
-    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-5 md:py-10 space-y-7 md:space-y-10 overflow-x-hidden">
+    <main className="flex-1 w-full max-w-5xl mx-auto px-5 md:px-6 py-5 md:py-10 space-y-6 md:space-y-8 overflow-x-hidden">
       <div className="pt-1">
-        <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-[#f0f9ff] leading-snug break-words">
+        <h1 className="text-xl font-semibold tracking-tight text-[#f0f9ff] leading-snug break-words">
           {username ? (
             <>
               Welcome back,{" "}

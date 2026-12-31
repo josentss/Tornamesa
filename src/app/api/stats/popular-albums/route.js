@@ -21,6 +21,20 @@ export async function GET(request) {
     );
 
     const supabase = createSupabaseServer();
+
+    // mix=1: a random slice of the whole catalog, so the wall is not anyone's listening.
+    if (searchParams.get('mix') === '1') {
+      const catalog = () => supabase.from('albums');
+      const { count } = await catalog().select('spotify_id', { count: 'exact', head: true }).not('cover_url', 'is', null);
+      const offset = Math.floor(Math.random() * Math.max(1, (count || 0) - 200));
+      const { data: slice } = await catalog().select('spotify_id,title,artist,cover_url')
+        .not('cover_url', 'is', null).order('spotify_id').range(offset, offset + 199);
+      const byArtist = new Map();
+      for (const row of (slice || []).sort(() => Math.random() - 0.5)) byArtist.set(row.artist, row);
+      const mixed = [...byArtist.values()].slice(0, limit)
+        .map((row) => ({ id: row.spotify_id, title: row.title, artist: row.artist, cover: row.cover_url }));
+      return NextResponse.json({ albums: mixed }, { headers: { 'Cache-Control': 'public, s-maxage=120' } });
+    }
     const { data, error } = await supabase.rpc('popular_albums', {
       lim: limit,
     });
