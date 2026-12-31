@@ -1,8 +1,11 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import YearlyWrappedGallery from "@/components/yearly/YearlyWrappedGallery";
 import Vinyl from "@/components/yearly/Vinyl";
+import MatchStories from "@/components/yearly/MatchStories";
+import { yearMatch } from "@/lib/yearMatch";
+import { primaryButton } from "@/components/ui";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -80,6 +83,7 @@ function ArtistLink({ id, className, children }) {
 // The viewer's year next to this one. Both come from the same API, which applies privacy.
 function YearMatch({ theirs, viewer }) {
   const [own, setOwn] = useState(null);
+  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     let cancelled = false;
     setOwn(null);
@@ -89,11 +93,9 @@ function YearMatch({ theirs, viewer }) {
     return () => { cancelled = true; };
   }, [viewer, theirs.year]);
 
-  if (!own?.summary?.totalListens) return null;
-  const mine = new Map((own.albums || []).map((album) => [album.albumId, album]));
-  const records = (theirs.albums || []).filter((album) => mine.has(album.albumId));
-  const myArtists = new Set((own.topArtists || []).map((artist) => artist.name));
-  const artists = (theirs.topArtists || []).filter((artist) => myArtists.has(artist.name));
+  const match = useMemo(() => (own?.summary?.totalListens ? yearMatch(theirs, own) : null), [theirs, own]);
+  if (!match) return null;
+  const { records, artists } = match;
 
   return (
     <section aria-labelledby="yearly-match" className="rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] px-4 py-6 text-center">
@@ -101,20 +103,24 @@ function YearMatch({ theirs, viewer }) {
       <p className="text-3xl font-extrabold tabular-nums text-[#7cc7e8]">{records.length}</p>
       <p className="text-sm text-stone-200">{records.length === 1 ? "record" : "records"} in both of your top 50</p>
       {artists.length > 0 && <p className={"mt-1 text-xs text-stone-400 " + clamp}>
-        Artists you share: {artists.map((artist) => artist.name).join(" · ")}
+        Artists you share: {artists.join(" · ")}
       </p>}
       {records.length > 0 && <ul className={podium + " mt-5"}>
         {records.slice(0, 6).map((album) => <li key={album.albumId} className={"min-w-0 " + third + " md:w-[96px]"}>
           <Link href={albumHref(album)} className={"block" + focus}>
             <Cover src={album.cover} sizes="(min-width: 768px) 96px, 30vw" className="rounded-lg" />
             <p title={album.title} className={"mt-1 text-xs text-white " + clamp}>{album.title}</p>
-            <p className="text-xs tabular-nums text-[#7cc7e8]">You {fmt(mine.get(album.albumId).count)} · them {fmt(album.count)}</p>
+            <p className="text-xs tabular-nums text-[#7cc7e8]">You {fmt(album.yours)} · them {fmt(album.count)}</p>
           </Link>
         </li>)}
       </ul>}
-      <Link href={`/${encodeURIComponent(viewer)}/yearly-top?year=${theirs.year}`} className={moreButton + " mt-5 inline-flex items-center"}>
-        See your year
-      </Link>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={() => setPlaying(true)} className={primaryButton}>Play the comparison</button>
+        <Link href={`/${encodeURIComponent(viewer)}/yearly-top?year=${theirs.year}`} className={moreButton + " inline-flex items-center"}>
+          See your year
+        </Link>
+      </div>
+      {playing && <MatchStories match={match} onClose={() => setPlaying(false)} />}
     </section>
   );
 }

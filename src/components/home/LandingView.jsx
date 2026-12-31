@@ -165,9 +165,48 @@ function PopularRail({ albums }) {
   );
 }
 
+// Three rows of records drifting past each other, still with reduced motion.
+function CoverWall({ albums }) {
+  const size = Math.floor(albums.length / 3);
+  return (
+    <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-center gap-3 overflow-hidden opacity-50">
+      {[0, 1, 2].map((row) => {
+        const covers = albums.slice(row * size, (row + 1) * size);
+        return (
+          <div key={row} className="flex w-max motion-safe:animate-[wall_90s_linear_infinite]"
+            style={{ animationDirection: row === 1 ? "reverse" : "normal" }}>
+            {[...covers, ...covers].map((a, i) => (
+              <div key={i} className="relative mr-3 h-32 w-32 shrink-0 overflow-hidden rounded-lg sm:h-48 sm:w-48">
+                <Image src={a.cover} alt="" fill sizes="(min-width: 640px) 192px, 128px" className="object-cover" />
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      <style jsx global>{`
+        @keyframes wall {
+          to {
+            transform: translateX(-50%);
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 export default function LandingView() {
   const [popular, setPopular] = useState([]);
   const [year, setYear] = useState(null);
+  const [wall, setWall] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/stats/popular-albums?mix=1&limit=36")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => { if (!cancelled) setWall(json?.albums || []); })
+      .catch(() => {}); // The photo stays.
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     setYear(announcedYear(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"));
@@ -195,18 +234,10 @@ export default function LandingView() {
     <div className="flex-1 flex flex-col w-full bg-[#0a0f16]">
       <div className="relative w-full min-h-[70vh] sm:min-h-[75vh] flex flex-col items-center justify-center px-6 overflow-hidden text-center">
         <div className="absolute inset-0 z-0">
-          {popular.length >= 8 ? (
-            <div aria-hidden="true" className="absolute -inset-3 grid grid-cols-4 content-start opacity-40 blur-[3px] sm:grid-cols-8">
-              {[...popular, ...popular].slice(0, 32).map((a, i) => (
-                <div key={`${a.id}-${i}`} className="relative aspect-square">
-                  {a.cover && <Image src={a.cover} alt="" fill sizes="(min-width: 640px) 13vw, 25vw" className="object-cover" />}
-                </div>
-              ))}
-            </div>
-          ) : (
+          {wall.length >= 12 ? <CoverWall albums={wall} /> : (
             <Image src="/img/hero-bg.jpg" alt="" fill priority className="object-cover opacity-20 mix-blend-luminosity scale-105" />
           )}
-          <div className="absolute inset-0 bg-[#0a0f16]/70 z-10" />
+          <div className="absolute inset-0 bg-[#0a0f16]/60 z-10" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(124,199,232,0.07)_0%,_transparent_55%)] z-10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f16] via-transparent to-[#0a0f16]/90 z-10" />
         </div>
@@ -225,7 +256,7 @@ export default function LandingView() {
             Album listening diary
           </p>
 
-          <h1 className="text-[1.85rem] sm:text-4xl md:text-[2.75rem] font-semibold tracking-tight leading-[1.18] text-[#f0f9ff]">
+          <h1 className="text-[1.75rem] sm:text-3xl md:text-4xl font-semibold tracking-tight leading-[1.18] text-[#f0f9ff]">
             The albums you actually play.
             <span className="block mt-2 text-stone-400 font-medium">
               Logged. Rated. Remembered.
@@ -266,11 +297,11 @@ export default function LandingView() {
           </h2>
         </div>
 
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="space-y-0 divide-y divide-[#2a3645]">
           {FEATURES.map(({ n, title, body, Icon }) => (
             <li
               key={n}
-              className="flex gap-4 rounded-xl border border-[#2a3645] bg-[#131e2c] p-4"
+              className="flex gap-4 sm:gap-5 py-6 sm:py-7 first:pt-0 last:pb-0"
             >
               <span className="text-xs font-bold text-[#7cc7e8]/70 tracking-widest w-7 flex-shrink-0 pt-1 tabular-nums">
                 {n}
