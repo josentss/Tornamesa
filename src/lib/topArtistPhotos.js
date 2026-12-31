@@ -32,7 +32,7 @@ async function creditsFromSpotify(albumId) {
 // artists: [{ name, albumIds }]. Returns one photo URL or null per artist.
 // onPending(count) reports photos that may still arrive on a later request:
 // the shared Spotify allowance does not cover many new artists at once.
-export async function topArtistPhotos(supabase, artists, { allowSpotify = false, onPending } = {}) {
+export async function topArtistPhotos(supabase, artists, { allowSpotify = false, onPending, onIds } = {}) {
   const photos = artists.map(() => null);
   // True once Spotify has answered for that artist, with or without a photo.
   const answered = artists.map(() => false);
@@ -48,6 +48,8 @@ export async function topArtistPhotos(supabase, artists, { allowSpotify = false,
     }
     rows = artists.map(a => matchArtist(a.name, a.albumIds, credits));
     rows.forEach((row, i) => { photos[i] = safeImage(row?.image_url); });
+    // The same saved credit that gives the photo gives the artist page.
+    onIds?.(rows.map((row) => row?.spotify_id || null));
     if (!allowSpotify) return photos;
 
     const deps = { db: createArtistDb(supabase), remote: sharedArtistRemote(), spotifyFetch };

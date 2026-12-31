@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { clientTimeZone } from "@/lib/timezone";
@@ -15,12 +16,16 @@ const focus =
 export default function YearReadyCard({ username }) {
   const [ready, setReady] = useState(null); // { year, listens }
 
+  const [covers, setCovers] = useState([]);
+
   useEffect(() => {
     setReady(null);
     const year = announcedYear(new Date(), clientTimeZone());
     if (!username || !year) return;
     try {
-      if (window.localStorage.getItem(storageKey(username, year))) return;
+      // Gone once dismissed, or once the story has been watched on this device.
+      if (window.localStorage.getItem(storageKey(username, year)) ||
+          window.localStorage.getItem(`tornamesa:wrapped-seen:${username.toLowerCase()}:${year}`)) return;
     } catch {
       /* storage blocked: the card can still be shown */
     }
@@ -37,6 +42,21 @@ export default function YearReadyCard({ username }) {
     };
   }, [username]);
 
+  // The background: the most played records on all of Tornamesa, as on the landing page.
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    fetch("/api/stats/popular-albums?limit=24")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled) setCovers((json?.albums || []).filter((album) => album.cover));
+      })
+      .catch(() => {}); // The card works without them.
+    return () => {
+      cancelled = true;
+    };
+  }, [ready]);
+
   if (!ready) return null;
 
   const dismiss = () => {
@@ -51,32 +71,36 @@ export default function YearReadyCard({ username }) {
   return (
     <section
       aria-label={`Your ${ready.year} in albums`}
-      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-gradient-to-br from-[#183143] to-[#131e2c] p-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-700 sm:flex sm:items-center sm:gap-5 sm:p-6 sm:pr-20"
+      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-700"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3 pr-8 sm:gap-5 sm:pr-0">
-        <Vinyl label={"’" + String(ready.year).slice(2)} className="relative w-14 shrink-0 sm:w-24" />
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#7cc7e8]">Liner Notes</p>
-          <h2 className="mt-1 text-lg font-bold sm:text-xl tracking-tight text-[#f0f9ff]">
-            Your {ready.year} is ready
-          </h2>
-          <p className="mt-1 text-[15px] text-stone-300">
-            {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
-            and the story behind them.
-          </p>
-        </div>
+      {covers.length > 0 && <div aria-hidden="true" className="absolute -inset-3 grid grid-cols-4 content-start opacity-75 blur-[5px] sm:grid-cols-8">
+        {covers.map((album) => <div key={album.id} className="relative aspect-square">
+          <Image src={album.cover} alt="" fill sizes="(min-width: 640px) 130px, 25vw" className="object-cover" />
+        </div>)}
+      </div>}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#0a0f16]/35 via-[#0a0f16]/70 to-[#0a0f16]/90" />
+      <div className="relative flex flex-col items-center px-5 py-7 sm:py-9">
+        <Vinyl label={"’" + String(ready.year).slice(2)} className="relative w-20" />
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.3em] text-[#7cc7e8]">Liner Notes</p>
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          Your {ready.year} is ready
+        </h2>
+        <p className="mt-2 text-sm text-stone-200">
+          {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
+          and the story behind them.
+        </p>
+        <Link
+          href={`/${encodeURIComponent(username)}/yearly-top?year=${ready.year}`}
+          className={primaryButton + " mt-5" + focus}
+        >
+          See your year
+        </Link>
       </div>
-      <Link
-        href={`/${encodeURIComponent(username)}/yearly-top?year=${ready.year}`}
-        className={primaryButton + " mt-4 w-full shrink-0 sm:mt-0 sm:w-auto" + focus}
-      >
-        See your year
-      </Link>
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss"
-        className={"absolute right-2 top-2 h-11 w-11 rounded-full text-xl text-stone-400 hover:bg-white/10 hover:text-white" + focus}
+        className={"absolute right-2 top-2 h-11 w-11 rounded-full bg-[#0a0f16]/60 text-xl text-stone-200 hover:bg-[#0a0f16] hover:text-white" + focus}
       >
         ×
       </button>
