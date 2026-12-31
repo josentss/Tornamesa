@@ -75,7 +75,9 @@ export async function GET(request, { params }) {
       return { ...artist, albumIds: (data || []).map((row) => row.album_id) };
     }));
     const fetchPhotos = searchParams.get('photos') === 'fetch' && viewer?.id === profile.id;
-    const photos = await topArtistPhotos(supabase, withAlbums, { allowSpotify: fetchPhotos });
+    let artistIds = [];
+    const photos = await topArtistPhotos(supabase, withAlbums,
+      { allowSpotify: fetchPhotos, onIds: (ids) => { artistIds = ids; } });
 
     const edges = [first.data?.[0], last.data?.[0]];
     const ids = [...new Set([...(top.data || []), ...edges].map((row) => row?.album_id).filter(Boolean))];
@@ -127,7 +129,7 @@ export async function GET(request, { params }) {
       monthly: Array.isArray(summary.monthly) ? summary.monthly : [],
       albums: (top.data || []).map((row) => ({ ...describe(row.album_id), count: Number(row.listen_count) || 0 })),
       artists: ranked.map((artist, i) => ({
-        name: artist.name, listens: Number(artist.listens) || 0,
+        id: artistIds[i] || null, name: artist.name, listens: Number(artist.listens) || 0,
         albums: Number(artist.albums) || 0, photo: photos[i] || null,
       })),
       first: bookend(edges[0]),
