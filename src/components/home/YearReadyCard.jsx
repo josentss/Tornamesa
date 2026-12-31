@@ -22,10 +22,11 @@ export default function YearReadyCard({ username }) {
     setReady(null);
     const year = announcedYear(new Date(), clientTimeZone());
     if (!username || !year) return;
+    let watched = false;
     try {
-      // Gone once dismissed, or once the story has been watched on this device.
-      if (window.localStorage.getItem(storageKey(username, year)) ||
-          window.localStorage.getItem(`tornamesa:wrapped-seen:${username.toLowerCase()}:${year}`)) return;
+      if (window.localStorage.getItem(storageKey(username, year))) return;
+      // Once the story was watched on this device, the card invites to share it.
+      watched = !!window.localStorage.getItem(`tornamesa:wrapped-seen:${username.toLowerCase()}:${year}`);
     } catch {
       /* storage blocked: the card can still be shown */
     }
@@ -34,7 +35,7 @@ export default function YearReadyCard({ username }) {
     api.getYearlyTop(username, { year })
       .then((data) => {
         const listens = Number(data?.summary?.totalListens) || 0;
-        if (!cancelled && listens > 0) setReady({ year, listens });
+        if (!cancelled && listens > 0) setReady({ year, listens, watched });
       })
       .catch(() => {});
     return () => {
@@ -83,17 +84,17 @@ export default function YearReadyCard({ username }) {
         <Vinyl label={"’" + String(ready.year).slice(2)} className="relative w-20" />
         <p className="mt-4 text-xs font-semibold uppercase tracking-[0.3em] text-[#7cc7e8]">Liner Notes</p>
         <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          Your {ready.year} is ready
+          {ready.watched ? `Share your ${ready.year}` : `Your ${ready.year} is ready`}
         </h2>
         <p className="mt-2 text-sm text-stone-200">
           {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
-          and the story behind them.
+          {ready.watched ? " ready to send to a friend." : " and the story behind them."}
         </p>
         <Link
           href={`/${encodeURIComponent(username)}/yearly-top?year=${ready.year}`}
           className={primaryButton + " mt-5" + focus}
         >
-          See your year
+          {ready.watched ? "Open and share" : "See your year"}
         </Link>
       </div>
       <button

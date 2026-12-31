@@ -32,6 +32,18 @@
 | Ediciones y reediciones | Distinguir deluxe de remaster; no cambiar escuchas válidas automáticamente. |
 | Comentarios en reseñas | Permisos, RLS, moderación y límites antes de migrar. |
 
+## Evento anual (Liner Notes)
+
+Ideas dibujadas, sin aprobar. Regla: nadie aparece en comparaciones o juegos si su privacidad no lo permite, y nada se comparte sin que el usuario lo decida.
+
+| Idea | Notas |
+|---|---|
+| Gemelo musical y amigos en el inicio | Requiere una consulta nueva sobre los seguidos, con privacidad. |
+| Adivina mi número uno | El usuario decide compartir el reto. |
+| Intercambia un disco | Se apoya en la lista «To listen». |
+| Sellos del año y El año de Tornamesa | El segundo, solo con totales agregados. |
+| Flyer para dos | Después de validar la comparación. |
+
 ## Verificaciones pendientes
 
 - Instalar la app en Android e iPhone.

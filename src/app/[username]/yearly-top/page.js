@@ -77,6 +77,48 @@ function ArtistLink({ id, className, children }) {
     : <div className={className}>{children}</div>;
 }
 
+// The viewer's year next to this one. Both come from the same API, which applies privacy.
+function YearMatch({ theirs, viewer }) {
+  const [own, setOwn] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    setOwn(null);
+    api.getYearlyTop(viewer, { year: theirs.year })
+      .then((result) => { if (!cancelled) setOwn(result); })
+      .catch(() => {}); // Without it the page is simply theirs.
+    return () => { cancelled = true; };
+  }, [viewer, theirs.year]);
+
+  if (!own?.summary?.totalListens) return null;
+  const mine = new Map((own.albums || []).map((album) => [album.albumId, album]));
+  const records = (theirs.albums || []).filter((album) => mine.has(album.albumId));
+  const myArtists = new Set((own.topArtists || []).map((artist) => artist.name));
+  const artists = (theirs.topArtists || []).filter((artist) => myArtists.has(artist.name));
+
+  return (
+    <section aria-labelledby="yearly-match" className="rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] px-4 py-6 text-center">
+      <SectionTitle id="yearly-match" kicker="You and them" title={`Your ${theirs.year} next to @${theirs.username}’s`} />
+      <p className="text-3xl font-extrabold tabular-nums text-[#7cc7e8]">{records.length}</p>
+      <p className="text-sm text-stone-200">{records.length === 1 ? "record" : "records"} in both of your top 50</p>
+      {artists.length > 0 && <p className={"mt-1 text-xs text-stone-400 " + clamp}>
+        Artists you share: {artists.map((artist) => artist.name).join(" · ")}
+      </p>}
+      {records.length > 0 && <ul className={podium + " mt-5"}>
+        {records.slice(0, 6).map((album) => <li key={album.albumId} className={"min-w-0 " + third + " md:w-[96px]"}>
+          <Link href={albumHref(album)} className={"block" + focus}>
+            <Cover src={album.cover} sizes="(min-width: 768px) 96px, 30vw" className="rounded-lg" />
+            <p title={album.title} className={"mt-1 text-xs text-white " + clamp}>{album.title}</p>
+            <p className="text-xs tabular-nums text-[#7cc7e8]">You {fmt(mine.get(album.albumId).count)} · them {fmt(album.count)}</p>
+          </Link>
+        </li>)}
+      </ul>}
+      <Link href={`/${encodeURIComponent(viewer)}/yearly-top?year=${theirs.year}`} className={moreButton + " mt-5 inline-flex items-center"}>
+        See your year
+      </Link>
+    </section>
+  );
+}
+
 function Activity({ monthly }) {
   const months = Array.from({ length: 12 }, (_, i) =>
     monthly.find((entry) => entry.month === i + 1) || { month: i + 1, listens: 0 });
@@ -297,6 +339,7 @@ function YearlyContent() {
       </section>}
 
       {s?.totalListens > 0 && !teaser && <div className="mt-8 space-y-12">
+        {viewer?.username && !mine && <YearMatch theirs={data} viewer={viewer.username} />}
         <dl className="grid grid-cols-2 gap-y-4 border-y border-[#2a3645] py-5 text-center sm:grid-cols-4">
           {countItems.map(([label, count]) => <div key={label} className="flex flex-col-reverse">
             <dt className="mt-1 text-xs text-stone-400">{label}</dt>
