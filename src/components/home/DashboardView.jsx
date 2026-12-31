@@ -7,6 +7,7 @@ import HScroll from "@/components/home/HScroll";
 import OnThisDay from "@/components/home/OnThisDay";
 import SpinCard from "@/components/home/SpinCard";
 import YearReadyCard from "@/components/home/YearReadyCard";
+import YearClosingCard from "@/components/home/YearClosingCard";
 import { panel } from "@/components/ui";
 import {
   groupOwnHistory,
@@ -260,6 +261,7 @@ export default function DashboardView({
         )}
       </div>
 
+      <YearClosingCard />
       <YearReadyCard username={username} />
 
       {dataReady && topFive.length > 0 && (

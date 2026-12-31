@@ -504,7 +504,10 @@ function MonthlyTopContent({ username: usernameProp }) {
 
       <nav aria-label="Top periods" className="mt-5 flex gap-1 border-b border-[#2a3645] text-xs font-semibold">
         <span aria-current="page" className="border-b-2 border-[#7cc7e8] px-4 py-3 text-[#7cc7e8]">Monthly</span>
-        <Link href={`/${encodeURIComponent(usernameProp)}/yearly-top?year=${year}`}
+        {/* An older year stays selected; otherwise Yearly picks its own, which in January is the one that just ended. */}
+        <Link href={year < now.getUTCFullYear()
+          ? `/${encodeURIComponent(usernameProp)}/yearly-top?year=${year}`
+          : `/${encodeURIComponent(usernameProp)}/yearly-top`}
           className="px-4 py-3 text-stone-400 transition-colors hover:text-white">
           Yearly
         </Link>

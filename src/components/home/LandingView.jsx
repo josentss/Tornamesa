@@ -4,6 +4,8 @@ import Logo from "@/components/Logo";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import Vinyl from "@/components/yearly/Vinyl";
+import { announcedYear } from "@/lib/yearReady";
 
 function IconHeadphones({ className = "w-5 h-5" }) {
   return (
@@ -165,6 +167,11 @@ function PopularRail({ albums }) {
 
 export default function LandingView() {
   const [popular, setPopular] = useState([]);
+  const [year, setYear] = useState(null);
+
+  useEffect(() => {
+    setYear(announcedYear(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,19 +195,32 @@ export default function LandingView() {
     <div className="flex-1 flex flex-col w-full bg-[#0a0f16]">
       <div className="relative w-full min-h-[70vh] sm:min-h-[75vh] flex flex-col items-center justify-center px-6 overflow-hidden text-center">
         <div className="absolute inset-0 z-0">
-          <Image
-            src="/img/hero-bg.jpg"
-            alt=""
-            fill
-            priority
-            className="object-cover opacity-20 mix-blend-luminosity scale-105"
-          />
-          <div className="absolute inset-0 bg-[#0a0f16]/80 z-10" />
+          {popular.length >= 8 ? (
+            <div aria-hidden="true" className="absolute -inset-3 grid grid-cols-4 content-start opacity-40 blur-[3px] sm:grid-cols-8">
+              {[...popular, ...popular].slice(0, 32).map((a, i) => (
+                <div key={`${a.id}-${i}`} className="relative aspect-square">
+                  {a.cover && <Image src={a.cover} alt="" fill sizes="(min-width: 640px) 13vw, 25vw" className="object-cover" />}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Image src="/img/hero-bg.jpg" alt="" fill priority className="object-cover opacity-20 mix-blend-luminosity scale-105" />
+          )}
+          <div className="absolute inset-0 bg-[#0a0f16]/70 z-10" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(124,199,232,0.07)_0%,_transparent_55%)] z-10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f16] via-transparent to-[#0a0f16]/90 z-10" />
         </div>
 
         <div className="relative z-20 max-w-2xl mx-auto space-y-6 pt-24 pb-14">
+          {year && (
+            <Link href="/auth/register" className="mx-auto flex max-w-sm items-center gap-4 rounded-xl border border-[#7cc7e8]/50 bg-[#131e2c]/90 p-4 text-left hover:border-[#7cc7e8]">
+              <Vinyl label={"’" + String(year).slice(2)} className="relative w-16 shrink-0" />
+              <span>
+                <span className="block text-base font-extrabold text-white">Liner Notes {year} is here</span>
+                <span className="block text-sm text-stone-300">The year, told in records. Join and start yours.</span>
+              </span>
+            </Link>
+          )}
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#7cc7e8]">
             Album listening diary
           </p>
@@ -220,13 +240,13 @@ export default function LandingView() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
             <Link
               href="/auth/register"
-              className="w-full sm:w-auto inline-flex items-center justify-center bg-[#7cc7e8] text-[#0a0f16] px-8 py-3 rounded-full font-semibold hover:bg-white transition-all text-sm shadow-[0_0_24px_rgba(124,199,232,0.22)]"
+              className="w-full sm:w-auto inline-flex items-center justify-center bg-[#7cc7e8] text-[#0a0f16] px-8 py-3 rounded-[10px] min-h-[44px] font-semibold hover:bg-white transition-all text-sm shadow-[0_0_24px_rgba(124,199,232,0.22)]"
             >
               Create free account
             </Link>
             <Link
               href="/auth/login"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full text-sm font-semibold text-stone-300 border border-[#2a3645] hover:border-[#3d5068] hover:text-white transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-[10px] min-h-[44px] text-sm font-semibold text-stone-300 border border-[#2a3645] hover:border-[#3d5068] hover:text-white transition-colors"
             >
               Log in
             </Link>
@@ -246,11 +266,11 @@ export default function LandingView() {
           </h2>
         </div>
 
-        <ul className="space-y-0 divide-y divide-[#2a3645]">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {FEATURES.map(({ n, title, body, Icon }) => (
             <li
               key={n}
-              className="flex gap-4 sm:gap-5 py-6 sm:py-7 first:pt-0 last:pb-0"
+              className="flex gap-4 rounded-xl border border-[#2a3645] bg-[#131e2c] p-4"
             >
               <span className="text-xs font-bold text-[#7cc7e8]/70 tracking-widest w-7 flex-shrink-0 pt-1 tabular-nums">
                 {n}
@@ -282,7 +302,7 @@ export default function LandingView() {
           </p>
           <Link
             href="/auth/register"
-            className="inline-flex items-center justify-center bg-[#7cc7e8] text-[#0a0f16] px-7 py-2.5 rounded-full font-semibold hover:bg-white transition-colors text-sm"
+            className="inline-flex items-center justify-center bg-[#7cc7e8] text-[#0a0f16] px-7 py-2.5 rounded-[10px] min-h-[44px] font-semibold hover:bg-white transition-colors text-sm"
           >
             Sign up
           </Link>
