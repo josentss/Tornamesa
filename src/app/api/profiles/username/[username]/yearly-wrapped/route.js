@@ -94,7 +94,7 @@ export async function GET(request, { params }) {
     };
     // Dates are the profile owner's calendar days, like every other top.
     const bookend = (row) => row
-      ? { ...describe(row.album_id), date: localDateKey(row.listened_at, tz) }
+      ? { id: row.album_id, ...describe(row.album_id), date: localDateKey(row.listened_at, tz) }
       : null;
 
     // Optional extras for the welcome story; the rest never depends on them.
