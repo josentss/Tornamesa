@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { clientTimeZone } from "@/lib/timezone";
 import { announcedYear } from "@/lib/yearReady";
 import { primaryButton } from "@/components/ui";
+import Vinyl from "@/components/yearly/Vinyl";
 
 const storageKey = (username, year) => `tornamesa:year-ready:${username}:${year}`;
 const focus =
@@ -50,21 +51,24 @@ export default function YearReadyCard({ username }) {
   return (
     <section
       aria-label={`Your ${ready.year} in albums`}
-      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] p-5 pr-16 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6 sm:pr-20"
+      className="relative overflow-hidden rounded-xl border border-[#7cc7e8]/40 bg-gradient-to-br from-[#183143] to-[#131e2c] p-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-700 sm:flex sm:items-center sm:gap-5 sm:p-6 sm:pr-20"
     >
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#7cc7e8]">Liner Notes</p>
-        <h2 className="mt-1 text-xl font-bold tracking-tight text-[#f0f9ff]">
-          Your {ready.year} is ready
-        </h2>
-        <p className="mt-1 text-[15px] text-stone-400">
-          {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
-          and the story behind them.
-        </p>
+      <div className="flex min-w-0 flex-1 items-center gap-3 pr-8 sm:gap-5 sm:pr-0">
+        <Vinyl label={"’" + String(ready.year).slice(2)} className="relative w-14 shrink-0 sm:w-24" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#7cc7e8]">Liner Notes</p>
+          <h2 className="mt-1 text-lg font-bold sm:text-xl tracking-tight text-[#f0f9ff]">
+            Your {ready.year} is ready
+          </h2>
+          <p className="mt-1 text-[15px] text-stone-300">
+            {ready.listens.toLocaleString("en")} album {ready.listens === 1 ? "listen" : "listens"},
+            and the story behind them.
+          </p>
+        </div>
       </div>
       <Link
         href={`/${encodeURIComponent(username)}/yearly-top?year=${ready.year}`}
-        className={primaryButton + " mt-4 shrink-0 sm:mt-0" + focus}
+        className={primaryButton + " mt-4 w-full shrink-0 sm:mt-0 sm:w-auto" + focus}
       >
         See your year
       </Link>
