@@ -13,17 +13,16 @@ const SLIDE_MS = 6000;
 // One turn of the record every 4 seconds.
 const SPIN_PER_MS = (Math.PI * 2) / 4000;
 
-const LAST = CARDS.length - 1;
 const SLIDE = 0.5;
 
 // One finished image in the share carousel.
-function Slide({ card, label, story, theme, logo, selected, onSelect }) {
+function Slide({ card, label, story, theme, logo, selected, onSelect, draw }) {
   const ref = useRef(null);
   useEffect(() => {
     const ctx = ref.current.getContext("2d");
     ctx.setTransform(SLIDE, 0, 0, SLIDE, 0, 0);
-    drawYearlyCard(ctx, { card, data: story.data, images: story.images, theme, logo });
-  }, [card, story, theme, logo]);
+    draw(ctx, { card, data: story.data, images: story.images, theme, logo });
+  }, [card, story, theme, logo, draw]);
   return (
     <button type="button" onClick={onSelect} aria-label={label} aria-pressed={selected}
       className={"shrink-0 snap-center overflow-hidden rounded-xl border transition duration-300 " +
@@ -69,7 +68,11 @@ function PauseIcon() {
   );
 }
 
-export default function YearlyWrappedGallery({ username, year, onClose, onSeen }) {
+// `deck` plays another set of cards (the comparison) in this same window.
+export default function YearlyWrappedGallery({ username, year, onClose, onSeen, deck }) {
+  const cards = deck ? Object.entries(deck.cards) : CARDS;
+  const last = cards.length - 1;
+  const draw = deck?.draw || drawYearlyCard;
   const dialog = useRef(null);
   const closeButton = useRef(null);
   const canvas = useRef(null);
@@ -87,7 +90,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
   const [message, setMessage] = useState("");
   // Stories first; colors and sharing open once they end (or on "Skip").
   const [sharing, setSharing] = useState(false);
-  const [card, title] = CARDS[index];
+  const [card, title] = cards[index];
   const theme = YEARLY_THEMES[color];
   const ready = !!story && !!png && png.key === `${card}:${color}`;
 
@@ -118,6 +121,11 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
     const { signal } = controller;
     setError("");
     (async () => {
+      if (deck) {
+        const loaded = await deck.load(signal);
+        if (!signal.aborted) setStory(loaded);
+        return;
+      }
       const data = await api.getYearlyWrapped(username, { year, signal });
       const images = await loadYearlyImages(data);
       if (signal.aborted) return;
@@ -134,7 +142,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
       if (!signal.aborted) setError(err?.message || "Could not load your year");
     });
     return () => controller.abort();
-  }, [username, year, retry]);
+  }, [username, year, retry, deck]);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,15 +152,15 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
 
   const paint = useCallback((target, t, angle, live = false) => {
     if (!target || !story) return;
-    drawYearlyCard(target.getContext("2d"),
+    draw(target.getContext("2d"),
       { card, data: story.data, images: story.images, theme, logo, t, angle, live });
-  }, [story, card, theme, logo]);
+  }, [story, card, theme, logo, draw]);
 
   const go = useCallback((next) => {
     elapsed.current = 0;
-    setIndex(Math.max(0, Math.min(CARDS.length - 1, next)));
+    setIndex(Math.max(0, Math.min(last, next)));
     setMessage("");
-  }, []);
+  }, [last]);
 
   // Animation and auto-advance share one clock, which stops while paused.
   useEffect(() => {
@@ -169,7 +177,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
       paint(canvas.current, !playing && time === 0 ? 1 : Math.min(1, time / ENTRANCE_MS), time * SPIN_PER_MS, true);
       if (bar.current) bar.current.style.width = `${Math.min(100, (time / SLIDE_MS) * 100)}%`;
       if (playing && time >= SLIDE_MS) {
-        if (index < LAST) go(index + 1);
+        if (index < last) go(index + 1);
         else setSharing(true);
         return;
       }
@@ -177,7 +185,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [story, paint, playing, reduced, index, go, sharing]);
+  }, [story, paint, playing, reduced, index, go, sharing, last]);
 
   // The PNG is prepared ahead: sharing must start right on the tap (iOS).
   useEffect(() => {
@@ -215,13 +223,13 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
     if (!ready) return;
     setPlaying(false);
     setMessage("");
-    const name = `tornamesa-${String(username).replace(/[^a-z0-9_-]/gi, "_")}-${year}-${card}-${color}.png`;
+    const name = `tornamesa-${String(deck?.fileName || username).replace(/[^a-z0-9_-]/gi, "_")}-${year}-${card}-${color}.png`;
     try {
       if (preferShare && typeof navigator.share === "function") {
         const file = new File([png.blob], name, { type: "image/png" });
         if (navigator.canShare?.({ files: [file] })) {
           try {
-            await navigator.share({ files: [file], title: `Tornamesa · ${year} Yearly Top` });
+            await navigator.share({ files: [file], title: deck?.title || `Tornamesa · ${year} Yearly Top` });
             setMessage("Image shared");
             return;
           } catch (shareError) {
@@ -260,7 +268,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
   }
 
   function openSharing() {
-    go(LAST);
+    go(last);
     setSharing(true);
   }
 
@@ -282,7 +290,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
       <div className={"flex min-h-[100dvh] flex-col justify-center gap-3 px-3 py-2 sm:min-h-0 sm:px-5 sm:py-4"}>
         <header className="flex shrink-0 items-center justify-between gap-2">
           <h2 id="wrapped-gallery-title" className="text-sm font-semibold">
-            {sharing ? `Share your ${year}` : `${year} Liner Notes`}
+            {sharing ? deck?.shareTitle || `Share your ${year}` : deck?.title || `${year} Liner Notes`}
           </h2>
           <div className="flex items-center gap-1">
             {story && !sharing && (
@@ -304,14 +312,14 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
                 {playing ? <PauseIcon /> : <PlayIcon />}
               </button>
             )}
-            <button ref={closeButton} type="button" onClick={onClose} aria-label="Close Liner Notes"
+            <button ref={closeButton} type="button" onClick={onClose} aria-label={deck ? "Close comparison" : "Close Liner Notes"}
               className={"h-10 w-10 rounded-full text-xl text-stone-300 hover:bg-white/10" + focus}>×</button>
           </div>
         </header>
 
         {!sharing && (
           <div className="mx-auto flex w-full max-w-[360px] gap-1">
-            {CARDS.map(([id, label], i) => (
+            {cards.map(([id, label], i) => (
               <button key={id} type="button" aria-label={label} aria-current={i === index ? "true" : undefined}
                 onClick={() => go(i)} className={"flex h-6 flex-1 items-center" + focus}>
                 <span className="block h-1 w-full overflow-hidden rounded-full bg-[#2a3645]">
@@ -334,7 +342,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
               <button type="button" aria-label="Previous story" disabled={index === 0}
                 onClick={() => go(index - 1)} className={"absolute inset-y-0 left-0 w-1/3" + focus} />
               <button type="button" aria-label="Next story"
-                onClick={() => (index === LAST ? setSharing(true) : go(index + 1))}
+                onClick={() => (index === last ? setSharing(true) : go(index + 1))}
                 className={"absolute inset-y-0 right-0 w-2/3" + focus} />
             </>
           )) : (
@@ -344,11 +352,11 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
                   <p role="alert" className="text-sm text-stone-300">{error}</p>
                   <button type="button" onClick={() => setRetry((n) => n + 1)} className={button}>Try again</button>
                 </>
-              ) : <p role="status" className="text-sm text-stone-400">Loading your year…</p>}
+              ) : <p role="status" className="text-sm text-stone-400">{deck ? "Putting both years together…" : "Loading your year…"}</p>}
             </div>
           )}
         </div>}
-        <p aria-live="polite" className="sr-only">{title} · {index + 1}/{CARDS.length}</p>
+        <p aria-live="polite" className="sr-only">{title} · {index + 1}/{cards.length}</p>
 
         {sharing && story && (
           <div className="flex min-w-0 flex-col gap-4" style={{ "--slide": "min(72vw, 420px, calc((100dvh - 290px) * 0.5625))" }}>
@@ -356,20 +364,20 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen }
               <div ref={track} onScroll={handleScroll} aria-label="All your stories"
                 className="relative flex snap-x snap-mandatory items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none]"
                 style={{ paddingInline: "calc(50% - var(--slide) / 2)" }}>
-                {CARDS.map(([id, label], i) => (
+                {cards.map(([id, label], i) => (
                   <Slide key={id} card={id} label={label} story={story} theme={theme} logo={logo}
-                    selected={i === index} onSelect={() => go(i)} />
+                    selected={i === index} onSelect={() => go(i)} draw={draw} />
                 ))}
               </div>
               {[[-1, "Previous image", "left-1", "‹"], [1, "Next image", "right-1", "›"]].map(([delta, label, side, arrow]) =>
                 <button key={label} type="button" aria-label={label} onClick={() => go(index + delta)}
-                  disabled={index + delta < 0 || index + delta > LAST}
+                  disabled={index + delta < 0 || index + delta > last}
                   className={"absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-[#2a3645] bg-[#0a0f16]/90 text-2xl text-white hover:border-[#7cc7e8] disabled:opacity-0 sm:flex " + side + focus}>
                   {arrow}
                 </button>)}
             </div>
             <div aria-hidden="true" className="flex justify-center gap-1.5">
-              {CARDS.map(([id], i) => <span key={id}
+              {cards.map(([id], i) => <span key={id}
                 className={"h-1.5 rounded-full transition-all " + (i === index ? "w-6 bg-[#7cc7e8]" : "w-1.5 bg-[#2a3645]")} />)}
             </div>
             <div className="mx-auto grid w-full max-w-[860px] gap-3 lg:grid-cols-2 lg:items-center">
