@@ -60,19 +60,12 @@ function verdict(ctx, data, images, theme, t, angle) {
     cover(ctx, images.get(album.cover), left + i * 176, 1360 + 14 * Math.sin(angle * 2 + i * 1.3), 160, 8, theme), 60));
 }
 
-// A cover cut into a record that keeps turning.
-function disc(ctx, image, x, y, radius, theme, angle) {
-  circle(ctx, x, y, radius + 12, '#05080c', theme.border);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.clip();
-  if (image) ctx.drawImage(image, -radius, -radius, radius * 2, radius * 2);
-  else circle(ctx, 0, 0, radius, theme.shade);
-  ctx.restore();
-  circle(ctx, x, y, radius * 0.13, theme.bg, theme.border);
+// The cover stays upright and readable; only the record behind it turns.
+// Cover and peeking record together are 1.28 × size, centered on x.
+function sleeve(ctx, image, x, y, size, theme, angle) {
+  const left = x - size * 0.64;
+  record(ctx, left + size * 0.82, y, size * 0.46, theme, angle, theme.accent);
+  cover(ctx, image, left, y - size / 2, size, 10, theme);
 }
 
 // The winner's face lands on the record it took.
@@ -98,12 +91,14 @@ function duel(ctx, data, images, theme, t, angle) {
     kicker(ctx, 'FACE-OFF', MID, 230, theme, 22);
     face(ctx, images, data, 'you', PAD + 80, 330, 130, theme);
     face(ctx, images, data, 'them', STORY_WIDTH - PAD - 80, 330, 130, theme);
+    text(ctx, `@${data.you}`, PAD + 80, 450, 28, theme.muted, 600, 250);
+    text(ctx, `@${data.them}`, STORY_WIDTH - PAD - 80, 450, 28, theme.muted, 600, 250);
     const p = step(t, 0.55, 0.45);
     text(ctx, `${Math.round(wins[0] * p)} – ${Math.round(wins[1] * p)}`, MID, 370, 120, theme.text);
   });
   enter(ctx, step(t, 0.08), () => {
-    disc(ctx, images.get(hero.cover), MID, 700, 240, theme, angle);
-    crown(ctx, images, data, hero, MID + 195, 525, 136, theme, t, 0.4);
+    sleeve(ctx, images.get(hero.cover), MID, 720, 400, theme, angle);
+    crown(ctx, images, data, hero, MID - 256, 520, 130, theme, t, 0.4);
     text(ctx, hero.title, MID, 1020, 44, theme.text);
     versus(ctx, hero, MID, 1100, 66, theme);
   });
@@ -111,7 +106,7 @@ function duel(ctx, data, images, theme, t, angle) {
     const columns = rest.length === 1 ? [MID] : [310, 770];
     // The odd one out sits on the axis.
     const x = rest.length % 2 && i === rest.length - 1 ? MID : columns[i % columns.length];
-    const y = 1270 + Math.floor(i / 2) * 290;
+    const y = 1275 + Math.floor(i / 2) * 290;
     const from = 0.2 + i * 0.1;
     const p = step(t, from, 0.4);
     if (p <= 0) return;
@@ -119,9 +114,9 @@ function duel(ctx, data, images, theme, t, angle) {
     ctx.save();
     ctx.globalAlpha *= p;
     ctx.translate(lean * 220 * (1 - p), 0);
-    disc(ctx, images.get(album.cover), x, y, 100, theme, (i % 2 ? -1 : 1) * angle);
-    crown(ctx, images, data, album, x + 95, y - 65, 70, theme, t, from + 0.3);
-    versus(ctx, album, x, y + 166, 42, theme);
+    sleeve(ctx, images.get(album.cover), x, y, 190, theme, (i % 2 ? -1 : 1) * angle);
+    crown(ctx, images, data, album, x - 122, y - 95, 70, theme, t, from + 0.3);
+    versus(ctx, album, x, y + 158, 42, theme);
     ctx.restore();
   });
 }
@@ -153,8 +148,8 @@ function swap(ctx, data, images, theme, t, angle) {
     kicker(ctx, 'SWAP A RECORD', MID, 250, theme, 24);
     text(ctx, 'Play each other’s next', MID, 350, 62, theme.text);
   });
-  [[data.forYou, `@${data.them} → @${data.you}`, 420, theme.accent, 0.1],
-    [data.forThem, `@${data.you} → @${data.them}`, 1080, PAPER, 0.4]].forEach(([album, label, y, color, from]) =>
+  [[data.forYou, `@${data.them} sends`, 420, theme.accent, 0.1],
+    [data.forThem, `@${data.you} sends`, 1080, PAPER, 0.4]].forEach(([album, label, y, color, from]) =>
     enter(ctx, step(t, from), () => {
       const arrive = (color === PAPER ? -1 : 1) * 500 * (1 - step(t, from, 0.45));
       text(ctx, label, MID, y + 20, 36, color);
@@ -184,8 +179,8 @@ function ticket(ctx, data, images, theme, t) {
       if (!album) return;
       const x = i ? MID + 20 : PAD + 60;
       cover(ctx, images.get(album.cover), x, 650, 380, 12, theme);
-      text(ctx, i ? data.them : data.you, x + 190, 1080, 26, ink, 600, 380);
-      text(ctx, album.title, x + 190, 1128, 34, ink, 800, 380);
+      face(ctx, images, data, i ? 'them' : 'you', x + 24, 662, 72, theme);
+      text(ctx, album.title, x + 190, 1100, 34, ink, 800, 380);
     });
     text(ctx, `${data.records.length} shared ${data.records.length === 1 ? 'record' : 'records'}  ·  ${data.artists.length} shared ${data.artists.length === 1 ? 'artist' : 'artists'}`, MID, 1240, 34, ink, 800, INNER - 100);
     // Bars drawn from both names, like a printed code.
@@ -237,11 +232,11 @@ function result(ctx, data, images, theme, t, angle, id, heading, caption) {
     const hit = outcome.hits[i];
     ctx.save();
     ctx.globalAlpha *= p * (hit ? 1 : 0.45);
-    disc(ctx, images.get(album.cover), x, top + 60 * (1 - p), 104, theme, angle);
+    sleeve(ctx, images.get(album.cover), x, top + 60 * (1 - p), 200, theme, angle);
     ctx.restore();
     enter(ctx, step(t, 0.55 + i * 0.07, 0.2), () => {
-      circle(ctx, x + 88, top - 78, 32, hit ? theme.accent : theme.surface, theme.bg);
-      text(ctx, hit ? '✓' : '×', x + 88, top - 64, 40, hit ? theme.bg : theme.muted, 800, 60);
+      circle(ctx, x + 66, top - 92, 32, hit ? theme.accent : theme.surface, theme.bg);
+      text(ctx, hit ? '✓' : '×', x + 66, top - 78, 40, hit ? theme.bg : theme.muted, 800, 60);
       // Long names end in "…" at a readable size instead of shrinking.
       write(ctx, caption(album), x, top + 165, { size: 30, weight: 800, color: hit ? theme.text : theme.muted, align: 'center', max: 290 });
     }, 12);
@@ -270,7 +265,7 @@ function summary(ctx, data, images, theme, t) {
   });
   enter(ctx, step(t, 0.3), () => {
     text(ctx, data.verdict, MID, 1030, 104, theme.accent);
-    text(ctx, `@${data.you} × @${data.them}  ·  ${data.year}`, MID, 1090, 32, theme.muted, 600);
+    text(ctx, String(data.year), MID, 1090, 32, theme.muted, 600);
     const both = (key) => (Number(data.yourSummary[key]) || 0) + (Number(data.theirSummary[key]) || 0);
     [[data.records.length, 'shared records'], [data.artists.length, 'shared artists'], [both('totalListens'), 'listens together']]
       .forEach(([value, label], i) => {
@@ -294,7 +289,8 @@ const CARDS = { verdict, guess, duel, tape, counts, swap, ticket, summary };
 
 export function drawMatchCard(ctx, { card, data, images, theme, logo, t = 1, angle = 0 }) {
   ctx.save();
-  frame(ctx, data, theme, logo, `@${data.you} & @${data.them}  ·  tornamesa.app`);
+  // Every card already shows who it is about; the signature is only the address.
+  frame(ctx, data, theme, logo, 'tornamesa.app');
   CARDS[card](ctx, data, images, theme, t, angle);
   ctx.restore();
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import ScrollRail from "@/components/ScrollRail";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -237,8 +238,10 @@ function CoverTile({ item, badge }) {
 function TileGrid({ children }) {
   return (
     <>
-      <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none md:hidden">
-        {children}
+      <div className="md:hidden">
+        <ScrollRail className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+          {children}
+        </ScrollRail>
       </div>
       <div className="hidden md:grid md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3">
         {children}
