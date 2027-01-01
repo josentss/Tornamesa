@@ -170,7 +170,7 @@ function intro(ctx, data, images, theme, t, angle, live) {
 }
 
 // Fades part of a band into the background. `stops` are [position, hex alpha].
-function fade(ctx, theme, area, stops) {
+export function fade(ctx, theme, area, stops) {
   const [x, y, width, height, across] = area;
   const gradient = ctx.createLinearGradient(x, y, across ? x + width : x, across ? y : y + height);
   stops.forEach(([at, alpha]) => gradient.addColorStop(at, theme.bg + alpha));
@@ -179,7 +179,7 @@ function fade(ctx, theme, area, stops) {
 }
 
 // Draws the picture that dissolves in over the left one, strip by strip.
-function dissolve(ctx, image, x, y, width, height, overlap, theme) {
+export function dissolve(ctx, image, x, y, width, height, overlap, theme) {
   const strips = 40;
   const base = ctx.globalAlpha;
   const scale = image ? Math.max(width / image.width, height / image.height) : 1;
