@@ -1,7 +1,8 @@
 // Comparison stories (1080×1920), drawn like the yearly ones: t animates the entrance
 // and the shared PNG is the same drawing at t = 1.
 import { box, circle, cover, fitSize, loadFonts, loadImage, photo, write } from './monthlyWrappedImage';
-import { enter, frame, kicker, record, step, STORY_WIDTH } from './yearlyWrappedCanvas';
+import { dissolve, enter, fade, frame, kicker, record, step, STORY_WIDTH } from './yearlyWrappedCanvas';
+import { gameTitle } from './yearMatch';
 
 const PAD = 80;
 const INNER = STORY_WIDTH - PAD * 2;
@@ -9,7 +10,8 @@ const MID = STORY_WIDTH / 2;
 const PAPER = '#d6d3cd';
 
 export async function loadMatchImages(match) {
-  const albums = [match.yourFirst, match.theirFirst, match.forYou, match.forThem, ...match.records, ...match.theirOnly];
+  const albums = [match.yourFirst, match.theirFirst, match.forYou, match.forThem, ...match.records, ...match.theirOnly,
+    ...match.yourTop, ...match.theirTop];
   const sources = [...albums.map((album) => album?.cover), match.yourAvatar, match.theirAvatar].filter(Boolean);
   const [entries] = await Promise.all([
     Promise.all([...new Set(sources)].map(async (src) => [src, await loadImage(src)])),
@@ -39,6 +41,9 @@ function verdict(ctx, data, images, theme, t, angle) {
     // One small mark travels the outer groove, like a needle.
     circle(ctx, MID + 330 * Math.cos(angle), y + 330 * Math.sin(angle), 7, theme.accent);
   }, 20);
+  const out = step(t, 0.35, 0.6);
+  record(ctx, MID - 250 * out, y, 170, theme, angle, theme.accent);
+  record(ctx, MID + 250 * out, y, 170, theme, -angle, PAPER);
   const near = step(t, 0.15, 0.6);
   face(ctx, images, data, 'them', MID + 110 + 140 * (1 - near), y, 250, theme);
   face(ctx, images, data, 'you', MID - 110 - 140 * (1 - near), y, 250, theme);
@@ -52,33 +57,73 @@ function verdict(ctx, data, images, theme, t, angle) {
   const shown = data.records.slice(0, 5);
   const left = MID - (shown.length * 160 + (shown.length - 1) * 16) / 2;
   shown.forEach((album, i) => enter(ctx, step(t, 0.65 + i * 0.05), () =>
-    cover(ctx, images.get(album.cover), left + i * 176, 1350, 160, 8, theme), 20));
+    cover(ctx, images.get(album.cover), left + i * 176, 1360 + 14 * Math.sin(angle * 2 + i * 1.3), 160, 8, theme), 60));
 }
 
-// A quiet table: record in the middle, each count on its owner's side.
-function duel(ctx, data, images, theme, t) {
-  const list = data.records.slice(0, 5);
+// A cover cut into a record that keeps turning.
+function disc(ctx, image, x, y, radius, theme, angle) {
+  circle(ctx, x, y, radius + 12, '#05080c', theme.border);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.clip();
+  if (image) ctx.drawImage(image, -radius, -radius, radius * 2, radius * 2);
+  else circle(ctx, 0, 0, radius, theme.shade);
+  ctx.restore();
+  circle(ctx, x, y, radius * 0.13, theme.bg, theme.border);
+}
+
+// The winner's face lands on the record it took.
+function crown(ctx, images, data, album, x, y, size, theme, t, from) {
+  const side = Math.sign(album.yours - album.count);
+  const p = step(t, from, 0.25);
+  if (!side || p <= 0) return;
+  face(ctx, images, data, side > 0 ? 'you' : 'them', x, y - 40 * (1 - p), size * (1.5 - 0.5 * p), theme);
+}
+
+function versus(ctx, album, x, y, size, theme) {
+  text(ctx, String(album.yours), x - size, y, size, album.yours >= album.count ? theme.accent : theme.muted, 800, size * 1.6, 'right');
+  text(ctx, '·', x, y, size, theme.muted, 800, 40);
+  text(ctx, String(album.count), x + size, y, size, album.count >= album.yours ? PAPER : theme.muted, 800, size * 1.6, 'left');
+}
+
+// One headline record and the rest around it; each one leans to whoever played it more.
+function duel(ctx, data, images, theme, t, angle) {
+  const [hero, ...rest] = data.records.slice(0, 5);
+  const list = [hero, ...rest];
+  const wins = [list.filter((a) => a.yours > a.count).length, list.filter((a) => a.count > a.yours).length];
   enter(ctx, step(t, 0), () => {
-    kicker(ctx, 'FACE-OFF', MID, 250, theme, 22);
-    [['you', PAD + 150], ['them', STORY_WIDTH - PAD - 150]].forEach(([who, x]) => {
-      face(ctx, images, data, who, x, 390, 120, theme);
-      text(ctx, `@${data[who]}`, x, 510, 30, theme.text, 600, 300);
-    });
-    const wins = [list.filter((a) => a.yours > a.count).length, list.filter((a) => a.count > a.yours).length];
-    text(ctx, `${wins[0]}  –  ${wins[1]}`, MID, 420, 64, theme.text);
-    box(ctx, PAD, 570, INNER, 2, 1, theme.border);
+    kicker(ctx, 'FACE-OFF', MID, 230, theme, 22);
+    face(ctx, images, data, 'you', PAD + 80, 330, 130, theme);
+    face(ctx, images, data, 'them', STORY_WIDTH - PAD - 80, 330, 130, theme);
+    const p = step(t, 0.55, 0.45);
+    text(ctx, `${Math.round(wins[0] * p)} – ${Math.round(wins[1] * p)}`, MID, 370, 120, theme.text);
   });
-  list.forEach((album, i) => enter(ctx, step(t, 0.15 + i * 0.11), () => {
-    const y = 604 + i * 232;
-    cover(ctx, images.get(album.cover), MID - 70, y, 140, 8, theme);
-    text(ctx, album.title, MID, y + 180, 28, theme.muted, 600, 620);
-    [[album.yours, PAD + 150, theme.accent, album.yours > album.count],
-      [album.count, STORY_WIDTH - PAD - 150, PAPER, album.count > album.yours]].forEach(([count, x, color, won]) => {
-      text(ctx, String(count), x, y + 90, 60, won ? theme.text : theme.muted, won ? 800 : 400, 200);
-      if (won) box(ctx, x - 30, y + 112, 60, 6, 3, color);
-    });
-    box(ctx, PAD, y + 208, INNER, 1, 0, theme.border);
-  }, 30));
+  enter(ctx, step(t, 0.08), () => {
+    disc(ctx, images.get(hero.cover), MID, 700, 240, theme, angle);
+    crown(ctx, images, data, hero, MID + 195, 525, 136, theme, t, 0.4);
+    text(ctx, hero.title, MID, 1020, 44, theme.text);
+    versus(ctx, hero, MID, 1100, 66, theme);
+  });
+  rest.forEach((album, i) => {
+    const columns = rest.length === 1 ? [MID] : [310, 770];
+    // The odd one out sits on the axis.
+    const x = rest.length % 2 && i === rest.length - 1 ? MID : columns[i % columns.length];
+    const y = 1270 + Math.floor(i / 2) * 290;
+    const from = 0.2 + i * 0.1;
+    const p = step(t, from, 0.4);
+    if (p <= 0) return;
+    const lean = Math.sign(album.count - album.yours) || 1;
+    ctx.save();
+    ctx.globalAlpha *= p;
+    ctx.translate(lean * 220 * (1 - p), 0);
+    disc(ctx, images.get(album.cover), x, y, 100, theme, (i % 2 ? -1 : 1) * angle);
+    crown(ctx, images, data, album, x + 95, y - 65, 70, theme, t, from + 0.3);
+    versus(ctx, album, x, y + 166, 42, theme);
+    ctx.restore();
+  });
 }
 
 // The back of a tape: what both kept, written out like a tracklist.
@@ -111,10 +156,11 @@ function swap(ctx, data, images, theme, t, angle) {
   [[data.forYou, `@${data.them} → @${data.you}`, 420, theme.accent, 0.1],
     [data.forThem, `@${data.you} → @${data.them}`, 1080, PAPER, 0.4]].forEach(([album, label, y, color, from]) =>
     enter(ctx, step(t, from), () => {
+      const arrive = (color === PAPER ? -1 : 1) * 500 * (1 - step(t, from, 0.45));
       text(ctx, label, MID, y + 20, 36, color);
       face(ctx, images, data, color === PAPER ? 'them' : 'you', PAD + 70, y + 290, 110, theme);
       record(ctx, MID + 90 * step(t, from + 0.15, 0.5), y + 290, 230, theme, angle, color);
-      cover(ctx, images.get(album.cover), MID - 340, y + 60, 460, 16, theme);
+      cover(ctx, images.get(album.cover), MID - 340 + arrive, y + 60, 460, 16, theme);
       text(ctx, album.title, MID, y + 580, 46, theme.text);
       text(ctx, album.artist, MID, y + 626, 30, theme.muted, 600);
     }));
@@ -154,37 +200,97 @@ function ticket(ctx, data, images, theme, t) {
   });
 }
 
-// The result of a game: who answered about whom, and how each record went.
-function result(ctx, data, images, theme, t, id, heading, line) {
+// The result of a game: a ring that fills with the score and a record per question.
+function result(ctx, data, images, theme, t, angle, id, heading, caption) {
   const outcome = data.results?.[id];
-  enter(ctx, step(t, 0), () => kicker(ctx, heading, MID, 250, theme, 22));
+  enter(ctx, step(t, 0), () => kicker(ctx, heading, MID, 240, theme, 22));
   if (!outcome) return;
+  const total = outcome.hits.length;
+  const y = 560;
+  const sweep = step(t, 0.15, 0.6);
+  circle(ctx, MID, y, 250, 'transparent', theme.border);
+  ctx.save();
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 22;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (outcome.score && sweep) ctx.arc(MID, y, 250, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (outcome.score / total) * sweep);
+  ctx.stroke();
+  ctx.restore();
   enter(ctx, step(t, 0.05), () => {
-    face(ctx, images, data, 'them', MID + 85, 470, 200, theme);
-    face(ctx, images, data, 'you', MID - 85, 470, 200, theme);
+    face(ctx, images, data, 'them', MID + 75, y - 60, 170, theme);
+    face(ctx, images, data, 'you', MID - 75, y - 60, 170, theme);
+    text(ctx, `${Math.round(outcome.score * sweep)}/${total}`, MID, y + 150, 104, theme.text);
   });
-  enter(ctx, step(t, 0.25), () => {
-    text(ctx, `${Math.round(outcome.score * step(t, 0.3, 0.5))} / ${outcome.hits.length}`, MID, 790, 150, theme.accent);
-    text(ctx, line, MID, 870, 38, theme.text, 600);
+  enter(ctx, step(t, 0.5), () => {
+    text(ctx, gameTitle(outcome.score, total), MID, 940, 84, theme.accent);
+    text(ctx, `@${data.you} on @${data.them}’s year`, MID, 1000, 34, theme.muted, 600);
   });
-  outcome.albums.forEach((album, i) => enter(ctx, step(t, 0.4 + i * 0.08), () => {
-    const y = 940 + i * 150;
-    cover(ctx, images.get(album.cover), PAD, y, 124, 8, theme);
-    text(ctx, album.title, PAD + 152, y + 55, 34, theme.text, 800, 600, 'left');
-    text(ctx, album.artist, PAD + 152, y + 96, 26, theme.muted, 600, 600, 'left');
+  outcome.albums.forEach((album, i) => {
+    // Rows of three, each row centered.
+    const row = Math.floor(i / 3);
+    const inRow = Math.min(3, total - row * 3);
+    const x = MID + (i % 3 - (inRow - 1) / 2) * 320;
+    const top = 1180 + row * 320;
+    const p = step(t, 0.35 + i * 0.09, 0.3);
+    if (p <= 0) return;
     const hit = outcome.hits[i];
-    circle(ctx, STORY_WIDTH - PAD - 34, y + 62, 28, hit ? theme.accent : theme.surface);
-    text(ctx, hit ? '✓' : '×', STORY_WIDTH - PAD - 34, y + 75, 36, hit ? theme.bg : theme.muted, 800, 50);
-  }, 24));
-  enter(ctx, step(t, 0.75), () => text(ctx, 'Think you can beat it?', MID, 1760, 32, theme.muted, 600));
+    ctx.save();
+    ctx.globalAlpha *= p * (hit ? 1 : 0.45);
+    disc(ctx, images.get(album.cover), x, top + 60 * (1 - p), 104, theme, angle);
+    ctx.restore();
+    enter(ctx, step(t, 0.55 + i * 0.07, 0.2), () => {
+      circle(ctx, x + 88, top - 78, 32, hit ? theme.accent : theme.surface, theme.bg);
+      text(ctx, hit ? '✓' : '×', x + 88, top - 64, 40, hit ? theme.bg : theme.muted, 800, 60);
+      // Long names end in "…" at a readable size instead of shrinking.
+      write(ctx, caption(album), x, top + 165, { size: 30, weight: 800, color: hit ? theme.text : theme.muted, align: 'center', max: 290 });
+    }, 12);
+  });
+  enter(ctx, step(t, 0.75), () => text(ctx, 'Your turn: can you beat it?', MID, 1780, 32, theme.muted, 600));
 }
 
-const guess = (ctx, data, images, theme, t) =>
-  result(ctx, data, images, theme, t, 'guess', 'WHO PLAYED IT MORE?', `@${data.you} called it against @${data.them}`);
-const counts = (ctx, data, images, theme, t) =>
-  result(ctx, data, images, theme, t, 'counts', 'HOW MANY TIMES?', `@${data.you} guessed @${data.them}’s plays`);
+const guess = (ctx, data, images, theme, t, angle) =>
+  result(ctx, data, images, theme, t, angle, 'guess', 'WHO PLAYED IT MORE?', (album) => album.title);
+const counts = (ctx, data, images, theme, t, angle) =>
+  result(ctx, data, images, theme, t, angle, 'counts', 'HOW MANY TIMES?', (album) => `${album.count} ${album.count === 1 ? 'play' : 'plays'}`);
 
-const CARDS = { verdict, guess, duel, tape, counts, swap, ticket };
+// The page to keep, built like the yearly one: the two number ones melt into a header.
+function summary(ctx, data, images, theme, t) {
+  const TOP = 190;
+  const HEIGHT = 620;
+  enter(ctx, step(t, 0), () => {
+    cover(ctx, images.get(data.yourFirst?.cover), -40, TOP, HEIGHT, 0, theme);
+    dissolve(ctx, images.get(data.theirFirst?.cover), 420, TOP, 660, HEIGHT, 240, theme);
+    fade(ctx, theme, [0, TOP, STORY_WIDTH, 90], [[0, 'ff'], [1, '00']]);
+    fade(ctx, theme, [0, TOP + HEIGHT - 280, STORY_WIDTH, 282], [[0, '00'], [1, 'ff']]);
+  }, 0);
+  enter(ctx, step(t, 0.15, 0.5), () => {
+    face(ctx, images, data, 'them', MID + 90, 800, 200, theme);
+    face(ctx, images, data, 'you', MID - 90, 800, 200, theme);
+  });
+  enter(ctx, step(t, 0.3), () => {
+    text(ctx, data.verdict, MID, 1030, 104, theme.accent);
+    text(ctx, `@${data.you} × @${data.them}  ·  ${data.year}`, MID, 1090, 32, theme.muted, 600);
+    const both = (key) => (Number(data.yourSummary[key]) || 0) + (Number(data.theirSummary[key]) || 0);
+    [[data.records.length, 'shared records'], [data.artists.length, 'shared artists'], [both('totalListens'), 'listens together']]
+      .forEach(([value, label], i) => {
+        const x = PAD + (INNER / 3) * (i + 0.5);
+        text(ctx, String(Math.round(value * step(t, 0.35, 0.5))), x, 1220, 76, theme.text, 800, INNER / 3 - 20);
+        text(ctx, label, x, 1266, 26, theme.muted, 600, INNER / 3 - 20);
+      });
+  });
+  [['you', data.yourTop, PAD], ['them', data.theirTop, MID + 30]].forEach(([who, list, x], column) =>
+    enter(ctx, step(t, 0.45 + column * 0.1), () => {
+      box(ctx, x, 1330, 430, 2, 1, theme.border);
+      text(ctx, `@${data[who]}`, x, 1396, 28, column ? PAPER : theme.accent, 800, 430, 'left');
+      list.slice(0, 5).forEach((album, i) => {
+        text(ctx, String(i + 1), x, 1478 + i * 68, 28, theme.muted, 800, 30, 'left');
+        write(ctx, album.title, x + 42, 1478 + i * 68, { size: 30, weight: 700, color: theme.text, max: 388 });
+      });
+    }));
+}
+
+const CARDS = { verdict, guess, duel, tape, counts, swap, ticket, summary };
 
 export function drawMatchCard(ctx, { card, data, images, theme, logo, t = 1, angle = 0 }) {
   ctx.save();

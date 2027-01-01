@@ -24,6 +24,13 @@ export function countRounds(match, random = Math.random) {
   return rounds.length >= 3 ? rounds : [];
 }
 
+export function gameTitle(score, total) {
+  const ratio = total ? score / total : 0;
+  if (ratio === 1) return 'Mind reader';
+  if (ratio >= 0.6) return 'Good ear';
+  return ratio > 0 ? 'Lucky guesses' : 'Total stranger';
+}
+
 // What two years have in common. Both sides come from the yearly API, so privacy is already applied.
 export function yearMatch(theirs, own) {
   const mine = new Map((own.albums || []).map((album) => [album.albumId, album]));
@@ -50,6 +57,8 @@ export function yearMatch(theirs, own) {
     // Records only they have: asking about these spoils nothing shown earlier.
     theirOnly: (theirs.albums || []).filter((album) => !mine.has(album.albumId))
       .slice(1),
+    yourTop: (own.albums || []).slice(0, 5),
+    theirTop: (theirs.albums || []).slice(0, 5),
     yourSummary: own.summary || {},
     theirSummary: theirs.summary || {},
   };
@@ -65,5 +74,6 @@ export function matchCards(match, games = {}) {
     ...(games.counts ? { counts: 'How many times?' } : {}),
     ...(match.forYou && match.forThem ? { swap: 'Swap a record' } : {}),
     ticket: 'Your ticket',
+    summary: 'Both years, one page',
   };
 }
