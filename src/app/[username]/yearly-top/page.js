@@ -4,8 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import YearlyWrappedGallery from "@/components/yearly/YearlyWrappedGallery";
 import Vinyl from "@/components/yearly/Vinyl";
 import MatchStories from "@/components/yearly/MatchStories";
-import { yearMatch } from "@/lib/yearMatch";
-import { primaryButton } from "@/components/ui";
+import MatchGame from "@/components/yearly/MatchGame";
+import { gameRounds, yearMatch } from "@/lib/yearMatch";
+import { primaryButton, secondaryButton } from "@/components/ui";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -84,6 +85,7 @@ function ArtistLink({ id, className, children }) {
 function YearMatch({ theirs, viewer }) {
   const [own, setOwn] = useState(null);
   const [playing, setPlaying] = useState(false);
+  const [rounds, setRounds] = useState(null);
   useEffect(() => {
     let cancelled = false;
     setOwn(null);
@@ -95,32 +97,26 @@ function YearMatch({ theirs, viewer }) {
 
   const match = useMemo(() => (own?.summary?.totalListens ? yearMatch(theirs, own) : null), [theirs, own]);
   if (!match) return null;
-  const { records, artists } = match;
+  const { records } = match;
+  const canPlay = gameRounds(match).length > 0;
 
+  // One slim strip: the fun is inside, the page stays about this person's year.
   return (
-    <section aria-labelledby="yearly-match" className="rounded-xl border border-[#7cc7e8]/40 bg-[#131e2c] px-4 py-6 text-center">
-      <SectionTitle id="yearly-match" kicker="You and them" title={`Your ${theirs.year} next to @${theirs.username}’s`} />
-      <p className="text-3xl font-extrabold tabular-nums text-[#7cc7e8]">{records.length}</p>
-      <p className="text-sm text-stone-200">{records.length === 1 ? "record" : "records"} in both of your top 50</p>
-      {artists.length > 0 && <p className={"mt-1 text-xs text-stone-400 " + clamp}>
-        Artists you share: {artists.join(" · ")}
-      </p>}
-      {records.length > 0 && <ul className={podium + " mt-5"}>
-        {records.slice(0, 6).map((album) => <li key={album.albumId} className={"min-w-0 " + third + " md:w-[96px]"}>
-          <Link href={albumHref(album)} className={"block" + focus}>
-            <Cover src={album.cover} sizes="(min-width: 768px) 96px, 30vw" className="rounded-lg" />
-            <p title={album.title} className={"mt-1 text-xs text-white " + clamp}>{album.title}</p>
-            <p className="text-xs tabular-nums text-[#7cc7e8]">You {fmt(album.yours)} · them {fmt(album.count)}</p>
-          </Link>
-        </li>)}
-      </ul>}
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => setPlaying(true)} className={primaryButton}>Play the comparison</button>
-        <Link href={`/${encodeURIComponent(viewer)}/yearly-top?year=${theirs.year}`} className={moreButton + " inline-flex items-center"}>
-          See your year
-        </Link>
+    <section aria-label={`You and @${theirs.username}`}
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-[#2a3645] bg-[#131e2c] px-4 py-3">
+      {records.length > 0 && <div aria-hidden="true" className="flex shrink-0 -space-x-4">
+        {records.slice(0, 3).map((album) => <Cover key={album.albumId} src={album.cover} sizes="48px" className="w-12 rounded-md ring-2 ring-[#131e2c]" />)}
+      </div>}
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-white">You and @{theirs.username}: {match.verdict}</p>
+        <p className="text-xs text-stone-400">{records.length} {records.length === 1 ? "record" : "records"} in common</p>
+      </div>
+      <div className="flex w-full gap-2 sm:w-auto">
+        <button type="button" onClick={() => setPlaying(true)} className={primaryButton + " flex-1 sm:flex-none"}>See the match</button>
+        {canPlay && <button type="button" onClick={() => setRounds(gameRounds(match))} className={secondaryButton + " flex-1 sm:flex-none"}>Play the game</button>}
       </div>
       {playing && <MatchStories match={match} onClose={() => setPlaying(false)} />}
+      {rounds && <MatchGame match={match} rounds={rounds} onClose={() => setRounds(null)} />}
     </section>
   );
 }
