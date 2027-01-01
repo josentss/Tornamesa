@@ -4,8 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import YearlyWrappedGallery from "@/components/yearly/YearlyWrappedGallery";
 import Vinyl from "@/components/yearly/Vinyl";
 import MatchStories from "@/components/yearly/MatchStories";
-import MatchGame from "@/components/yearly/MatchGame";
-import { gameRounds, yearMatch } from "@/lib/yearMatch";
+import CompareFriends from "@/components/yearly/CompareFriends";
+import Face from "@/components/yearly/Face";
+import { countRounds, gameRounds, yearMatch } from "@/lib/yearMatch";
 import { primaryButton, secondaryButton } from "@/components/ui";
 import Image from "next/image";
 import Link from "next/link";
@@ -84,8 +85,8 @@ function ArtistLink({ id, className, children }) {
 // The viewer's year next to this one. Both come from the same API, which applies privacy.
 function YearMatch({ theirs, viewer }) {
   const [own, setOwn] = useState(null);
-  const [playing, setPlaying] = useState(false);
-  const [rounds, setRounds] = useState(null);
+  // null, or where the stories start and the rounds drawn for this visit.
+  const [playing, setPlaying] = useState(null);
   useEffect(() => {
     let cancelled = false;
     setOwn(null);
@@ -98,25 +99,29 @@ function YearMatch({ theirs, viewer }) {
   const match = useMemo(() => (own?.summary?.totalListens ? yearMatch(theirs, own) : null), [theirs, own]);
   if (!match) return null;
   const { records } = match;
-  const canPlay = gameRounds(match).length > 0;
+  const canPlay = gameRounds(match).length > 0 || countRounds(match).length > 0;
+  function open(game) {
+    const rounds = { guess: gameRounds(match), counts: countRounds(match) };
+    setPlaying({ rounds, start: game ? (rounds.guess.length ? "guess" : "counts") : "verdict" });
+  }
 
   // One slim strip: the fun is inside, the page stays about this person's year.
   return (
     <section aria-label={`You and @${theirs.username}`}
       className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-[#2a3645] bg-[#131e2c] px-4 py-3">
-      {records.length > 0 && <div aria-hidden="true" className="flex shrink-0 -space-x-4">
-        {records.slice(0, 3).map((album) => <Cover key={album.albumId} src={album.cover} sizes="48px" className="w-12 rounded-md ring-2 ring-[#131e2c]" />)}
-      </div>}
+      <div aria-hidden="true" className="flex shrink-0 -space-x-3">
+        <Face src={match.yourAvatar} name={match.you} you className="z-10 w-11" />
+        <Face src={match.theirAvatar} name={match.them} className="w-11" />
+      </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-white">You and @{theirs.username}: {match.verdict}</p>
         <p className="text-xs text-stone-400">{records.length} {records.length === 1 ? "record" : "records"} in common</p>
       </div>
       <div className="flex w-full gap-2 sm:w-auto">
-        <button type="button" onClick={() => setPlaying(true)} className={primaryButton + " flex-1 sm:flex-none"}>See the match</button>
-        {canPlay && <button type="button" onClick={() => setRounds(gameRounds(match))} className={secondaryButton + " flex-1 sm:flex-none"}>Play the game</button>}
+        <button type="button" onClick={() => open(false)} className={primaryButton + " flex-1 sm:flex-none"}>See the match</button>
+        {canPlay && <button type="button" onClick={() => open(true)} className={secondaryButton + " flex-1 sm:flex-none"}>Play</button>}
       </div>
-      {playing && <MatchStories match={match} onClose={() => setPlaying(false)} />}
-      {rounds && <MatchGame match={match} rounds={rounds} onClose={() => setRounds(null)} />}
+      {playing && <MatchStories match={match} rounds={playing.rounds} start={playing.start} onClose={() => setPlaying(null)} />}
     </section>
   );
 }
@@ -342,6 +347,7 @@ function YearlyContent() {
 
       {s?.totalListens > 0 && !teaser && <div className="mt-8 space-y-12">
         {viewer?.username && !mine && <YearMatch theirs={data} viewer={viewer.username} />}
+        {mine && <CompareFriends username={data.username} year={data.year} />}
         <dl className="grid grid-cols-2 gap-y-4 border-y border-[#2a3645] py-5 text-center sm:grid-cols-4">
           {countItems.map(([label, count]) => <div key={label} className="flex flex-col-reverse">
             <dt className="mt-1 text-xs text-stone-400">{label}</dt>

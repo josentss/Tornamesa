@@ -13,6 +13,17 @@ export function gameRounds(match, random = Math.random) {
   return rounds.length >= 3 ? rounds : [];
 }
 
+// How many times did they play it? Their real count among two other plausible ones.
+export function countRounds(match, random = Math.random) {
+  const shuffle = (list) => list.map((item) => [random(), item]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1]);
+  const rounds = shuffle(match.theirOnly.filter((album) => album.count > 0)).slice(0, 4).map((album) => {
+    const gap = Math.max(1, Math.round(album.count * 0.4));
+    const others = [album.count - gap, album.count + gap, album.count + gap * 2].filter((n) => n > 0);
+    return { ...album, options: shuffle([album.count, ...shuffle(others).slice(0, 2)]) };
+  });
+  return rounds.length >= 3 ? rounds : [];
+}
+
 // What two years have in common. Both sides come from the yearly API, so privacy is already applied.
 export function yearMatch(theirs, own) {
   const mine = new Map((own.albums || []).map((album) => [album.albumId, album]));
@@ -27,6 +38,8 @@ export function yearMatch(theirs, own) {
     year: theirs.year,
     you: own.username,
     them: theirs.username,
+    yourAvatar: own.avatar || null,
+    theirAvatar: theirs.avatar || null,
     records,
     artists: (theirs.topArtists || []).filter((artist) => myArtists.has(artist.name)).map((artist) => artist.name),
     yourFirst: own.albums?.[0] || null,
@@ -34,16 +47,22 @@ export function yearMatch(theirs, own) {
     // Each one's highest record that the other does not have: something to play next.
     forThem: (own.albums || []).find((album) => !others.has(album.albumId)) || null,
     forYou: (theirs.albums || []).find((album) => !mine.has(album.albumId)) || null,
+    // Records only they have: asking about these spoils nothing shown earlier.
+    theirOnly: (theirs.albums || []).filter((album) => !mine.has(album.albumId))
+      .slice(1),
     yourSummary: own.summary || {},
     theirSummary: theirs.summary || {},
   };
 }
 
-// Cards without anything to show are left out. In the order the story plays.
-export function matchCards(match) {
+// Cards without anything to show are left out. In the order the story plays: each game
+// comes before any card that would give its answers away.
+export function matchCards(match, games = {}) {
   return {
     verdict: 'Your verdict',
+    ...(games.guess ? { guess: 'Who played it more?' } : {}),
     ...(match.records.length ? { duel: 'Face-off', tape: 'The shared tape' } : {}),
+    ...(games.counts ? { counts: 'How many times?' } : {}),
     ...(match.forYou && match.forThem ? { swap: 'Swap a record' } : {}),
     ticket: 'Your ticket',
   };
