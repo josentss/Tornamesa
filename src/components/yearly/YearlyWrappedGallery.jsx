@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { YEARLY_CARDS, YEARLY_THEMES } from "@/lib/storyThemes.mjs";
 import {
@@ -70,15 +70,16 @@ function PauseIcon() {
 
 // `deck` plays another set of cards (the comparison) in this same window.
 export default function YearlyWrappedGallery({ username, year, onClose, onSeen, deck }) {
-  const cards = deck ? Object.entries(deck.cards) : CARDS;
-  const last = cards.length - 1;
+  const allCards = deck ? Object.entries(deck.cards) : CARDS;
+  // Games answered in this visit, by card id.
+  const [results, setResults] = useState({});
   const draw = deck?.draw || drawYearlyCard;
   const dialog = useRef(null);
   const closeButton = useRef(null);
   const canvas = useRef(null);
   const elapsed = useRef(0);
   const bar = useRef(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => Math.max(0, allCards.findIndex(([id]) => id === deck?.start)));
   const [color, setColor] = useState("night");
   const [story, setStory] = useState(null);
   const [logo, setLogo] = useState(null);
@@ -90,7 +91,13 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
   const [message, setMessage] = useState("");
   // Stories first; colors and sharing open once they end (or on "Skip").
   const [sharing, setSharing] = useState(false);
-  const [card, title] = cards[index];
+  // The carousel only offers a game's image once that game has been played.
+  const shareable = allCards.filter(([id]) => !deck?.games?.[id] || results[id]);
+  const cards = sharing ? shareable : allCards;
+  const last = cards.length - 1;
+  const [card, title] = cards[Math.min(index, last)];
+  const asking = !sharing && !!deck?.games?.[card] && !results[card];
+  const view = useMemo(() => (story && deck ? { ...story, data: { ...story.data, results } } : story), [story, deck, results]);
   const theme = YEARLY_THEMES[color];
   const ready = !!story && !!png && png.key === `${card}:${color}`;
 
@@ -151,22 +158,24 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
   }, [theme]);
 
   const paint = useCallback((target, t, angle, live = false) => {
-    if (!target || !story) return;
+    if (!target || !view) return;
     draw(target.getContext("2d"),
-      { card, data: story.data, images: story.images, theme, logo, t, angle, live });
-  }, [story, card, theme, logo, draw]);
+      { card, data: view.data, images: view.images, theme, logo, t, angle, live });
+  }, [view, card, theme, logo, draw]);
 
   const go = useCallback((next) => {
     elapsed.current = 0;
-    setIndex(Math.max(0, Math.min(last, next)));
+    setIndex(Math.max(0, Math.min(allCards.length - 1, next)));
     setMessage("");
-  }, [last]);
+  }, [allCards.length]);
 
   // Animation and auto-advance share one clock, which stops while paused.
   useEffect(() => {
     if (!story) return;
     // The share screen shows the finished images.
     if (reduced || sharing) { paint(canvas.current, 1, 0, true); return; }
+    // A game waits for its answers: the clock does not run.
+    if (asking) { paint(canvas.current, 1, 0, true); return; }
     let frame;
     let previous = null;
     const tick = (now) => {
@@ -178,14 +187,14 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
       if (bar.current) bar.current.style.width = `${Math.min(100, (time / SLIDE_MS) * 100)}%`;
       if (playing && time >= SLIDE_MS) {
         if (index < last) go(index + 1);
-        else setSharing(true);
+        else finish();
         return;
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [story, paint, playing, reduced, index, go, sharing, last]);
+  }, [story, paint, playing, reduced, index, go, sharing, last, asking]);
 
   // The PNG is prepared ahead: sharing must start right on the tap (iOS).
   useEffect(() => {
@@ -267,9 +276,17 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
     }, 160);
   }
 
-  function openSharing() {
-    go(last);
+  // The share screen has its own, shorter list when a game was skipped.
+  function finish() {
+    go(0);
+    setIndex(shareable.length - 1);
     setSharing(true);
+  }
+
+  function answered(outcome) {
+    setResults((current) => ({ ...current, [card]: outcome }));
+    elapsed.current = 0;
+    setPlaying(!reduced);
   }
 
   function replay() {
@@ -294,7 +311,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
           </h2>
           <div className="flex items-center gap-1">
             {story && !sharing && (
-              <button type="button" onClick={openSharing}
+              <button type="button" onClick={finish}
                 className={"flex h-9 items-center gap-2 rounded-full border border-[#2a3645] px-3 text-xs font-semibold text-stone-200 hover:border-[#7cc7e8]/60" + focus}>
                 <Icon name="skip" /> Skip to share
               </button>
@@ -337,12 +354,18 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
           style={{ width: "min(100%, 360px, max(135px, calc((100dvh - 170px) * 0.5625)))" }}>
           <canvas ref={canvas} width={STORY_WIDTH} height={STORY_HEIGHT} role="img"
             aria-label={`${title} — ${year}`} className="h-full w-full" />
+          {asking && story && (
+            <div className="absolute inset-0 z-10 overflow-y-auto bg-[#0a0f16]">
+              <deck.Game key={card} id={card} data={view.data} onDone={answered}
+                onSkip={() => (index === last ? finish() : go(index + 1))} />
+            </div>
+          )}
           {story ? (!sharing && (
             <>
               <button type="button" aria-label="Previous story" disabled={index === 0}
                 onClick={() => go(index - 1)} className={"absolute inset-y-0 left-0 w-1/3" + focus} />
               <button type="button" aria-label="Next story"
-                onClick={() => (index === last ? setSharing(true) : go(index + 1))}
+                onClick={() => (index === last ? finish() : go(index + 1))}
                 className={"absolute inset-y-0 right-0 w-2/3" + focus} />
             </>
           )) : (
@@ -365,7 +388,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
                 className="relative flex snap-x snap-mandatory items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none]"
                 style={{ paddingInline: "calc(50% - var(--slide) / 2)" }}>
                 {cards.map(([id, label], i) => (
-                  <Slide key={id} card={id} label={label} story={story} theme={theme} logo={logo}
+                  <Slide key={id} card={id} label={label} story={view} theme={theme} logo={logo}
                     selected={i === index} onSelect={() => go(i)} draw={draw} />
                 ))}
               </div>

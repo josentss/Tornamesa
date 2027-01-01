@@ -56,7 +56,7 @@ export async function GET(request, { params }) {
     const supabase = createSupabaseServer();
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('id, username, is_private, diary_public, timezone')
+      .select('id, username, is_private, diary_public, timezone, avatar_url')
       .eq('username', raw.toLowerCase())
       .maybeSingle();
 
@@ -135,6 +135,7 @@ export async function GET(request, { params }) {
 
     return json({
       username: profile.username,
+      avatar: profile.avatar_url || null,
       year,
       summary: {
         totalListens: Number(summary.totalListens || 0),
