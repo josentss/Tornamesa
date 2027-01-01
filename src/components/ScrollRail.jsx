@@ -5,7 +5,8 @@ import { scrollEdges } from "@/lib/scrollEdges.mjs";
 
 // A purely visual hint: never covers the scroll interaction or becomes a
 // keyboard stop. Only the edge with more content gets a fade.
-export default function ScrollRail({ className, children }) {
+// `fade` adapts the hint to a rail that sits on a panel instead of the page.
+export default function ScrollRail({ className, children, fade = "w-5 from-[#0a0f16]" }) {
   const ref = useRef(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
@@ -30,8 +31,8 @@ export default function ScrollRail({ className, children }) {
   return (
     <div className="relative min-w-0">
       <div ref={ref} className={className}>{children}</div>
-      {edges.left && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-0.5 w-5 bg-gradient-to-r from-[#0a0f16] to-transparent" />}
-      {edges.right && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -right-0.5 w-5 bg-gradient-to-l from-[#0a0f16] to-transparent" />}
+      {edges.left && <span aria-hidden="true" className={"pointer-events-none absolute inset-y-0 -left-0.5 bg-gradient-to-r to-transparent " + fade} />}
+      {edges.right && <span aria-hidden="true" className={"pointer-events-none absolute inset-y-0 -right-0.5 bg-gradient-to-l to-transparent " + fade} />}
     </div>
   );
 }
