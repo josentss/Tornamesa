@@ -39,9 +39,14 @@ test('rating chart sits in Reviews on phones and in the side column on wide scre
 });
 
 test('shapes stay serious: no large radii outside the wrapped cards', async () => {
-  const { execSync } = await import('node:child_process');
-  const out = execSync(`grep -rlE "rounded-(\\\\[(20|15|14|13|12)px\\\\]|2xl|3xl)" . || true`, { cwd: new URL('../src/', import.meta.url), encoding: 'utf8' });
-  const files = out.split('\n').filter(Boolean).filter((f) => !/YearlyWrappedCards|\/api\//.test(f));
+  // Read with Node instead of grep, which Windows does not have.
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const root = new URL('../src/', import.meta.url);
+  const large = /rounded-(\[(20|15|14|13|12)px\]|2xl|3xl)/;
+  const files = readdirSync(root, { recursive: true })
+    .map((name) => String(name).replaceAll('\\', '/'))
+    .filter((name) => statSync(new URL(name, root)).isFile() && large.test(readFileSync(new URL(name, root), 'utf8')))
+    .filter((name) => !/YearlyWrappedCards|(^|\/)api\//.test(name));
   assert.deepEqual(files, []);
 });
 

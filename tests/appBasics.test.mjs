@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
 const url = (path) => new URL(path, import.meta.url);
-const read = (path) => readFileSync(url(path), 'utf8');
+const read = (path) => readFileSync(url(path), 'utf8').replace(/\r\n/g, '\n');
 
 test('the manifest installs full screen with real icons of the declared size', async () => {
   const { default: manifest } = await import('data:text/javascript,' +
