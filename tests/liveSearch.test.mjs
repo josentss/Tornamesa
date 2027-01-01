@@ -182,7 +182,7 @@ test('release heading follows the filter and metadata does not repeat the select
 
 test('artist local preview explicitly bypasses remote and freshness with real route execution', async () => {
   const path = new URL('../src/app/api/search/artists/route.js',import.meta.url);
-  const source = readFileSync(path,'utf8').replace(/^import[\s\S]*?;\n/gm,'');
+  const source = readFileSync(path,'utf8').replace(/\r\n/g,'\n').replace(/^import[\s\S]*?;\n/gm,'');
   const bindings = `
     const NextResponse = { json: (data, init) => new Response(JSON.stringify(data), init) };
     const createSupabaseServer = () => ({});

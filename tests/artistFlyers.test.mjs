@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rankArtists, matchArtist } from '../src/lib/artistRanking.mjs';
 
-const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('artists accumulate the listens of their albums, case-insensitively', () => {
   const ranked = rankArtists([

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const load = (source) => import('data:text/javascript,' + encodeURIComponent(source));
 const { CATALOG_EXTRAS, matchCatalogExtras, matchExactCatalogExtraId, resolveCatalogExtras, MAX_EXTRA_REMOTE_PER_SEARCH } =
   await load(read('../src/lib/catalog-extras.js'));

@@ -360,7 +360,7 @@ export default function YearlyWrappedGallery({ username, year, onClose, onSeen, 
                 onSkip={() => (index === last ? finish() : go(index + 1))} />
             </div>
           )}
-          {story ? (!sharing && (
+          {story ? (!sharing && !asking && (
             <>
               <button type="button" aria-label="Previous story" disabled={index === 0}
                 onClick={() => go(index - 1)} className={"absolute inset-y-0 left-0 w-1/3" + focus} />
