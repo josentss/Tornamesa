@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import YearlyWrappedGallery from "@/components/yearly/YearlyWrappedGallery";
-import { api } from "@/lib/api";
 import { drawMatchCard, loadMatchImages } from "@/lib/matchStory";
 import { matchCards } from "@/lib/yearMatch";
 
@@ -14,11 +13,8 @@ export default function MatchStories({ match, onClose }) {
     title: `${match.year} · You × @${match.them}`,
     shareTitle: "Share the match",
     fileName: `match-${match.them}`,
-    async load(signal) {
-      // Artist photos are optional: the saved ones of the page being visited.
-      const extra = await api.getYearlyWrapped(match.them, { year: match.year, signal }).catch(() => null);
-      const photos = Object.fromEntries((extra?.artists || []).map((artist) => [artist.name, artist.photo]));
-      return { data: { ...match, photos }, images: await loadMatchImages(match, photos) };
+    async load() {
+      return { data: match, images: await loadMatchImages(match) };
     },
   }), [match]);
 

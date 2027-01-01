@@ -1,3 +1,18 @@
+// A name for the overlap, from the share of one top that also appears in the other.
+export function verdict(shared, size) {
+  const ratio = size ? shared / size : 0;
+  if (ratio >= 0.3) return 'Same groove';
+  if (ratio >= 0.15) return 'Shared shelf';
+  return ratio > 0 ? 'B-side friends' : 'Opposite sides';
+}
+
+// Up to five shared records with a clear winner, for the guessing game. Fewer than three is no game.
+export function gameRounds(match, random = Math.random) {
+  const rounds = match.records.filter((album) => album.yours !== album.count)
+    .map((album) => [random(), album]).sort((a, b) => a[0] - b[0]).slice(0, 5).map((pair) => pair[1]);
+  return rounds.length >= 3 ? rounds : [];
+}
+
 // What two years have in common. Both sides come from the yearly API, so privacy is already applied.
 export function yearMatch(theirs, own) {
   const mine = new Map((own.albums || []).map((album) => [album.albumId, album]));
@@ -8,6 +23,7 @@ export function yearMatch(theirs, own) {
     .sort((a, b) => Math.min(b.yours, b.count) - Math.min(a.yours, a.count));
   const myArtists = new Set((own.topArtists || []).map((artist) => artist.name));
   return {
+    verdict: verdict(records.length, Math.min(theirs.albums?.length || 0, own.albums?.length || 0)),
     year: theirs.year,
     you: own.username,
     them: theirs.username,
@@ -25,15 +41,10 @@ export function yearMatch(theirs, own) {
 
 // Cards without anything to show are left out. In the order the story plays.
 export function matchCards(match) {
-  const firsts = match.yourFirst && match.theirFirst;
   return {
-    intro: 'Side by side',
-    numbers: 'Two years in numbers',
-    common: 'Records in common',
-    ...(firsts ? { sides: 'Side A, Side B' } : {}),
-    ...(match.records.length ? { repeat: 'On repeat for both' } : {}),
-    ...(match.artists.length ? { artists: 'Shared artists' } : {}),
+    verdict: 'Your verdict',
+    ...(match.records.length ? { duel: 'Face-off', tape: 'The shared tape' } : {}),
     ...(match.forYou && match.forThem ? { swap: 'Swap a record' } : {}),
-    ...(firsts ? { poster: 'The match' } : {}),
+    ticket: 'Your ticket',
   };
 }
