@@ -13,6 +13,7 @@ export default function MatchGame({ id, data, rounds, onDone, onSkip }) {
   const [turn, setTurn] = useState(0);
   const [pick, setPick] = useState(null);
   const [hits, setHits] = useState([]);
+  const [picks, setPicks] = useState([]);
   const album = rounds[turn];
   const guessing = id === "guess";
   const answer = guessing ? (album.yours > album.count ? "you" : "them") : album.count;
@@ -22,6 +23,7 @@ export default function MatchGame({ id, data, rounds, onDone, onSkip }) {
     if (pick !== null) return;
     setPick(value);
     setHits((current) => [...current, value === answer]);
+    setPicks((current) => [...current, value]);
   }
 
   function next() {
@@ -30,7 +32,7 @@ export default function MatchGame({ id, data, rounds, onDone, onSkip }) {
       setTurn(turn + 1);
       return;
     }
-    onDone({ score: hits.filter(Boolean).length, hits, albums: rounds });
+    onDone({ score: hits.filter(Boolean).length, hits, picks, albums: rounds });
   }
 
   return (
